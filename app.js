@@ -289,7 +289,7 @@ const THEMES=[
  {id:'black',n:'Zwart',d:'donker, spaart batterij',c:['#000000','#4d7bff','#ff5b14']}
 ];
 function applyTheme(){const t=S.theme&&S.theme!=='auto'?S.theme:null;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
-  requestAnimationFrame(()=>{const c=getComputedStyle(document.querySelector('header.top')).backgroundColor;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)})}
+  (window.requestAnimationFrame||setTimeout)(()=>{const c=getComputedStyle(document.querySelector('header.top')).backgroundColor;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)})}
 function renderThemes(){const cur=S.theme||'auto';$('themes').innerHTML=THEMES.map(t=>`<button type="button" class="th" role="radio" aria-checked="${t.id===cur}" data-th="${t.id}"><span class="sw3">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${t.n}</b>${t.d?`<small>${t.d}</small>`:''}</button>`).join('')}
 function renderSettings(){
   renderThemes();
