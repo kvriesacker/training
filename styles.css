@@ -334,3 +334,21 @@ header.top{background:var(--head)}
 .restmini b{display:block;font-size:16px}
 .restmini small{display:block;font-size:13px;color:var(--mute)}
 .menubtn{margin-left:auto}.restmini svg{flex:none}
+
+/* Weekindeling: bekijk- en bewerkmodus */
+.tplview{display:flex;align-items:center;gap:12px;margin-top:12px}
+.tplview>div{flex:1;min-width:0}
+.tplview b{display:block;font-size:20px}
+.tplview small{display:block;color:var(--mute);font-size:14px}
+.editb{display:inline-flex;align-items:center;gap:6px;color:var(--blue);border-color:var(--blue)}
+.editb[aria-pressed=true]{background:var(--blue);color:#fff}
+#tplEditRow[hidden],#tplDelCard[hidden]{display:none}
+#admWeek.view{background:var(--card);border-radius:16px;padding:6px 16px}
+.vday{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.vday:first-child{border-top:0}
+.vday>span{display:flex;flex-wrap:wrap;gap:6px}
+.vit{padding:3px 10px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.vit small{color:var(--or);font-weight:700}
+.vrest{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#b07800}
+.vrest svg{width:16px;height:16px;color:#ffb400}
+#tplEditRow{flex-wrap:wrap}#tplEditRow #tplName{flex:1 1 100%}

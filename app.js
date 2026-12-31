@@ -256,8 +256,16 @@ const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]
 const tplById=id=>S.tpls.find(x=>x.id===id);
 const tplA=()=>tplById(S.tplSel)||S.tpls[0];
 const allTplDays=()=>S.tpls.flatMap(t=>t.days.map((L,d)=>({t,L,d})));
+const tplEdit={};
+const tplHasContent=T=>T.days.some(L=>L.length)||(T.rest||[]).some(Boolean);
+const isEditing=T=>tplEdit[T.id]??!tplHasContent(T);
 function renderWeekAdmin(){
-  const T=tplA();
+  const T=tplA();if(tplEdit[T.id]===undefined)tplEdit[T.id]=!tplHasContent(T);const ed=tplEdit[T.id];
+  $('tplViewName').textContent=T.name;
+  const nTr=T.days.reduce((a,L,i)=>a+(T.rest?.[i]?0:L.length),0),nR=(T.rest||[]).filter(Boolean).length;
+  $('tplViewInfo').textContent=[T.rw?'Herstelweek':'',nTr+' training'+(nTr===1?'':'en'),nR?nR+' rustdag'+(nR===1?'':'en'):''].filter(Boolean).join(' · ');
+  $('tplEditBtn').setAttribute('aria-pressed',ed);$('tplEditTxt').textContent=ed?'Klaar':'Bewerken';
+  $('tplEditRow').hidden=!ed;$('tplViewName').style.display=ed?'none':'';$('tplDelCard').hidden=!ed;$('admWeek').classList.toggle('view',!ed);
   $('tplBar').innerHTML=S.tpls.map(t=>`<button type="button" class="ib${t===T?' pri':''}" data-a="tsel" data-t="${esc(t.id)}" aria-pressed="${t===T}">${esc(t.name)}${t.rw&&!/herstel/i.test(t.name)?' · herstel':''}</button>`).join('')
     +`<button type="button" class="ib" data-a="tnew">+ Nieuwe indeling</button>`;
   $('tplName').value=T.name;$('tplRw').checked=!!T.rw;
@@ -265,6 +273,7 @@ function renderWeekAdmin(){
   $('tplTrashCard').hidden=!S.trashTpls.length;
   $('tplTrash').innerHTML=S.trashTpls.map(t=>`<div class="it"><b>${esc(t.name)}</b><span class="note">${t.at?'verwijderd op '+esc(t.at):''}</span><button type="button" class="ib pri" data-a="trest" data-t="${esc(t.id)}">Terugzetten</button></div>`).join('');
   const opts=typeOptions();
+  if(!ed){$('admWeek').innerHTML=DAYS.map((dn,i)=>{const L=T.days[i],rd=!!T.rest?.[i];return `<div class="vday${rd?' restday':''}"><b>${dn}</b><span>${rd?`<span class="vrest">${MOON_ICON}Rustdag</span>`:L.length?L.map(it=>`<span class="vit">${esc(typeName(it.type))}${it.o?' <small>optioneel</small>':''}</span>`).join(''):'<span class="note">Niets gepland</span>'}</span></div>`}).join('');return}
   $('admWeek').innerHTML=DAYS.map((dn,i)=>{const L=T.days[i],rd=!!T.rest?.[i];return `<div class="card${rd?' restday':''}"><div class="dayhd"><h3>${dn}</h3><button type="button" class="ib rtog" data-a="rest" data-d="${i}" aria-pressed="${rd}" aria-label="Rustdag" title="Rustdag aan/uit">${MOON_ICON}</button></div>
     ${rd?`<div class="restmini">${REST_MINI}<span><b>Rustdag</b>${L.length?`<small>${L.length} training${L.length>1?'en':''} verborgen; tik op de maan om ze terug te tonen</small>`:'<small>Geen trainingen gepland</small>'}</span></div>`:`${L.length?L.map((it,j)=>`<div class="it wi" data-d="${i}" data-j="${j}"><button type="button" class="dh" aria-label="Verslepen" title="Verslepen">${DRAG_ICON}</button><span class="wn"><b>${esc(typeName(it.type))}</b>${it.o?'<small>optioneel</small>':''}</span>
       <span class="wb"><button type="button" class="ib opt" data-a="opt" data-d="${i}" data-j="${j}" aria-pressed="${!!it.o}" aria-label="Optioneel" title="Optioneel aan/uit">${OPT_ICON}</button>
@@ -413,8 +422,9 @@ $('tplNormal').addEventListener('change',e=>{S.tplNormal=e.target.value;save();r
 $('tplRecov').addEventListener('change',e=>{S.tplRecov=e.target.value;const t=tplById(e.target.value);if(t)t.rw=true;save();renderSettings()});
 $('tplBar').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
   if(b.dataset.a==='tsel')S.tplSel=b.dataset.t;
-  if(b.dataset.a==='tnew'){const c=tplA(),n={id:'t'+Date.now().toString(36),name:'Nieuwe indeling',rw:false,rest:clone(c.rest||[]),days:clone(c.days).map(L=>L.map(it=>Object.assign(it,{u:S.nu++,legacy:undefined})))};S.tpls.push(n);S.tplSel=n.id;save();renderWeekAdmin();$('tplName').focus();$('tplName').select();return}
+  if(b.dataset.a==='tnew'){const c=tplA(),n={id:'t'+Date.now().toString(36),name:'Nieuwe indeling',rw:false,rest:clone(c.rest||[]),days:clone(c.days).map(L=>L.map(it=>Object.assign(it,{u:S.nu++,legacy:undefined})))};S.tpls.push(n);S.tplSel=n.id;tplEdit[n.id]=true;save();renderWeekAdmin();$('tplName').focus();$('tplName').select();return}
   save();renderWeekAdmin()});
+$('tplEditBtn').addEventListener('click',()=>{const T=tplA();tplEdit[T.id]=!isEditing(T);renderWeekAdmin()});
 $('tplName').addEventListener('change',e=>{const v=e.target.value.trim(),T=tplA();if(v)T.name=v;else e.target.value=T.name;save();renderWeekAdmin()});
 $('tplRw').addEventListener('change',e=>{tplA().rw=e.target.checked;save();renderWeekAdmin()});
 $('tplDel').addEventListener('click',()=>{if(S.tpls.length<2)return;const T=tplA(),idx=S.tpls.indexOf(T);S.trashTpls.unshift(Object.assign(clone(T),{idx,at:dm(new Date())}));S.tpls.splice(idx,1);S.days=S.tpls[0].days;S.tplSel=null;save();renderWeekAdmin()});
