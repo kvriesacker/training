@@ -278,7 +278,21 @@ function renderSetsAdmin(){
     ${rest.length?`<div class="addrow"><select id="setadd-${esc(st.id)}" aria-label="Oefening toevoegen aan ${esc(st.name)}">${rest.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="sadd" data-set="${esc(st.id)}">Toevoegen</button></div>`:''}
     <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>`}).join('');
 }
+const THEMES=[
+ {id:'auto',n:'Automatisch',d:'volgt je toestel',c:['#ffffff','#1f4fff','#0f1013']},
+ {id:'light',n:'Licht',d:'',c:['#ffffff','#1f4fff','#ff5b14']},
+ {id:'dark',n:'Donker',d:'',c:['#0f1013','#6f8dff','#ff5b14']},
+ {id:'ocean',n:'Oceaan',d:'licht',c:['#f3fbfb','#0a7c86','#ff7a45']},
+ {id:'forest',n:'Bos',d:'licht',c:['#f6faf5','#2f7d4f','#f2a900']},
+ {id:'berry',n:'Framboos',d:'licht',c:['#fff7fa','#b0306b','#ffb000']},
+ {id:'night',n:'Nacht',d:'donker',c:['#0b1220','#5b8cff','#ff8a3d']},
+ {id:'black',n:'Zwart',d:'donker, spaart batterij',c:['#000000','#4d7bff','#ff5b14']}
+];
+function applyTheme(){const t=S.theme&&S.theme!=='auto'?S.theme:null;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+  requestAnimationFrame(()=>{const c=getComputedStyle(document.querySelector('header.top')).backgroundColor;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)})}
+function renderThemes(){const cur=S.theme||'auto';$('themes').innerHTML=THEMES.map(t=>`<button type="button" class="th" role="radio" aria-checked="${t.id===cur}" data-th="${t.id}"><span class="sw3">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${t.n}</b>${t.d?`<small>${t.d}</small>`:''}</button>`).join('')}
 function renderSettings(){
+  renderThemes();
   $('start').value=S.start;$('showTips').checked=!!S.showTips;
   $('rwEvery').value=rwN();
   const opt=sel=>S.tpls.map(t=>`<option value="${esc(t.id)}" ${t===sel?'selected':''}>${esc(t.name)}</option>`).join('');
@@ -368,6 +382,7 @@ $('reset').addEventListener('click',()=>{const w=curW();Object.keys(S.checks).fo
 onDays('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('kgin'))e.target.blur()});
 
 // ---------- Beheer-acties ----------
+$('themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=b.dataset.th;save();applyTheme();renderThemes()});
 $('showTips').addEventListener('change',e=>{S.showTips=e.target.checked;save()});
 $('rwEvery').addEventListener('change',e=>{let v=parseInt(e.target.value);if(isNaN(v)||v<0)v=0;if(v>12)v=12;S.rwEvery=v;save();renderSettings()});
 $('tplNormal').addEventListener('change',e=>{S.tplNormal=e.target.value;save();renderSettings()});
@@ -501,7 +516,7 @@ menu.addEventListener('click',e=>{if(e.target.closest('a')){if(e.target.closest(
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))setMenu(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 
-const start=()=>{render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
+const start=()=>{applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
 start();
 }
 

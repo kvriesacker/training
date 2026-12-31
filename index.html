@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trainingsschema</title>
+<title>Training schema</title>
 <meta name="description" content="Plan je trainingsweken, vink trainingen en sets af en hou je gewichten bij. Werkt offline als app op je telefoon.">
 <meta name="theme-color" content="#1f4fff">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,17 +12,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="apple-mobile-web-app-title" content="Training schema">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>try{var t=(JSON.parse(localStorage.getItem("training-v1")||"{}")||{}).theme;if(t&&t!=="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 
 
 <header class="top">
   <div class="wrap topbar">
-    <a href="#vandaag" class="brand"><img src="icons/icon-192.png" alt="" width="28" height="28">Training</a>
+    <a href="#vandaag" class="brand"><img src="icons/icon-192.png" alt="" width="28" height="28">Training schema</a>
     <span class="toppage" id="topPage"></span>
     <button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <nav class="menu" id="menu" hidden aria-label="Menu"><a href="#vandaag" data-p="vandaag">Vandaag</a><a href="#weken" data-p="weken">Weken</a><a href="#weekindeling" data-p="weekindeling">Weekindelingen</a><a href="#activiteiten" data-p="activiteiten">Activiteiten</a><a href="#oefeningen" data-p="oefeningen">Oefeningen</a><a href="#sets" data-p="sets">Sets</a><a href="#instellingen" data-p="instellingen">Instellingen</a></nav>
@@ -93,6 +94,7 @@
     <div class="addrow" style="margin:0"><label for="start" style="min-width:11em">Startdatum (maandag van week 1)</label><input type="date" id="start"></div>
     <p class="note" style="margin:6px 0 0">Bepaalt de data van je weken.</p>
   </div>
+  <div class="card"><h3>Thema</h3><div class="themes" id="themes" role="radiogroup" aria-label="Thema"></div></div>
   <div class="card"><label class="chk" style="font-size:16px"><input type="checkbox" id="showTips">Tips bij oefeningen tonen</label>
     <p class="note" style="margin:6px 0 0">Je kunt tips ook tijdens je training aan- of uitzetten met de knop bovenaan de fitnessgroep.</p></div>
   <div class="card">

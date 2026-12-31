@@ -293,3 +293,23 @@ main.today{padding-top:18px;padding-bottom:40px;max-width:680px}
 .ex .rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ex .rate button{padding:0 6px}
 .tiptog{display:block;margin:0 0 4px auto;min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--line);background:transparent;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer}
 .tiptog[aria-pressed=true]{background:var(--done);border-color:var(--done)}
+
+/* ---------- Thema's ---------- */
+:root[data-theme=ocean]{color-scheme:light;--bg:#f3fbfb;--ink:#0f2526;--mute:#4f6b6d;--line:#d5e7e8;--card:#e6f3f4;--blue:#0a7c86;--or:#ff7a45;--done:#d7eef0}
+:root[data-theme=forest]{color-scheme:light;--bg:#f6faf5;--ink:#15241a;--mute:#56695b;--line:#dce7dc;--card:#ecf3ea;--blue:#2f7d4f;--or:#e09a00;--done:#dbeedf}
+:root[data-theme=berry]{color-scheme:light;--bg:#fff7fa;--ink:#2a1320;--mute:#755465;--line:#f0dbe5;--card:#fbeaf1;--blue:#b0306b;--or:#e89a00;--done:#f6dbe7}
+:root[data-theme=night]{color-scheme:dark;--bg:#0b1220;--ink:#e8edf7;--mute:#97a3ba;--line:#22304a;--card:#121c30;--blue:#4f7dff;--or:#ff8a3d;--done:#1a2a4d}
+:root[data-theme=black]{color-scheme:dark;--bg:#000000;--ink:#f2f2f2;--mute:#9a9a9a;--line:#262626;--card:#111111;--blue:#3d6dff;--or:#ff5b14;--done:#14204a}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.th{display:grid;gap:4px;justify-items:start;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.th[aria-checked=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.th b{font-size:15px}
+.th small{font-size:12px;color:var(--mute)}
+.sw3{display:flex;gap:4px}
+.sw3 i{width:20px;height:20px;border-radius:50%;border:1px solid rgba(128,128,128,.35)}
+.adm{padding:24px 16px 48px}
+:root{--head:light-dark(#1f4fff,#1e3fc0)}
+:root[data-theme=ocean]{--head:#0a7c86}:root[data-theme=forest]{--head:#2f7d4f}:root[data-theme=berry]{--head:#b0306b}
+:root[data-theme=night]{--head:#1a3488}:root[data-theme=black]{--head:#111111}
+header.top{background:var(--head)}
+@media(max-width:430px){.toppage{display:none}}
