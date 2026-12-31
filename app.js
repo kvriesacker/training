@@ -228,6 +228,27 @@ function renderGymRef(){
 
 // ---------- Beheer ----------
 const OPT_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3.2 2.6"/><path d="M10 10a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.1" fill="currentColor"/></svg>';
+const DRAG_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></svg>';
+// Slepen met muis of vinger: houd het handvat vast en sleep de rij naar zijn nieuwe plaats
+function enableDrag(container,rowSel,group,onMove){
+  container.addEventListener('pointerdown',e=>{
+    const h=e.target.closest('.dh');if(!h||e.button>0)return;const row=h.closest(rowSel);if(!row)return;
+    const rows=[...container.querySelectorAll(rowSel)].filter(r=>group(r)===group(row));if(rows.length<2)return;
+    e.preventDefault();h.setPointerCapture?.(e.pointerId);
+    const from=rows.indexOf(row),y0=e.clientY,mids=rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2});
+    let to=from;row.classList.add('dragging');
+    const move=ev=>{const dy=ev.clientY-y0;row.style.transform=`translateY(${dy}px)`;const y=ev.clientY;
+      to=mids.filter((m,k)=>k!==from&&m<y).length;to=Math.max(0,Math.min(rows.length-1,to));
+      const hgt=row.getBoundingClientRect().height+1;
+      rows.forEach((r,k)=>{if(r===row)return;let s=0;if(from<to&&k>from&&k<=to)s=-hgt;if(from>to&&k<from&&k>=to)s=hgt;r.style.transform=s?`translateY(${s}px)`:''})};
+    const up=()=>{h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+      rows.forEach(r=>{r.style.transform='';r.classList.remove('dragging')});if(to!==from)onMove(row,from,to)};
+    h.addEventListener('pointermove',move);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
+  container.addEventListener('keydown',e=>{const h=e.target.closest('.dh');if(!h||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
+    const row=h.closest(rowSel),rows=[...container.querySelectorAll(rowSel)].filter(r=>group(r)===group(row)),from=rows.indexOf(row),to=from+(e.key==='ArrowUp'?-1:1);
+    if(to<0||to>=rows.length)return;onMove(row,from,to);container.querySelectorAll(rowSel).forEach(r=>{if(group(r)===group(row)&&+r.dataset.j===to)r.querySelector('.dh')?.focus()})});
+}
+const moveTo=(a,from,to)=>{const [x]=a.splice(from,1);a.splice(to,0,x)};
 const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
 const tplById=id=>S.tpls.find(x=>x.id===id);
 const tplA=()=>tplById(S.tplSel)||S.tpls[0];
@@ -242,7 +263,7 @@ function renderWeekAdmin(){
   $('tplTrash').innerHTML=S.trashTpls.map(t=>`<div class="it"><b>${esc(t.name)}</b><span class="note">${t.at?'verwijderd op '+esc(t.at):''}</span><button type="button" class="ib pri" data-a="trest" data-t="${esc(t.id)}">Terugzetten</button></div>`).join('');
   const opts=typeOptions();
   $('admWeek').innerHTML=DAYS.map((dn,i)=>{const L=T.days[i];return `<div class="card"><h3>${dn}</h3>
-    ${L.length?L.map((it,j)=>`<div class="it wi"><span class="wn"><b>${esc(typeName(it.type))}</b>${it.o?'<small>optioneel</small>':''}</span>
+    ${L.length?L.map((it,j)=>`<div class="it wi" data-d="${i}" data-j="${j}"><button type="button" class="dh" aria-label="Verslepen" title="Verslepen">${DRAG_ICON}</button><span class="wn"><b>${esc(typeName(it.type))}</b>${it.o?'<small>optioneel</small>':''}</span>
       <span class="wb"><button type="button" class="ib opt" data-a="opt" data-d="${i}" data-j="${j}" aria-pressed="${!!it.o}" aria-label="Optioneel" title="Optioneel aan/uit">${OPT_ICON}</button>
       <button type="button" class="ib" data-a="up" data-d="${i}" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button>
       <button type="button" class="ib" data-a="down" data-d="${i}" data-j="${j}" ${j<L.length-1?'':'disabled'} aria-label="Omlaag">↓</button>
@@ -253,14 +274,14 @@ function renderLibAdmin(){
   const L=S.lib;
   $('libTrashCard').hidden=!S.trash.length;
   $('libTrash').innerHTML=S.trash.map(m=>`<div class="it"><b>${esc(m.n)}</b><span class="note">${esc(m.mg)}${m.at?' · verwijderd op '+esc(m.at):''}${m.was?.length?' · zat in '+m.was.map(w=>esc(setById(w.set)?.name||'')).filter(Boolean).join(', '):''}</span><button type="button" class="ib pri" data-a="lrest" data-l="${m.id}">Terugzetten</button></div>`).join('');
-  $('admLib').innerHTML=`<div class="lr h"><span>Naam</span><span>Sets</span><span>Herh.</span><span>Spiergroep</span><span>Start kg</span><span>Tip</span><span></span></div>`+L.map((m,j)=>`<div class="lr">
+  $('admLib').innerHTML=`<div class="lr h"><span>Naam</span><span>Sets</span><span>Herh.</span><span>Spiergroep</span><span>Start kg</span><span>Tip</span><span></span></div>`+L.map((m,j)=>`<div class="lr" data-j="${j}">
     <input type="text" id="lib-${m.id}-n" data-l="${m.id}" data-f="n" value="${esc(m.n)}" aria-label="Naam">
     <label class="m"><span>Sets</span><input type="number" min="1" step="1" id="lib-${m.id}-sets" data-l="${m.id}" data-f="sets" value="${esc(m.sets)}" aria-label="Sets ${esc(m.n)}"></label>
     <label class="m"><span>Herhalingen</span><input type="text" id="lib-${m.id}-reps" data-l="${m.id}" data-f="reps" value="${esc(m.reps)}" aria-label="Herhalingen ${esc(m.n)}"></label>
     <label class="m"><span>Spiergroep</span><input type="text" id="lib-${m.id}-mg" data-l="${m.id}" data-f="mg" value="${esc(m.mg)}" aria-label="Spiergroep ${esc(m.n)}"></label>
     <label class="m"><span>Start kg</span><input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" aria-label="Startgewicht ${esc(m.n)}"></label>
     <label class="m tipf"><span>Tip</span><input type="text" id="lib-${m.id}-tip" data-l="${m.id}" data-f="tip" value="${esc(m.tip)}" placeholder="Tip of instelling (optioneel)" aria-label="Tip ${esc(m.n)}"></label>
-    <span class="acts"><button type="button" class="ib" data-a="lup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="ldown" data-j="${j}" ${j<L.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="ldel" data-l="${m.id}" aria-label="${esc(m.n)} verwijderen">×</button></span></div>`).join('');
+    <span class="acts"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="lup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="ldown" data-j="${j}" ${j<L.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="ldel" data-l="${m.id}" aria-label="${esc(m.n)} verwijderen">×</button></span></div>`).join('');
 }
 let confirmDel=null;
 function renderSetsAdmin(){
@@ -270,7 +291,7 @@ function renderSetsAdmin(){
     <div class="addrow" style="margin:0 0 8px"><input type="text" id="set-${esc(st.id)}-name" data-set="${esc(st.id)}" value="${esc(st.name)}" aria-label="Naam van de set" style="flex:1;font-weight:700"><button type="button" class="ib del" data-a="sdel" data-set="${esc(st.id)}">Set verwijderen</button></div>
     ${used?`<p class="note" style="margin:0 0 6px">Gebruikt in je weekindeling.</p>`:''}
     <p class="note" style="margin:0 0 4px">Sets, herhalingen en kg hier invullen als ze in deze set anders zijn dan op de pagina Oefeningen; leeg laten = standaard.</p>
-    ${ex.map((id,j)=>{const m=LB(id),o=ov[id]||{};return `<div class="it sr"><b>${esc(m.n)}</b>
+    ${ex.map((id,j)=>{const m=LB(id),o=ov[id]||{};return `<div class="it sr" data-set="${esc(st.id)}" data-j="${j}"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><b>${esc(m.n)}</b>
       <label class="m">Sets<input type="number" min="1" step="1" id="ov-${esc(st.id)}-${id}-sets" data-set="${esc(st.id)}" data-l="${id}" data-o="sets" value="${esc(o.sets)}" placeholder="${esc(m.sets)}"></label>
       <label class="m">Herh.<input type="text" id="ov-${esc(st.id)}-${id}-reps" data-set="${esc(st.id)}" data-l="${id}" data-o="reps" value="${esc(o.reps)}" placeholder="${esc(m.reps)}"></label>
       <label class="m">Kg<input type="number" min="0" step="0.5" inputmode="decimal" id="ov-${esc(st.id)}-${id}-kg" data-set="${esc(st.id)}" data-l="${id}" data-o="kg" value="${esc(o.kg)}" placeholder="${esc(m.kg)||'–'}"></label>
@@ -435,6 +456,10 @@ $('setTrash').addEventListener('click',e=>{const b=e.target.closest('button[data
   const st=clone(t);delete st.idx;delete st.days;delete st.at;S.sets.splice(Math.min(t.idx??S.sets.length,S.sets.length),0,st);
   (t.days||[]).forEach(x=>{const L=(tplById(x.tp)||S.tpls[0]).days[x.d];if(!L.some(y=>y.u===x.it.u))L.splice(Math.min(x.j,L.length),0,x.it)});
   S.trashSets=S.trashSets.filter(x=>x!==t);save();renderSetsAdmin()});
+enableDrag($('admWeek'),'.wi',r=>r.dataset.d,(row,from,to)=>{moveTo(tplA().days[+row.dataset.d],from,to);save();renderWeekAdmin()});
+enableDrag($('admLib'),'.lr:not(.h)',()=>1,(row,from,to)=>{moveTo(S.lib,from,to);save();renderLibAdmin()});
+enableDrag($('admActs'),'.card.act',()=>1,(row,from,to)=>{moveTo(S.acts,from,to);save();renderActsAdmin()});
+enableDrag($('admSets'),'.sr',r=>r.dataset.set,(row,from,to)=>{const st=setById(row.dataset.set);if(!st)return;st.ex=st.ex.filter(LB);moveTo(st.ex,from,to);save();renderSetsAdmin()});
 $('newSetBtn').addEventListener('click',()=>{const n=$('newSetName').value.trim();if(!n){$('newSetName').focus();return}
   S.sets.push({id:'s'+Date.now().toString(36),name:n,ex:[]});$('newSetName').value='';save();renderSetsAdmin()});
 $('newSetName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newSetBtn').click()});
@@ -444,9 +469,9 @@ let rc=0;$('resetCfg').addEventListener('click',e=>{if(!rc){rc=1;e.target.textCo
 
 // ---------- Activiteiten ----------
 function renderActsAdmin(){
-  $('admActs').innerHTML=S.acts.map((a,j)=>`<div class="card act">
+  $('admActs').innerHTML=S.acts.map((a,j)=>`<div class="card act" data-j="${j}">
     <div class="addrow" style="margin:0"><input type="text" id="act-${esc(a.id)}-n" data-act="${esc(a.id)}" data-f="n" value="${esc(a.n)}" aria-label="Naam" style="flex:1;font-weight:700">
-      <span class="acts"><button type="button" class="ib" data-a="aup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="adown" data-j="${j}" ${j<S.acts.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="adel" data-act="${esc(a.id)}" aria-label="${esc(a.n)} verwijderen">×</button></span></div>
+      <span class="acts"><button type="button" class="dh" aria-label="${esc(a.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="aup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="adown" data-j="${j}" ${j<S.acts.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="adel" data-act="${esc(a.id)}" aria-label="${esc(a.n)} verwijderen">×</button></span></div>
     <label class="fl">Beschrijving<input type="text" id="act-${esc(a.id)}-s" data-act="${esc(a.id)}" data-f="s" value="${esc(a.s)}" placeholder="Bv. 30 min rustig, hartslag 125–140"></label>
     <label class="fl">In een herstelweek<input type="text" id="act-${esc(a.id)}-rs" data-act="${esc(a.id)}" data-f="rs" value="${esc(a.rs)}" placeholder="Leeg = zelfde beschrijving"></label>
     <label class="fl">Uitleg (optioneel, klapt open in het schema)<textarea id="act-${esc(a.id)}-d" data-act="${esc(a.id)}" data-f="d" rows="3" placeholder="Oefeningen, tempo, tips…">${esc(a.d)}</textarea></label>

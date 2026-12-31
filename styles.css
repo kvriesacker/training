@@ -313,3 +313,14 @@ main.today{padding-top:18px;padding-bottom:40px;max-width:680px}
 :root[data-theme=night]{--head:#1a3488}:root[data-theme=black]{--head:#111111}
 header.top{background:var(--head)}
 @media(max-width:430px){.toppage{display:none}}
+
+/* Slepen */
+.dh{flex:none;width:36px;min-height:44px;border:0;background:transparent;color:var(--mute);cursor:grab;touch-action:none;display:grid;place-content:center;border-radius:8px}
+.dh:active{cursor:grabbing}
+.dh:focus-visible{outline:3px solid var(--or)}
+.sr{transition:transform .15s;background:var(--card);position:relative}
+.sr.dragging{transition:none;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.22);border-radius:10px}
+.wi,.lr:not(.h),.card.act{transition:transform .15s;position:relative}
+.wi{background:var(--card)}.lr:not(.h){background:var(--card)}
+.wi.dragging,.lr.dragging,.card.act.dragging{transition:none;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.22);border-radius:10px}
+.wi .dh{margin-left:-6px}
