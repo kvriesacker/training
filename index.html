@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trainingsschema</title>
+<meta name="description" content="Plan je trainingsweken, vink trainingen en sets af en hou je gewichten bij. Werkt offline als app op je telefoon.">
+<meta name="theme-color" content="#1f4fff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Training">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+
+<header>
+  <div class="wrap">
+    <nav class="tabs scroll" aria-label="Pagina's"><a href="#schema" data-p="schema">Schema</a><a href="#weekindeling" data-p="weekindeling">Weekindeling</a><a href="#activiteiten" data-p="activiteiten">Activiteiten</a><a href="#oefeningen" data-p="oefeningen">Oefeningen</a><a href="#sets" data-p="sets">Sets</a><a href="#instellingen" data-p="instellingen">Instellingen</a></nav>
+    <h1>Trainingsschema</h1>
+    <p class="sub">Plan je trainingsweken en vink af wat je deed. Alles blijft bewaard op dit toestel; maak gerust een back-up via Instellingen.</p>
+    <div class="sch">
+    <div class="ctl">
+      <label for="start">Startdatum (maandag van week 1)<input type="date" id="start"></label>
+    </div>
+    <div class="weeks scroll" id="weeks" role="group" aria-label="Kies een week"></div>
+    <div class="wkpick" id="wkPick" hidden></div>
+    <div class="prog"><span id="wkLabel">Week 1</span><div class="bar"><i id="bar"></i></div><span id="pct">0%</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" data-page="schema">
+  <div id="miss"></div>
+  <div class="focus"><h2 id="wkTitle">Week 1</h2><p id="wkAccent"></p><button class="rbw" id="resetWeek" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="resetWeekTxt">Week opnieuw opbouwen</span></button><button class="rbw del" id="delWeek" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="delWeekTxt">Week verwijderen</span></button></div>
+  <p class="note" id="resetWeekNote" style="margin:-10px 0 14px"></p>
+  <label class="rwtog" id="rwTog"><input type="checkbox" id="rwChk"><span class="sw" aria-hidden="true"></span><span><b>Herstelweek</b><small id="rwTxt">Aanvinken voor een lichtere week: 2 sets per toestel, rustiger spinning.</small></span></label>
+  <div class="hidbar" id="hidbar" hidden><button type="button" id="toggleHidden"></button></div>
+  <div class="days" id="days"></div>
+  <div class="wkacts"><button class="reset" id="reset" type="button">Vinkjes van deze week wissen</button></div>
+</main>
+
+<section class="ref wrap" data-page="schema">
+  <h2>Je fitnesssets</h2>
+  <div class="grid2" id="gym"></div>
+</section>
+
+<section class="adm wrap" data-page="weekindeling">
+  <h2>Weekindelingen</h2>
+  <p class="note" style="margin:0 0 10px">Maak meerdere indelingen, zoals een normale week, herstelweek of intensieve week. Bij "+ Week" kies je welke indeling de nieuwe week krijgt.</p>
+  <div class="card"><div class="addrow" id="tplBar" style="margin:0"></div>
+    <div class="addrow"><input type="text" id="tplName" aria-label="Naam van de indeling" style="flex:1;font-weight:700"><label class="chk"><input type="checkbox" id="tplRw">Herstelweek (2 sets per toestel, herstelbeschrijving bij activiteiten)</label><button type="button" class="ib del" id="tplDel">Indeling verwijderen</button></div></div>
+  <div id="admWeek"></div>
+  <div class="card" id="tplTrashCard"><h3>Verwijderde indelingen</h3><div id="tplTrash"></div></div>
+</section>
+
+<section class="adm wrap" data-page="activiteiten">
+  <h2>Activiteiten</h2>
+  <p>Alles buiten de fitnesstoestellen: lopen, fietsen, spinning, badminton, zwemmen, oefeningen thuis… Geef elke activiteit een naam en beschrijving, eventueel een lichtere versie voor herstelweken en uitleg die je in het schema kunt openklappen.</p>
+  <div id="admActs"></div>
+  <div class="card"><h3>Nieuwe activiteit</h3><div class="addrow"><input type="text" id="newActName" placeholder="Bv. Yoga, Tennis, Intervalloop" aria-label="Naam nieuwe activiteit"><button type="button" class="ib pri" id="newActBtn">Toevoegen</button></div></div>
+  <div class="card" id="actTrashCard"><h3>Verwijderde activiteiten</h3><div id="actTrash"></div></div>
+</section>
+
+<section class="adm wrap" data-page="oefeningen">
+  <h2>Oefeningen</h2>
+  <p>Alle toestellen en oefeningen die je in de fitness kunt doen. Pas aan, voeg toe of verwijder; verwijderde oefeningen komen onderaan in een aparte lijst waar je ze kunt terugzetten.</p>
+  <div class="card"><div class="lib" id="admLib"></div>
+    <div class="addrow"><input type="text" id="newExName" placeholder="Nieuwe oefening" aria-label="Naam nieuwe oefening"><button type="button" class="ib pri" id="newExBtn">Toevoegen</button></div>
+  </div>
+  <div class="card" id="libTrashCard"><h3>Verwijderde oefeningen</h3><div id="libTrash"></div></div>
+</section>
+
+<section class="adm wrap" data-page="instellingen">
+  <h2>Instellingen</h2>
+  <p>Hoe vaak je een herstelweek wilt en welke indelingen voorgesteld worden als je een week toevoegt. Weken die je zelf als herstelweek aanduidt (bijvoorbeeld als je op reis bent) tellen mee: daarna begint het aftellen opnieuw.</p>
+  <div class="card">
+    <div class="addrow" style="margin:0"><label class="chk" for="rwEvery" style="font-size:16px">Herstelweek om de</label><input type="number" id="rwEvery" min="0" max="12" step="1" inputmode="numeric" style="width:5em"><span>weken</span></div>
+    <p class="note" style="margin:6px 0 0">Bij 4 volgt na 3 gewone weken een herstelweek. Zet op 0 om nooit een herstelweek voor te stellen.</p>
+  </div>
+  <div class="card">
+    <div class="addrow" style="margin:0"><label for="tplNormal" style="min-width:11em">Indeling gewone week</label><select id="tplNormal"></select></div>
+    <div class="addrow"><label for="tplRecov" style="min-width:11em">Indeling herstelweek</label><select id="tplRecov"></select></div>
+  </div>
+  <div class="card"><h3>Voorstel</h3><p id="rwInfo" style="margin:0"></p></div>
+  <div class="card"><h3>Back-up</h3>
+    <p class="note" style="margin:0 0 8px">Je gegevens staan alleen op dit toestel. Download een back-up om ze te bewaren of naar een ander toestel over te zetten.</p>
+    <div class="addrow" style="margin:0"><button type="button" class="ib pri" id="expBtn">Back-up downloaden</button><label class="ib filebtn">Back-up terugzetten<input type="file" id="impFile" accept="application/json,.json"></label></div>
+    <p class="note" id="bkMsg" role="status" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card"><h3>Alles wissen</h3><p class="note" style="margin:0 0 8px">Wist alle weken, instellingen, vinkjes en gewichten op dit toestel.</p><button type="button" class="ib del" id="wipeBtn">Alles wissen</button></div>
+</section>
+
+<section class="adm wrap" data-page="sets">
+  <h2>Sets</h2>
+  <p>Een set is een groep oefeningen met een naam, zoals Fitness kort of Fitness lang. Je gebruikt sets in je weekindeling en met de + bij een dag.</p>
+  <div id="admSets"></div>
+  <div class="card" id="setTrashCard"><h3>Verwijderde sets</h3><div id="setTrash"></div></div>
+  <div class="card"><h3>Nieuwe set</h3><div class="addrow"><input type="text" id="newSetName" placeholder="Bv. Fitness bovenlichaam" aria-label="Naam nieuwe set"><button type="button" class="ib pri" id="newSetBtn">Set maken</button></div></div>
+  <div class="card"><h3>Standaard herstellen</h3><p class="note" style="margin:0 0 8px">Zet oefeningen, sets en activiteiten terug naar de standaardlijst. Je weekindelingen, weken, vinkjes en gewichten blijven bewaard.</p><button type="button" class="ib del" id="resetCfg">Standaard herstellen</button></div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
