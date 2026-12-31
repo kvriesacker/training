@@ -65,7 +65,7 @@ function restoreEx(item){
   S.trash=S.trash.filter(x=>x.id!==m.id);
 }
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const snap=()=>{save();if(typeof updReset==='function'&&document.querySelector('[data-page=schema].on'))updReset()};
+const snap=()=>{save();if(document.querySelector('[data-page=weken].on'))updReset()};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LB=id=>S.lib.find(x=>x.id===id);
 const OV=(t,e)=>t?.ov?.[e]||{};
@@ -165,9 +165,17 @@ function taskHTML(t,w,i){
   return `<div class="task${on?' done':''}" data-tid="${t.tid}">
     <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${t.d||''}</div>`;
 }
+function dayCard(w,i,focus){
+    const today=new Date();today.setHours(0,0,0,0);const opts=typeOptions(),T=tasksFor(w,i);const d=dayDate(w,i), isT=+d===+today, k=`w${w}d${i}`, sk=!!S.skip[k], dn=!sk&&dayDone(w,i), op=openAdd===k;
+    return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
+      <h3>${focus?(T.length?'Je training':'Rustdag'):DAYS[i]+` <span>${d.getDate()} ${MON[d.getMonth()]}</span>`}<button type="button" class="addbtn" data-k="${k}" aria-expanded="${op}" aria-label="Training toevoegen op ${DAYS[i]}">+</button></h3>${isT&&!focus?'<span class="tag">Vandaag</span> ':''}${sk?'<span class="tag sk">Overgeslagen</span>':dn?'<span class="tag ok">Afgewerkt</span>':''}
+      ${op?`<div class="picker"><b>Training toevoegen</b><div>${opts.map(([id,n])=>`<button type="button" data-k="${k}" data-type="${esc(id)}">${esc(n)}</button>`).join('')}</div></div>`:''}
+      ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d):'<p class="note" style="margin:10px 0 0">Rustdag</p>')}
+      ${T.length||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
+    </article>`;
+}
 function renderSchema(){
   const cw=curWeek(), w=curW();
-  $('start').value=S.start;
   const nw=S.weeks.length, rw=rawWeek();
   $('weeks').innerHTML=S.weeks.map((x,i)=>{if(!x)return `<button type="button" data-w="${i}" aria-pressed="${i===w}" class="wkb gap${i===cw?' now':''}">${wkRange(i)}<small>Week ${i+1} · niet aangemaakt</small></button>`;const [c,n]=weekStats(i);return `<button type="button" data-w="${i}" aria-pressed="${i===w}" class="wkb${i===cw?' now':''}${isRw(i)?' isrw':''}">${wkRange(i)}<small>Week ${i+1} · ${c}/${n}</small>${isRw(i)?'<span class="rwb">Herstelweek</span>':''}</button>`}).join('')
     +`<button type="button" class="wkb addwk" id="addWeek">+ Week<small>${dm(dayDate(nw,0))} – ${dm(dayDate(nw,6))}</small></button>`;
@@ -180,8 +188,8 @@ function renderSchema(){
     $('days').innerHTML=`<div class="day" style="grid-column:1/-1"><p style="margin:0 0 10px">Deze week bestaat nog niet of werd verwijderd.</p><button type="button" class="mkwk" id="makeWeek">Deze week aanmaken</button></div>`;renderGymRef();return}
   const [c,n]=weekStats(w), p=n?Math.round(c/n*100):0;
   $('bar').style.width=p+'%'; $('pct').textContent=p+'%';
-  $('wkLabel').textContent=wkRange(w);
-  $('wkTitle').textContent=`Week ${w+1} · ${wkRange(w)}${isRw(w)?' · herstelweek':''}`; $('wkAccent').textContent=(tplById(S.weeks[w].tpl)?'Indeling: '+tplById(S.weeks[w].tpl).name+' · ':'')+(isRw(w)?'lichtere week':'');
+  $('wkLabel').textContent='Voortgang';
+  $('wkTitle').textContent=`Week ${w+1} · ${wkRange(w)}${isRw(w)?' · herstelweek':''}`; $('wkAccent').textContent=[tplById(S.weeks[w].tpl)?'Indeling: '+tplById(S.weeks[w].tpl).name:'',isRw(w)?'lichtere week':''].filter(Boolean).join(' · ');
   const today=new Date(); today.setHours(0,0,0,0);
   let nh=0;for(let i=0;i<7;i++)if(isHidden(w,i))nh++;
   $('hidbar').hidden=!nh;
@@ -190,18 +198,12 @@ function renderSchema(){
   let html='';
   for(let i=0;i<7;i++){
     if(isHidden(w,i)&&!S.showHidden)continue;
-    const d=dayDate(w,i), isT=+d===+today, k=`w${w}d${i}`, sk=!!S.skip[k], dn=!sk&&dayDone(w,i), op=openAdd===k;
-    html+=`<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT?'id="vandaag"':''}>
-      <h3>${DAYS[i]} <span>${d.getDate()} ${MON[d.getMonth()]}</span><button type="button" class="addbtn" data-k="${k}" aria-expanded="${op}" aria-label="Training toevoegen op ${DAYS[i]}">+</button></h3>${isT?'<span class="tag">Vandaag</span> ':''}${sk?'<span class="tag sk">Overgeslagen</span>':dn?'<span class="tag ok">Afgewerkt</span>':''}
-      ${op?`<div class="picker"><b>Training toevoegen</b><div>${opts.map(([id,n])=>`<button type="button" data-k="${k}" data-type="${esc(id)}">${esc(n)}</button>`).join('')}</div></div>`:''}
-      ${tasksFor(w,i).map(t=>taskHTML(t,w,i)).join('')}
-      <button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>
-    </article>`;
+    html+=dayCard(w,i);
   }
   if(![0,1,2,3,4,5,6].some(i=>tasksFor(w,i).length))html=`<div class="day hint" style="grid-column:1/-1"><b>Deze week is nog leeg.</b><p style="margin:6px 0 0">Voeg trainingen toe met de + bij een dag, of stel eerst je <a href="#weekindeling">weekindeling</a> in en bouw de week daarna opnieuw op.</p></div>`+html;
   $('days').innerHTML=html;
   updReset();
-  const isr=isRw(w);$('rwChk').checked=isr;$('rwTog').classList.toggle('on',isr);$('rwTxt').textContent=isr?'Deze week is een herstelweek: 2 sets per toestel en rustiger spinning. Tik om uit te zetten.':'Aanvinken voor een lichtere week: 2 sets per toestel, rustiger spinning.';
+  const isr=isRw(w);$('rwChk').checked=isr;$('rwTog').classList.toggle('on',isr);$('rwTxt').textContent=isr?'Deze week is een herstelweek: 2 sets per toestel en de herstelversie van je activiteiten. Tik om uit te zetten.':'Aanvinken voor een lichtere week: 2 sets per toestel, herstelversie van je activiteiten.';
   renderGymRef();
 }
 function updReset(){const w=curW();if(w<0||!S.weeks[w])return;
@@ -266,6 +268,7 @@ function renderSetsAdmin(){
     <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>`}).join('');
 }
 function renderSettings(){
+  $('start').value=S.start;
   $('rwEvery').value=rwN();
   const opt=sel=>S.tpls.map(t=>`<option value="${esc(t.id)}" ${t===sel?'selected':''}>${esc(t.name)}</option>`).join('');
   $('tplNormal').innerHTML=opt(tplNormal());
@@ -274,14 +277,16 @@ function renderSettings(){
   $('rwInfo').textContent=!rwN()?'Er worden geen herstelweken voorgesteld.':!tplRecov()?'Kies of maak een indeling voor de herstelweek.':
     (L<0?'Je hebt nog geen herstelweek gehad. ':'Laatste herstelweek: week '+(L+1)+' ('+wkRange(L)+'). ')+'Volgende voorgestelde herstelweek: week '+(nx+1)+' ('+wkRange(nx)+').';
 }
-const pages=['schema','weekindeling','activiteiten','oefeningen','sets','instellingen'];
-function page(){const h=location.hash.slice(1);return pages.includes(h)?h:'schema'}
+const pages=['vandaag','weken','weekindeling','activiteiten','oefeningen','sets','instellingen'];
+const PAGE_NAMES={vandaag:'',weken:'Weken',weekindeling:'Weekindelingen',activiteiten:'Activiteiten',oefeningen:'Oefeningen',sets:'Sets',instellingen:'Instellingen'};
+function page(){const h=location.hash.slice(1);if(h==='schema')return 'weken';return pages.includes(h)?h:'vandaag'}
 function render(){
   const pg=page();
   document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('on',x.dataset.page===pg));
-  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.p===pg)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  document.querySelector('.sch').hidden=pg!=='schema';
-  if(pg==='schema')renderSchema();
+  document.querySelectorAll('#menu a').forEach(a=>{if(a.dataset.p===pg)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('topPage').textContent=PAGE_NAMES[pg]||'';
+  if(pg==='vandaag')renderToday();
+  if(pg==='weken')renderSchema();
   if(pg==='weekindeling')renderWeekAdmin();
   if(pg==='oefeningen')renderLibAdmin();
   if(pg==='sets')renderSetsAdmin();
@@ -289,17 +294,18 @@ function render(){
   if(pg==='activiteiten')renderActsAdmin();
   
 }
-addEventListener('hashchange',()=>{openAdd=null;confirmDel=null;render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{openAdd=null;confirmDel=null;render();if(page()==='weken'&&pickOpen)renderPick();scrollTo(0,0)});
 
 // ---------- Schema-acties ----------
+const onDays=(t,f)=>[$('days'),$('today')].forEach(el=>el.addEventListener(t,f));
 const ctx=el=>{const a=el.closest('.day');return a?[+a.dataset.w,+a.dataset.i]:[curW(),0]};
 const findT=(w,i,tid)=>tasksFor(w,i).find(t=>t.tid===tid);
 $('weeks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='addWeek'){pickOpen=!(pickOpen&&pickAt==null);pickAt=null;renderPick();return}else S.week=+b.dataset.w;pickOpen=false;renderPick();
   openAdd=null;rwArm=false;delArm=false;save();render();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
-$('days').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;if(e.target.checked)S.checks[e.target.id]=1;else delete S.checks[e.target.id];snap();
+onDays('change',e=>{if(e.target.type!=='checkbox')return;if(e.target.checked)S.checks[e.target.id]=1;else delete S.checks[e.target.id];snap();
   const [w,i]=ctx(e.target), el=e.target.closest('.task');
-  if(isHidden(w,i)&&!S.showHidden){render();return}
+  if(page()==='vandaag'||(isHidden(w,i)&&!S.showHidden)){render();return}
   if(el.classList.contains('gym')){const [a,b]=gymCount(findT(w,i,el.dataset.tid),w);el.querySelector('.cnt').textContent=`${a}/${b} sets`;el.classList.toggle('done',b>0&&a===b)}
   else el.classList.toggle('done',e.target.checked);
   const [c,n]=weekStats(w), p=n?Math.round(c/n*100):0;
@@ -307,8 +313,8 @@ $('days').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;if(
   const b=document.querySelector(`#weeks [data-w="${w}"] small`); if(b)b.textContent=`${c}/${n}`;
 });
 const setKg=(s,e,v)=>{S.kg[s]=S.kg[s]||{};if(v==='')delete S.kg[s][e];else S.kg[s][e]=v;snap()};
-$('days').addEventListener('input',e=>{const t=e.target;if(!t.classList.contains('kgin'))return;setKg(t.dataset.s,+t.dataset.e,t.value)});
-$('days').addEventListener('click',e=>{
+onDays('input',e=>{const t=e.target;if(!t.classList.contains('kgin'))return;setKg(t.dataset.s,+t.dataset.e,t.value)});
+onDays('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('prev')){if(b.disabled)return;const [w,i]=ctx(b),t=findT(w,i,b.closest('.task').dataset.tid),s=b.dataset.s,ex=+b.dataset.e,v=prevKg(s,ex,t),inp=$(`kg-${s}-${ex}`);if(inp){inp.value=v;setKg(s,ex,String(v))}return}
   if(b.classList.contains('skip')){const k=b.dataset.k;if(S.skip[k])delete S.skip[k];else S.skip[k]=1;save();render();return}
@@ -327,7 +333,7 @@ $('days').addEventListener('click',e=>{
 $('wkPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pickOpen=false;const _pa=pickAt;
   const t=tplById(b.dataset.t);if(t){const at=pickAt??S.weeks.length;S.weeks[at]={days:clone(t.days),rw:!!t.rw,tpl:t.id};S.week=at;openAdd=null;rwArm=false;save();render()}
   pickAt=null;renderPick();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
-$('days').addEventListener('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick();$('wkPick').scrollIntoView?.({block:'nearest'})});
+onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick();$('wkPick').scrollIntoView?.({block:'nearest'})});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!delArm){delArm=true;rwArm=false;renderSchema();return}
   delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
@@ -342,7 +348,7 @@ $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w]
 $('toggleHidden').addEventListener('click',()=>{S.showHidden=!S.showHidden;save();render()});
 $('start').addEventListener('change',e=>{if(e.target.value){S.start=e.target.value;S.week=null;save();render()}});
 $('reset').addEventListener('click',()=>{const w=curW();Object.keys(S.checks).forEach(k=>{if(k.startsWith(`w${w}d`))delete S.checks[k]});save();render()});
-$('days').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('kgin'))e.target.blur()});
+onDays('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('kgin'))e.target.blur()});
 
 // ---------- Beheer-acties ----------
 $('rwEvery').addEventListener('change',e=>{let v=parseInt(e.target.value);if(isNaN(v)||v<0)v=0;if(v>12)v=12;S.rwEvery=v;save();renderSettings()});
@@ -444,7 +450,40 @@ let wipe=0;$('wipeBtn').addEventListener('click',e=>{if(!wipe){wipe=1;e.target.t
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
-const start=()=>{render();const t=$('vandaag');if(page()==='schema'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
+// ---------- Vandaag ----------
+let dayOff=0;
+const REST=['Rustdag. Je spieren worden vandaag sterker.','Rustdag: herstellen hoort er ook bij.','Vandaag niets gepland. Geniet ervan!','Rustdag. Een wandeling mag, moeten hoeft niet.'];
+function restHTML(d){const msg=REST[(d.getDate()+d.getMonth())%REST.length];
+  return `<div class="rest"><svg viewBox="0 0 200 120" width="200" height="120" aria-hidden="true"><circle cx="150" cy="38" r="22" fill="#ffb400"/><circle cx="160" cy="30" r="20" fill="var(--card)"/><path d="M0 120 Q50 70 100 96 T200 84 V120Z" fill="var(--blue)" opacity=".18"/><path d="M0 120 Q60 88 120 104 T200 100 V120Z" fill="var(--blue)" opacity=".35"/><text x="42" y="44" font-size="22" font-weight="800" fill="var(--blue)" opacity=".7">z</text><text x="60" y="30" font-size="16" font-weight="800" fill="var(--blue)" opacity=".5">z</text><text x="74" y="18" font-size="12" font-weight="800" fill="var(--blue)" opacity=".35">z</text></svg><b>${esc(msg)}</b><span class="note">Toch zin? Voeg iets toe met de +.</span></div>`}
+function renderToday(){
+  const t0=new Date();t0.setHours(0,0,0,0);const d=new Date(t0);d.setDate(d.getDate()+dayOff);
+  const diff=Math.round((d-parseD(S.start))/864e5),w=diff>=0?Math.floor(diff/7):-1,i=(d.getDay()+6)%7;
+  $('tdWhen').textContent=dayOff===0?'Vandaag':dayOff===-1?'Gisteren':dayOff===1?'Morgen':(dayOff<0?'Voorbije dag':'Komende dag');
+  $('tdDate').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}`;
+  $('tdBack').hidden=dayOff===0;
+  const ok=w>=0&&!!S.weeks[w];
+  $('tdWeek').textContent=w>=0?`Week ${w+1} · ${wkRange(w)}${ok&&isRw(w)?' · herstelweek':''}`:'';
+  const pr=$('tdProg');pr.hidden=!ok;if(ok){const [c,n]=weekStats(w);pr.firstChild.style.width=(n?Math.round(c/n*100):0)+'%';pr.title=`${c}/${n} trainingen deze week`}
+  if(!ok){
+    $('today').innerHTML=`<div class="day tdempty"><b>${w<0?'Deze dag ligt voor je startdatum.':'Deze week is nog niet aangemaakt.'}</b>${w>=0?`<p style="margin:6px 0 12px">Kies een weekindeling voor ${wkRange(w)}.</p><button type="button" class="mkwk" id="mkToday" data-w="${w}">Week aanmaken</button>`:`<p class="note" style="margin:6px 0 0">Pas je startdatum aan bij Instellingen.</p>`}</div>`;return}
+  const T=tasksFor(w,i),done=T.length&&!S.skip[`w${w}d${i}`]&&dayDone(w,i);
+  $('today').innerHTML=(done?`<div class="alldone"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--or)"/><path d="M7 12.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Alles gedaan${dayOff===0?' voor vandaag':''}. Goed bezig!</b></div>`:'')+dayCard(w,i,true);
+}
+$('tdPrev').addEventListener('click',()=>{dayOff--;openAdd=null;render()});
+$('tdNext').addEventListener('click',()=>{dayOff++;openAdd=null;render()});
+$('tdBack').addEventListener('click',()=>{dayOff=0;openAdd=null;render()});
+$('today').addEventListener('click',e=>{if(e.target.id!=='mkToday')return;const w=+e.target.dataset.w;S.week=w;pickAt=w<S.weeks.length||!S.weeks[w]?w:null;pickOpen=true;location.hash='#weken'});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&page()==='vandaag')render()});
+
+// ---------- Menu ----------
+const menu=$('menu'),mb=$('menuBtn');
+const setMenu=o=>{menu.hidden=!o;mb.setAttribute('aria-expanded',o)};
+mb.addEventListener('click',e=>{e.stopPropagation();setMenu(menu.hidden)});
+menu.addEventListener('click',e=>{if(e.target.closest('a')){if(e.target.closest('a').dataset.p==='vandaag')dayOff=0;setMenu(false)}});
+document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))setMenu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+
+const start=()=>{render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
 start();
 }
 
