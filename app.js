@@ -177,7 +177,7 @@ function dayCard(w,i,focus){
     return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
       <h3>${focus?(T.length?'Je training':'Rustdag'):DAYS[i]+` <span>${d.getDate()} ${MON[d.getMonth()]}</span>`}<button type="button" class="addbtn" data-k="${k}" aria-expanded="${op}" aria-label="Training toevoegen op ${DAYS[i]}">+</button></h3>${isT&&!focus?'<span class="tag">Vandaag</span> ':''}${sk?'<span class="tag sk">Overgeslagen</span>':dn?'<span class="tag ok">Afgewerkt</span>':''}
       ${op?`<div class="picker"><b>Training toevoegen</b><div>${opts.map(([id,n])=>`<button type="button" data-k="${k}" data-type="${esc(id)}">${esc(n)}</button>`).join('')}</div></div>`:''}
-      ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d):'<p class="note" style="margin:10px 0 0">Rustdag</p>')}
+      ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d):`<div class="restmini wk">${REST_MINI}<span><b>Rustdag</b><small>${esc(REST2[(d.getDate()+d.getMonth())%REST2.length])}</small></span></div>`)}
       ${(S.rmTasks[k]||[]).length&&!sk?`<button type="button" class="restore restask">Verwijderde trainingen terugzetten (${S.rmTasks[k].length})</button>`:''}
       ${T.length||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
       ${T.length&&!sk?`<button type="button" class="dayall${dayAllDone(w,i)?' on':''}" data-k="${k}">${dayAllDone(w,i)?'Alles uitvinken':'Hele training afvinken'}</button>`:''}
@@ -524,6 +524,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 // ---------- Vandaag ----------
 let dayOff=0;
+const REST2=['Je spieren worden vandaag sterker.','Herstellen hoort er ook bij.','Niets gepland, geniet ervan!','Een wandeling mag, moeten hoeft niet.'];
 const REST=['Rustdag. Je spieren worden vandaag sterker.','Rustdag: herstellen hoort er ook bij.','Vandaag niets gepland. Geniet ervan!','Rustdag. Een wandeling mag, moeten hoeft niet.'];
 function restHTML(d){const msg=REST[(d.getDate()+d.getMonth())%REST.length];
   return `<div class="rest"><svg viewBox="0 0 200 120" width="200" height="120" aria-hidden="true"><circle cx="150" cy="38" r="22" fill="#ffb400"/><circle cx="160" cy="30" r="20" fill="var(--card)"/><path d="M0 120 Q50 70 100 96 T200 84 V120Z" fill="var(--blue)" opacity=".18"/><path d="M0 120 Q60 88 120 104 T200 100 V120Z" fill="var(--blue)" opacity=".35"/><text x="42" y="44" font-size="22" font-weight="800" fill="var(--blue)" opacity=".7">z</text><text x="60" y="30" font-size="16" font-weight="800" fill="var(--blue)" opacity=".5">z</text><text x="74" y="18" font-size="12" font-weight="800" fill="var(--blue)" opacity=".35">z</text></svg><b>${esc(msg)}</b><span class="note">Toch zin? Voeg iets toe met de +.</span></div>`}
