@@ -116,7 +116,7 @@ function gymHTML(t,w){
     const n=setsFor(w,e,t), cur=S.kg[sess]?.[e], pv=prevKg(sess,e,t), reps=OV(t,e).reps||m.reps;
     let boxes='';for(let k=0;k<n;k++){const id=sid(sess,e,k);boxes+=`<label class="sb"><input type="checkbox" class="set" id="${id}" ${S.checks[id]?'checked':''} aria-label="${esc(m.n)} set ${k+1}"><span>${k+1}</span></label>`}
     const has=pv!=null&&pv!=='';
-    const kg=`<span class="kg"><input type="number" inputmode="decimal" step="0.5" min="0" class="kgin" id="kg-${sess}-${e}" data-s="${sess}" data-e="${e}" value="${cur!==undefined?esc(cur):''}" placeholder="${has?esc(pv):'kg'}" aria-label="Gewicht ${esc(m.n)} in kg"><em>kg</em><button type="button" class="prev" data-s="${sess}" data-e="${e}" ${has?'':'disabled'}>${has?'Vorige '+esc(pv):'Geen vorige'}</button></span>`;
+    const kg=`<span class="kg"><input type="number" inputmode="decimal" step="0.5" min="0" class="kgin" id="kg-${sess}-${e}" data-s="${sess}" data-e="${e}" value="${cur!==undefined?esc(cur):''}" placeholder="${has?esc(pv):''}" aria-label="Gewicht ${esc(m.n)} in kg"><em>kg</em><button type="button" class="prev" data-s="${sess}" data-e="${e}" ${has?'':'disabled'}>${has?'Vorige '+esc(pv):'Geen vorige'}</button></span>`;
     const pr=prevRate(sess,e), r=S.rate[sess]?.[e];
     const last=pr?`<div class="last">Vorige keer${pr[1]?' ('+esc(pr[1])+' kg)':''}: <i class="${pr[0]}">${RT[pr[0]][0]}</i> · ${RT[pr[0]][1]}</div>`:'';
     const rate=`<div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-s="${sess}" data-e="${e}" data-v="${v}" aria-pressed="${r===v}">${RT[v][0]}</button>`).join('')}</div>`;
