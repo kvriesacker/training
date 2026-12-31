@@ -241,3 +241,17 @@ main.today{padding-top:18px;padding-bottom:40px;max-width:680px}
 .exh small{display:block}
 .tdtitle h1{font-size:clamp(26px,7vw,40px)}
 @media(max-width:700px){.focus h2,.focus p{flex-basis:100%}.focus .rbw{margin-left:0;min-height:40px;padding:0 10px;font-size:13px}.focus{gap:8px 8px}}
+
+/* ---------- Desktop: menu als horizontale navigatie ---------- */
+.ref{padding:28px 16px 48px}
+@media(min-width:900px){
+  header.top{padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+  .topbar{gap:24px}
+  .brand{font-size:20px}
+  .toppage,.menubtn{display:none}
+  .menu,.menu[hidden]{position:static;display:flex;flex-wrap:wrap;justify-content:flex-end;flex:1;background:none;box-shadow:none;padding:0;min-width:0;gap:4px;color:#fff}
+  .menu a{color:#fff;padding:8px 14px;min-height:40px;border-radius:10px;opacity:.9}
+  .menu a:hover{background:rgba(255,255,255,.14);opacity:1}
+  .menu a[aria-current=page]{background:#fff;color:var(--blue);opacity:1}
+}
+.prog[hidden],.focus .rbw[hidden],.reset[hidden],#miss[hidden]{display:none}
