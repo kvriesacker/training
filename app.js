@@ -120,7 +120,7 @@ function gymHTML(t,w){
     const pr=prevRate(sess,e), r=S.rate[sess]?.[e];
     const last=pr?`<div class="last">Vorige keer${pr[1]?' ('+esc(pr[1])+' kg)':''}: <i class="${pr[0]}">${RT[pr[0]][0]}</i> · ${RT[pr[0]][1]}</div>`:'';
     const rate=`<div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-s="${sess}" data-e="${e}" data-v="${v}" aria-pressed="${r===v}">${RT[v][0]}</button>`).join('')}</div>`;
-    return `<div class="ex"><div class="exh"><b>${esc(m.n)}<button type="button" class="rmex" data-key="${sess}" data-e="${e}" aria-label="${esc(m.n)} verwijderen">Verwijder</button></b><small>${n} x ${esc(reps)}${n<baseSets(e,t)?` (herstelweek, normaal ${baseSets(e,t)})`:''} · ${esc(m.mg)}</small>${m.tip?`<small class="tip">Tip: ${esc(m.tip)}</small>`:''}${last}</div><div class="exc"><div class="sbs" style="--n:${n}">${boxes}</div>${kg}</div>${rate}</div>`;
+    return `<div class="ex"><div class="exh"><b>${esc(m.n)}<button type="button" class="rmex" data-key="${sess}" data-e="${e}" aria-label="${esc(m.n)} verwijderen">Verwijder</button></b><small>${n} x ${esc(reps)}${n<baseSets(e,t)?` (herstelweek, normaal ${baseSets(e,t)})`:''} · ${esc(m.mg)}</small>${m.tip&&S.showTips?`<small class="tip">Tip: ${esc(m.tip)}</small>`:''}${last}</div><div class="exc"><div class="sbs" style="--n:${n}">${boxes}</div>${kg}</div>${rate}</div>`;
   }).join('')+((S.rm[sess]||[]).length?`<button type="button" class="restore" data-key="${sess}">Verwijderde toestellen terugzetten (${S.rm[sess].length})</button>`:'');
 }
 
@@ -161,7 +161,7 @@ function taskHTML(t,w,i){
   const tag=t.extra?'<span class="opt" style="color:var(--blue)">toegevoegd</span>':t.o?'<span class="opt">optioneel</span>':'';
   if(t.g){const [a,b]=gymCount(t,w);return `<div class="task gym${b&&a===b?' done':''}" data-tid="${t.tid}">
     <div class="row ghead"><button type="button" class="gtog" data-key="${t.key}" aria-expanded="${openG.has(t.key)}"><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>${esc(t.t)}${tag}</b><small><span class="cnt">${a}/${b} sets</span>${t.s?' · '+esc(t.s):''} · ${exOf(t).length} oefeningen</small></span></button>${rm}</div>
-    <div class="gymex"${openG.has(t.key)?'':' hidden'}>${gymHTML(t,w)}</div></div>`}
+    <div class="gymex"${openG.has(t.key)?'':' hidden'}>${exOf(t).some(e=>LB(e)?.tip)?`<button type="button" class="tiptog" aria-pressed="${!!S.showTips}">${S.showTips?'Tips verbergen':'Tips tonen'}</button>`:''}${gymHTML(t,w)}</div></div>`}
   const on=!!S.checks[t.id];
   return `<div class="task${on?' done':''}" data-tid="${t.tid}">
     <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${t.d||''}</div>`;
@@ -278,7 +278,7 @@ function renderSetsAdmin(){
     <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>`}).join('');
 }
 function renderSettings(){
-  $('start').value=S.start;
+  $('start').value=S.start;$('showTips').checked=!!S.showTips;
   $('rwEvery').value=rwN();
   const opt=sel=>S.tpls.map(t=>`<option value="${esc(t.id)}" ${t===sel?'selected':''}>${esc(t.name)}</option>`).join('');
   $('tplNormal').innerHTML=opt(tplNormal());
@@ -329,6 +329,7 @@ onDays('click',e=>{
   if(b.classList.contains('prev')){if(b.disabled)return;const [w,i]=ctx(b),t=findT(w,i,b.closest('.task').dataset.tid),s=b.dataset.s,ex=+b.dataset.e,v=prevKg(s,ex,t),inp=$(`kg-${s}-${ex}`);if(inp){inp.value=v;setKg(s,ex,String(v))}return}
   if(b.classList.contains('skip')){const k=b.dataset.k;if(S.skip[k])delete S.skip[k];else S.skip[k]=1;save();render();return}
   if(b.classList.contains('gtog')){const k=b.dataset.key,op=!openG.has(k);if(op)openG.add(k);else openG.delete(k);b.setAttribute('aria-expanded',op);b.closest('.task').querySelector('.gymex').hidden=!op;return}
+  if(b.classList.contains('tiptog')){S.showTips=!S.showTips;save();render();return}
   if(b.classList.contains('dayall')){const [w,i]=ctx(b);setDayAll(w,i,!dayAllDone(w,i));save();render();return}
   if(b.closest('.rate')){const s=b.dataset.s,ex=+b.dataset.e,v=b.dataset.v;S.rate[s]=S.rate[s]||{};
     if(S.rate[s][ex]===v)delete S.rate[s][ex];else S.rate[s][ex]=v;snap();
@@ -361,6 +362,7 @@ $('reset').addEventListener('click',()=>{const w=curW();Object.keys(S.checks).fo
 onDays('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('kgin'))e.target.blur()});
 
 // ---------- Beheer-acties ----------
+$('showTips').addEventListener('change',e=>{S.showTips=e.target.checked;save()});
 $('rwEvery').addEventListener('change',e=>{let v=parseInt(e.target.value);if(isNaN(v)||v<0)v=0;if(v>12)v=12;S.rwEvery=v;save();renderSettings()});
 $('tplNormal').addEventListener('change',e=>{S.tplNormal=e.target.value;save();renderSettings()});
 $('tplRecov').addEventListener('change',e=>{S.tplRecov=e.target.value;const t=tplById(e.target.value);if(t)t.rw=true;save();renderSettings()});
