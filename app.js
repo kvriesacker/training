@@ -49,7 +49,7 @@ const KEY='training-v1';
 let S={checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const fix=()=>{
-  S.kg=S.kg||{};S.rate=S.rate||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
+  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
   if(!Array.isArray(S.lib))S.lib=clone(DEF_LIB);
   if(!Array.isArray(S.sets))S.sets=clone(DEF_SETS);
   if(!Array.isArray(S.acts))S.acts=clone(DEF_ACTS);
@@ -178,6 +178,7 @@ function dayCard(w,i,focus){
       <h3>${focus?(T.length?'Je training':'Rustdag'):DAYS[i]+` <span>${d.getDate()} ${MON[d.getMonth()]}</span>`}<button type="button" class="addbtn" data-k="${k}" aria-expanded="${op}" aria-label="Training toevoegen op ${DAYS[i]}">+</button></h3>${isT&&!focus?'<span class="tag">Vandaag</span> ':''}${sk?'<span class="tag sk">Overgeslagen</span>':dn?'<span class="tag ok">Afgewerkt</span>':''}
       ${op?`<div class="picker"><b>Training toevoegen</b><div>${opts.map(([id,n])=>`<button type="button" data-k="${k}" data-type="${esc(id)}">${esc(n)}</button>`).join('')}</div></div>`:''}
       ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d):'<p class="note" style="margin:10px 0 0">Rustdag</p>')}
+      ${(S.rmTasks[k]||[]).length&&!sk?`<button type="button" class="restore restask">Verwijderde trainingen terugzetten (${S.rmTasks[k].length})</button>`:''}
       ${T.length||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
       ${T.length&&!sk?`<button type="button" class="dayall${dayAllDone(w,i)?' on':''}" data-k="${k}">${dayAllDone(w,i)?'Alles uitvinken':'Hele training afvinken'}</button>`:''}
     </article>`;
@@ -336,8 +337,13 @@ onDays('click',e=>{
     b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.rate[s][ex]===x.dataset.v));return}
   if(b.classList.contains('addbtn')){openAdd=openAdd===b.dataset.k?null:b.dataset.k;render();return}
   if(b.dataset.type){const k=b.dataset.k;(S.extra[k]=S.extra[k]||[]).push({n:S.nx++,type:b.dataset.type});openAdd=null;save();render();return}
-  if(b.classList.contains('rmplan')){const [w,i]=ctx(b),u=+b.dataset.u,L=S.weeks[w].days[i];S.weeks[w].days[i]=L.filter(x=>x.u!==u);save();render();return}
-  if(b.classList.contains('rmtask')){const k=b.dataset.dk,n=+b.dataset.n;S.extra[k]=(S.extra[k]||[]).filter(x=>x.n!==n);save();render();return}
+  if(b.classList.contains('rmplan')){const [w,i]=ctx(b),u=+b.dataset.u,L=S.weeks[w].days[i],idx=L.findIndex(x=>x.u===u);if(idx<0)return;
+    (S.rmTasks[`w${w}d${i}`]=S.rmTasks[`w${w}d${i}`]||[]).push({kind:'plan',idx,it:L[idx]});L.splice(idx,1);save();render();return}
+  if(b.classList.contains('rmtask')){const k=b.dataset.dk,n=+b.dataset.n,L=S.extra[k]||[],idx=L.findIndex(x=>x.n===n);if(idx<0)return;
+    (S.rmTasks[k]=S.rmTasks[k]||[]).push({kind:'extra',idx,it:L[idx]});L.splice(idx,1);save();render();return}
+  if(b.classList.contains('restask')){const [w,i]=ctx(b),k=`w${w}d${i}`;
+    (S.rmTasks[k]||[]).slice().reverse().forEach(r=>{const L=r.kind==='plan'?S.weeks[w].days[i]:(S.extra[k]=S.extra[k]||[]);const id=r.kind==='plan'?'u':'n';if(!L.some(x=>x[id]===r.it[id]))L.splice(Math.min(r.idx,L.length),0,r.it)});
+    delete S.rmTasks[k];save();render();return}
   if(b.classList.contains('rmex')){e.preventDefault();const k=b.dataset.key,ex=+b.dataset.e;(S.rm[k]=S.rm[k]||[]).push(ex);save();render();return}
   if(b.classList.contains('restore')){delete S.rm[b.dataset.key];save();render();return}
 });
@@ -347,13 +353,13 @@ $('wkPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick();$('wkPick').scrollIntoView?.({block:'nearest'})});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!delArm){delArm=true;rwArm=false;renderSchema();return}
-  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   S.weeks[w]=null;while(S.weeks.length&&!S.weeks[S.weeks.length-1])S.weeks.pop();
   S.week=S.weeks.length?Math.min(w,S.weeks.length-1):null;openAdd=null;save();render()});
 $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!rwArm){rwArm=true;delArm=false;renderSchema();return}
   rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=clone(T.days);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
-  for(const o of [S.extra,S.rm])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  for(const o of [S.extra,S.rm,S.rmTasks])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
 $('toggleHidden').addEventListener('click',()=>{S.showHidden=!S.showHidden;save();render()});
