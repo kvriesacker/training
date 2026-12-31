@@ -160,11 +160,16 @@ function taskHTML(t,w,i){
   const rm=t.extra?`<button type="button" class="rmtask" data-dk="w${w}d${i}" data-n="${t.n}" aria-label="${esc(t.t)} verwijderen">×</button>`:`<button type="button" class="rmtask rmplan" data-u="${t.u}" aria-label="${esc(t.t)} uit deze week verwijderen">×</button>`;
   const tag=t.extra?'<span class="opt" style="color:var(--blue)">toegevoegd</span>':t.o?'<span class="opt">optioneel</span>':'';
   if(t.g){const [a,b]=gymCount(t,w);return `<div class="task gym${b&&a===b?' done':''}" data-tid="${t.tid}">
-    <div class="row" style="gap:0;justify-content:space-between"><label style="padding-top:0"><b>${esc(t.t)}${tag}<span class="cnt">${a}/${b} sets</span></b><small>${esc(t.s)}</small><button type="button" class="allsets" data-tid="${t.tid}">${b&&a===b?'Alle sets uitvinken':'Hele training afvinken'}</button></label>${rm}</div>${gymHTML(t,w)}</div>`}
+    <div class="row" style="gap:0;justify-content:space-between"><label style="padding-top:0"><b>${esc(t.t)}${tag}<span class="cnt">${a}/${b} sets</span></b><small>${esc(t.s)}</small></label>${rm}</div>${gymHTML(t,w)}</div>`}
   const on=!!S.checks[t.id];
   return `<div class="task${on?' done':''}" data-tid="${t.tid}">
     <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${t.d||''}</div>`;
 }
+const dayTasks=(w,i)=>tasksFor(w,i).filter(t=>!t.o);
+const dayAllDone=(w,i)=>{const T=dayTasks(w,i);return T.length>0&&T.every(t=>isDone(t,w))};
+function setDayAll(w,i,on){dayTasks(w,i).forEach(t=>{
+  if(t.g)exOf(t).forEach(ex=>{for(let k=0;k<setsFor(w,ex,t);k++){const id=sid(t.key,ex,k);if(on)S.checks[id]=1;else delete S.checks[id]}});
+  else{if(on)S.checks[t.id]=1;else delete S.checks[t.id]}})}
 function dayCard(w,i,focus){
     const today=new Date();today.setHours(0,0,0,0);const opts=typeOptions(),T=tasksFor(w,i);const d=dayDate(w,i), isT=+d===+today, k=`w${w}d${i}`, sk=!!S.skip[k], dn=!sk&&dayDone(w,i), op=openAdd===k;
     return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
@@ -172,6 +177,7 @@ function dayCard(w,i,focus){
       ${op?`<div class="picker"><b>Training toevoegen</b><div>${opts.map(([id,n])=>`<button type="button" data-k="${k}" data-type="${esc(id)}">${esc(n)}</button>`).join('')}</div></div>`:''}
       ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d):'<p class="note" style="margin:10px 0 0">Rustdag</p>')}
       ${T.length||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
+      ${T.length&&!sk?`<button type="button" class="dayall${dayAllDone(w,i)?' on':''}" data-k="${k}">${dayAllDone(w,i)?'Alles uitvinken':'Hele training afvinken'}</button>`:''}
     </article>`;
 }
 function renderSchema(){
@@ -320,8 +326,7 @@ onDays('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('prev')){if(b.disabled)return;const [w,i]=ctx(b),t=findT(w,i,b.closest('.task').dataset.tid),s=b.dataset.s,ex=+b.dataset.e,v=prevKg(s,ex,t),inp=$(`kg-${s}-${ex}`);if(inp){inp.value=v;setKg(s,ex,String(v))}return}
   if(b.classList.contains('skip')){const k=b.dataset.k;if(S.skip[k])delete S.skip[k];else S.skip[k]=1;save();render();return}
-  if(b.classList.contains('allsets')){e.preventDefault();const [w,i]=ctx(b),t=findT(w,i,b.dataset.tid),[a,n]=gymCount(t,w),on=a<n;
-    exOf(t).forEach(ex=>{for(let k=0;k<setsFor(w,ex,t);k++){const id=sid(t.key,ex,k);if(on)S.checks[id]=1;else delete S.checks[id]}});save();render();return}
+  if(b.classList.contains('dayall')){const [w,i]=ctx(b);setDayAll(w,i,!dayAllDone(w,i));save();render();return}
   if(b.closest('.rate')){const s=b.dataset.s,ex=+b.dataset.e,v=b.dataset.v;S.rate[s]=S.rate[s]||{};
     if(S.rate[s][ex]===v)delete S.rate[s][ex];else S.rate[s][ex]=v;snap();
     b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.rate[s][ex]===x.dataset.v));return}
