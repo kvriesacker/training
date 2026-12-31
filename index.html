@@ -65,8 +65,9 @@
   <h2>Weekindelingen</h2>
   <p class="note" style="margin:0 0 10px">Maak meerdere indelingen, zoals een normale week, herstelweek of intensieve week. Bij "+ Week" kies je welke indeling de nieuwe week krijgt.</p>
   <div class="card"><div class="addrow" id="tplBar" style="margin:0"></div>
-    <div class="tplview" id="tplView"><div><b id="tplViewName"></b><small id="tplViewInfo"></small></div><button type="button" class="ib editb" id="tplEditBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span id="tplEditTxt">Bewerken</span></button></div>
-    <div class="addrow" id="tplEditRow"><input type="text" id="tplName" aria-label="Naam van de indeling" style="flex:1;font-weight:700"><label class="chk"><input type="checkbox" id="tplRw">Herstelweek (2 sets per toestel, herstelbeschrijving bij activiteiten)</label></div></div>
+    <div class="tplhead"><div class="tplnm"><b id="tplViewName"></b><input type="text" id="tplName" aria-label="Naam van de indeling"></div><button type="button" class="ib editb" id="tplEditBtn" aria-pressed="false" aria-label="Bewerken" title="Bewerken"><svg id="tplEditIcon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div>
+    <small class="tplinfo" id="tplViewInfo"></small>
+    <label class="chk" id="tplRwRow"><input type="checkbox" id="tplRw">Herstelweek (2 sets per toestel, herstelbeschrijving bij activiteiten)</label></div></div>
   <div id="admWeek"></div>
   <div class="card" id="tplDelCard"><h3>Deze indeling verwijderen</h3><p class="note" style="margin:0 0 8px">Ze komt in de lijst met verwijderde indelingen, waar je ze kunt terugzetten. Bestaande weken veranderen niet.</p><button type="button" class="ib del" id="tplDel">Indeling verwijderen</button></div>
   <div class="card" id="tplTrashCard"><h3>Verwijderde indelingen</h3><div id="tplTrash"></div></div>

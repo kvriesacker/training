@@ -264,8 +264,8 @@ function renderWeekAdmin(){
   $('tplViewName').textContent=T.name;
   const nTr=T.days.reduce((a,L,i)=>a+(T.rest?.[i]?0:L.length),0),nR=(T.rest||[]).filter(Boolean).length;
   $('tplViewInfo').textContent=[T.rw?'Herstelweek':'',nTr+' training'+(nTr===1?'':'en'),nR?nR+' rustdag'+(nR===1?'':'en'):''].filter(Boolean).join(' · ');
-  $('tplEditBtn').setAttribute('aria-pressed',ed);$('tplEditTxt').textContent=ed?'Klaar':'Bewerken';
-  $('tplEditRow').hidden=!ed;$('tplViewName').style.display=ed?'none':'';$('tplDelCard').hidden=!ed;$('admWeek').classList.toggle('view',!ed);
+  $('tplEditBtn').setAttribute('aria-pressed',ed);$('tplEditBtn').setAttribute('aria-label',ed?'Klaar met bewerken':'Bewerken');$('tplEditBtn').title=ed?'Klaar':'Bewerken';$('tplEditIcon').innerHTML=ed?'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  $('tplName').style.display=ed?'':'none';document.querySelector('.tplhead').classList.toggle('ed',ed);$('tplRwRow').style.display=ed?'':'none';$('tplViewInfo').style.display=ed?'none':'';$('tplViewName').style.display=ed?'none':'';$('tplDelCard').hidden=!ed;$('admWeek').classList.toggle('view',!ed);
   $('tplBar').innerHTML=S.tpls.map(t=>`<button type="button" class="ib${t===T?' pri':''}" data-a="tsel" data-t="${esc(t.id)}" aria-pressed="${t===T}">${esc(t.name)}${t.rw&&!/herstel/i.test(t.name)?' · herstel':''}</button>`).join('')
     +`<button type="button" class="ib" data-a="tnew">+ Nieuwe indeling</button>`;
   $('tplName').value=T.name;$('tplRw').checked=!!T.rw;

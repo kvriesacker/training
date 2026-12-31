@@ -352,3 +352,12 @@ header.top{background:var(--head)}
 .vrest{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#b07800}
 .vrest svg{width:16px;height:16px;color:#ffb400}
 #tplEditRow{flex-wrap:wrap}#tplEditRow #tplName{flex:1 1 100%}
+.tplhead{display:flex;align-items:center;gap:10px;margin-top:12px}
+.tplnm{flex:1;min-width:0}
+.tplnm b{display:block;font-size:20px;line-height:44px}
+.tplnm input{width:100%;font:inherit;font-size:18px;font-weight:700;min-height:44px;padding:4px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.tplhead .editb{flex:none;width:44px;height:44px;padding:0;justify-content:center}
+.tplinfo{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+#tplRwRow{margin-top:6px}
+.tplnm{flex:0 1 28em}
+.tplnm{flex:0 1 auto}.tplhead.ed .tplnm{flex:0 1 28em}
