@@ -218,6 +218,7 @@ function renderGymRef(){
 }
 
 // ---------- Beheer ----------
+const OPT_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3.2 2.6"/><path d="M10 10a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.1" fill="currentColor"/></svg>';
 const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
 const tplById=id=>S.tpls.find(x=>x.id===id);
 const tplA=()=>tplById(S.tplSel)||S.tpls[0];
@@ -232,11 +233,11 @@ function renderWeekAdmin(){
   $('tplTrash').innerHTML=S.trashTpls.map(t=>`<div class="it"><b>${esc(t.name)}</b><span class="note">${t.at?'verwijderd op '+esc(t.at):''}</span><button type="button" class="ib pri" data-a="trest" data-t="${esc(t.id)}">Terugzetten</button></div>`).join('');
   const opts=typeOptions();
   $('admWeek').innerHTML=DAYS.map((dn,i)=>{const L=T.days[i];return `<div class="card"><h3>${dn}</h3>
-    ${L.length?L.map((it,j)=>`<div class="it"><b>${esc(typeName(it.type))}</b>
-      <label class="chk"><input type="checkbox" data-a="opt" data-d="${i}" data-j="${j}" ${it.o?'checked':''}>optioneel</label>
+    ${L.length?L.map((it,j)=>`<div class="it wi"><span class="wn"><b>${esc(typeName(it.type))}</b>${it.o?'<small>optioneel</small>':''}</span>
+      <span class="wb"><button type="button" class="ib opt" data-a="opt" data-d="${i}" data-j="${j}" aria-pressed="${!!it.o}" aria-label="Optioneel" title="Optioneel aan/uit">${OPT_ICON}</button>
       <button type="button" class="ib" data-a="up" data-d="${i}" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button>
       <button type="button" class="ib" data-a="down" data-d="${i}" data-j="${j}" ${j<L.length-1?'':'disabled'} aria-label="Omlaag">↓</button>
-      <button type="button" class="ib del" data-a="del" data-d="${i}" data-j="${j}" aria-label="Verwijderen">×</button></div>`).join(''):'<p class="note" style="margin:0">Rustdag: geen standaardtrainingen.</p>'}
+      <button type="button" class="ib del" data-a="del" data-d="${i}" data-j="${j}" aria-label="Verwijderen">×</button></span></div>`).join(''):'<p class="note" style="margin:0">Rustdag: geen standaardtrainingen.</p>'}
     <div class="addrow"><select id="addType${i}" aria-label="Training kiezen voor ${dn}">${opts.map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="add" data-d="${i}">Toevoegen</button></div></div>`}).join('');
 }
 function renderLibAdmin(){
@@ -368,9 +369,9 @@ $('admWeek').addEventListener('click',e=>{const b=e.target.closest('button[data-
   if(b.dataset.a==='up')mv(L,j,-1);
   if(b.dataset.a==='down')mv(L,j,1);
   if(b.dataset.a==='del')L.splice(j,1);
+  if(b.dataset.a==='opt'){if(L[j].o)delete L[j].o;else L[j].o=1}
   if(b.dataset.a==='add'){const v=$('addType'+i).value;L.push({u:S.nu++,type:v})}
   save();renderWeekAdmin()});
-$('admWeek').addEventListener('change',e=>{const c=e.target;if(c.dataset.a!=='opt')return;const it=tplA().days[+c.dataset.d][+c.dataset.j];if(c.checked)it.o=1;else delete it.o;save()});
 $('admLib').addEventListener('change',e=>{const t=e.target;if(!t.dataset.f)return;const m=LB(+t.dataset.l);if(!m)return;
   let v=t.value;if(t.dataset.f==='sets')v=Math.max(1,parseInt(v)||1);if(t.dataset.f==='n'&&!v.trim()){t.value=m.n;return}
   m[t.dataset.f]=v;snap()});

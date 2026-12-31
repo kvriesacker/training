@@ -255,3 +255,14 @@ main.today{padding-top:18px;padding-bottom:40px;max-width:680px}
   .menu a[aria-current=page]{background:#fff;color:var(--blue);opacity:1}
 }
 .prog[hidden],.focus .rbw[hidden],.reset[hidden],#miss[hidden]{display:none}
+
+/* Weekindeling: compacte rij met icoonknoppen */
+.it.wi{flex-wrap:nowrap;gap:8px}
+.wi .wn{flex:1;min-width:0}
+.wi .wn b{display:block;font-size:15px;overflow-wrap:anywhere}
+.wi .wn small{display:block;font-size:12px;color:var(--or);font-weight:700}
+.wi .wb{display:flex;gap:4px;flex:none}
+.wi .ib{min-width:40px;min-height:40px;padding:0 8px;display:inline-grid;place-content:center}
+.wi .ib.opt{color:var(--mute)}
+.wi .ib.opt[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
+#admWeek .addrow{flex-wrap:nowrap}#admWeek .addrow select{flex:1;min-width:0}
