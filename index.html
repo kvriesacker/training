@@ -132,6 +132,14 @@
   <div class="card"><h3>Standaard herstellen</h3><p class="note" style="margin:0 0 8px">Zet oefeningen, sets en activiteiten terug naar de standaardlijst. Je weekindelingen, weken, vinkjes en gewichten blijven bewaard.</p><button type="button" class="ib del" id="resetCfg">Standaard herstellen</button></div>
 </section>
 
+<div class="modal" id="exModal" hidden role="dialog" aria-modal="true" aria-labelledby="exModalTitle">
+  <div class="mbox">
+    <div class="mhead"><h3 id="exModalTitle">Oefeningen toevoegen</h3><button type="button" class="ib" id="exModalClose" aria-label="Sluiten">×</button></div>
+    <p class="note" style="margin:0 0 8px">Vink aan wat je vandaag extra wilt doen.</p>
+    <div class="mlist" id="exModalList"></div>
+    <div class="mfoot"><button type="button" class="ib" id="exModalCancel">Annuleren</button><button type="button" class="ib pri" id="exModalAdd" disabled>Toevoegen</button></div>
+  </div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
