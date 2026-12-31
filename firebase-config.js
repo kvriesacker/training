@@ -1,13 +1,11 @@
-// Vul hier de configuratie van je Firebase-project in om aanmelden en synchronisatie aan te zetten.
-// Je vindt ze in de Firebase-console: Projectinstellingen → Algemeen → Je apps → Web-app → "SDK setup and configuration" (Config).
-// Deze gegevens zijn niet geheim; de beveiliging zit in de Firestore-regels (zie README).
-// Laat op null staan om de app enkel lokaal te gebruiken.
-export default null;
-/* Voorbeeld:
+// Configuratie van het Firebase-project voor aanmelden en synchronisatie.
+// Deze gegevens zijn niet geheim; de beveiliging zit in de Firestore-regels (zie firestore.rules en README).
+// Zet op null om de app enkel lokaal te gebruiken.
 export default {
-  apiKey: "…",
-  authDomain: "jouw-project.firebaseapp.com",
-  projectId: "jouw-project",
-  appId: "…"
+  apiKey: "AIzaSyBnqoxRCcHLX5It5PIanCj8tUCyL50YsnA",
+  authDomain: "training-4da18.firebaseapp.com",
+  projectId: "training-4da18",
+  storageBucket: "training-4da18.firebasestorage.app",
+  messagingSenderId: "379507587335",
+  appId: "1:379507587335:web:01b7d75563aae9e28eeda2"
 };
-*/
