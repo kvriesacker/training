@@ -1,6 +1,6 @@
-# Trainingsschema
+# Training schema
 
-Een progressive web app om je trainingsweken te plannen en af te vinken. Iedereen maakt zijn eigen setup; alle gegevens blijven op het eigen toestel (localStorage).
+Een progressive web app om je trainingsweken te plannen en af te vinken. Iedereen maakt zijn eigen setup. Zonder aanmelden blijven alle gegevens op het eigen toestel; na aanmelden met Google worden ze via Firebase gesynchroniseerd tussen je toestellen.
 
 **Openen:** https://kvriesacker.github.io/training/
 
@@ -22,7 +22,18 @@ Na de eerste keer openen werkt de app ook offline.
 
 Verwijderde oefeningen, sets, activiteiten en indelingen komen in een aparte lijst en kunnen teruggezet worden.
 
+## Synchronisatie met Firebase instellen (eenmalig)
+
+1. Ga naar https://console.firebase.google.com en maak een project aan (Google Analytics mag uit). Het gratis Spark-plan volstaat.
+2. **Web-app toevoegen:** Projectoverzicht → icoon `</>` → geef een naam → *Register app*. Kopieer het `firebaseConfig`-object en plak het in `firebase-config.js` in plaats van `null`.
+3. **Aanmelden:** Build → *Authentication* → *Get started* → *Sign-in method* → **Google** inschakelen.
+4. **Domein toelaten:** Authentication → *Settings* → *Authorized domains* → voeg `kvriesacker.github.io` toe.
+5. **Database:** Build → *Firestore Database* → *Create database* (locatie bv. `eur3` of `europe-west1`) → start in *production mode*.
+6. **Regels:** Firestore → *Rules* → plak de inhoud van [`firestore.rules`](firestore.rules) → *Publish*. Zo kan iedereen enkel zijn eigen gegevens lezen en schrijven.
+
+Daarna verschijnt bij *Instellingen → Account en synchronisatie* de knop **Aanmelden met Google**. Elke gebruiker heeft één document `users/{uid}` met zijn volledige setup. Offline wijzigingen worden gesynchroniseerd zodra er weer verbinding is. Zijn er op een toestel én in de cloud wijzigingen sinds de vorige synchronisatie, dan vraagt de app welke versie je wil houden.
+
 ## Ontwikkeling
 
-Gewone statische bestanden, geen build-stap: `index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`.
+Gewone statische bestanden, geen build-stap: `index.html`, `styles.css`, `app.js`, `sync.js`, `sw.js`, `manifest.webmanifest`. De Firebase SDK staat in `vendor/firebase/`.
 Pas bij elke wijziging `VERSION` in `sw.js` aan, zodat geïnstalleerde apps de nieuwe versie ophalen.

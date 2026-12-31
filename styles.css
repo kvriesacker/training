@@ -362,3 +362,12 @@ header.top{background:var(--head)}
 .tplnm{flex:0 1 28em}
 .tplnm{flex:0 1 auto}.tplhead.ed .tplnm{flex:0 1 28em}
 .restmini.wk{margin-top:8px}
+
+/* Synchronisatie */
+.syncdot{display:grid;place-content:center;color:#fff;opacity:.9;margin-left:auto}
+.syncdot+.menubtn{margin-left:0}
+.syncdot.off{opacity:.45}
+.syncdot[hidden]{display:none}
+.syncchoice{padding:12px;border-radius:12px;background:var(--bg);border:2px solid var(--or);margin-bottom:10px}
+#syncBtn[hidden],#syncChoice[hidden]{display:none}
+@media(min-width:900px){.syncdot{order:3;margin-left:0}}

@@ -64,7 +64,12 @@ function restoreEx(item){
   (item.was||[]).forEach(w=>{const st=S.sets.find(x=>x.id===w.set);if(st&&!st.ex.includes(m.id))st.ex.splice(Math.min(w.pos,st.ex.length),0,m.id)});
   S.trash=S.trash.filter(x=>x.id!==m.id);
 }
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S._t=Date.now();store();window.TS?.push?.()};
+// Brug voor sync.js (Firebase): lezen, vervangen en markeren zonder lokale logica te dupliceren
+window.TS={get:()=>S,push:null,onSettings:null,
+  replace(d,t){S=Object.assign({checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))},d);S._t=t;S._synced=t;fix();store();applyTheme();render()},
+  mark(t){S._synced=t;store()}};
 const snap=()=>{save();if(document.querySelector('[data-page=weken].on'))updReset()};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LB=id=>S.lib.find(x=>x.id===id);
@@ -325,6 +330,7 @@ function applyTheme(){const t=S.theme&&S.theme!=='auto'?S.theme:null;if(t)docume
   (window.requestAnimationFrame||setTimeout)(()=>{const c=getComputedStyle(document.querySelector('header.top')).backgroundColor;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)})}
 function renderThemes(){const cur=S.theme||'auto';$('themes').innerHTML=THEMES.map(t=>`<button type="button" class="th" role="radio" aria-checked="${t.id===cur}" data-th="${t.id}"><span class="sw3">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${t.n}</b>${t.d?`<small>${t.d}</small>`:''}</button>`).join('')}
 function renderSettings(){
+  window.TS.onSettings?.();
   renderThemes();
   $('start').value=S.start;$('showTips').checked=!!S.showTips;
   $('rwEvery').value=rwN();
@@ -557,6 +563,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href="#vandaag
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))setMenu(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 
+import('./sync.js').catch(()=>{});
 const start=()=>{applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
 start();
 }

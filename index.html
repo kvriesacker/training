@@ -25,6 +25,7 @@
   <div class="wrap topbar">
     <a href="#vandaag" class="brand"><img src="icons/icon-192.png" alt="" width="28" height="28">Training schema</a>
     <span class="toppage" id="topPage"></span>
+    <span class="syncdot" id="syncDot" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18z" fill="currentColor"/></svg></span>
     <button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <nav class="menu" id="menu" hidden aria-label="Menu"><a href="#vandaag" data-p="vandaag">Vandaag</a><a href="#weken" data-p="weken">Weken</a><a href="#weekindeling" data-p="weekindeling">Weekindelingen</a><a href="#activiteiten" data-p="activiteiten">Activiteiten</a><a href="#oefeningen" data-p="oefeningen">Oefeningen</a><a href="#sets" data-p="sets">Sets</a><a href="#instellingen" data-p="instellingen">Instellingen</a></nav>
   </div>
@@ -92,6 +93,11 @@
 
 <section class="adm wrap" data-page="instellingen">
   <h2>Instellingen</h2>
+  <div class="card" id="syncCard"><h3>Account en synchronisatie</h3>
+    <p class="note" id="syncStatus" style="margin:0 0 10px"></p>
+    <div class="syncchoice" id="syncChoice" hidden><p id="syncChoiceTxt" style="margin:0 0 8px"></p><div class="addrow" style="margin:0"><button type="button" class="ib pri" id="syncUseRemote">Gegevens uit mijn account</button><button type="button" class="ib" id="syncUseLocal">Gegevens van dit toestel</button></div></div>
+    <button type="button" class="ib pri" id="syncBtn" hidden>Aanmelden met Google</button><p class="note" id="syncOut" hidden></p>
+  </div>
   <p>Hoe vaak je een herstelweek wilt en welke indelingen voorgesteld worden als je een week toevoegt. Weken die je zelf als herstelweek aanduidt (bijvoorbeeld als je op reis bent) tellen mee: daarna begint het aftellen opnieuw.</p>
   <div class="card">
     <div class="addrow" style="margin:0"><label for="start" style="min-width:11em">Startdatum (maandag van week 1)</label><input type="date" id="start"></div>
