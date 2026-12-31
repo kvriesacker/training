@@ -324,3 +324,13 @@ header.top{background:var(--head)}
 .wi{background:var(--card)}.lr:not(.h){background:var(--card)}
 .wi.dragging,.lr.dragging,.card.act.dragging{transition:none;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.22);border-radius:10px}
 .wi .dh{margin-left:-6px}
+
+/* Weekindeling: rustdag */
+.dayhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.dayhd h3{margin:0}
+.rtog{min-width:40px;min-height:40px;padding:0;display:grid;place-content:center;color:var(--mute)}
+.rtog[aria-pressed=true]{background:#ffb400;border-color:#ffb400;color:#2b2100}
+.restmini{display:flex;align-items:center;gap:12px;padding:4px 0}
+.restmini b{display:block;font-size:16px}
+.restmini small{display:block;font-size:13px;color:var(--mute)}
+.menubtn{margin-left:auto}.restmini svg{flex:none}

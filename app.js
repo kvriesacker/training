@@ -249,6 +249,9 @@ function enableDrag(container,rowSel,group,onMove){
     if(to<0||to>=rows.length)return;onMove(row,from,to);container.querySelectorAll(rowSel).forEach(r=>{if(group(r)===group(row)&&+r.dataset.j===to)r.querySelector('.dh')?.focus()})});
 }
 const moveTo=(a,from,to)=>{const [x]=a.splice(from,1);a.splice(to,0,x)};
+const MOON_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>';
+const REST_MINI='<svg viewBox="0 0 120 56" width="96" height="45" aria-hidden="true"><circle cx="92" cy="18" r="11" fill="#ffb400"/><circle cx="97" cy="14" r="10" fill="var(--card)"/><path d="M0 56 Q30 30 60 44 T120 38 V56Z" fill="var(--blue)" opacity=".2"/><path d="M0 56 Q36 40 72 49 T120 47 V56Z" fill="var(--blue)" opacity=".38"/><text x="28" y="24" font-size="14" font-weight="800" fill="var(--blue)" opacity=".7">z</text><text x="39" y="15" font-size="10" font-weight="800" fill="var(--blue)" opacity=".5">z</text></svg>';
+const tplDays=T=>T.days.map((L,i)=>T.rest?.[i]?[]:clone(L));
 const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
 const tplById=id=>S.tpls.find(x=>x.id===id);
 const tplA=()=>tplById(S.tplSel)||S.tpls[0];
@@ -262,13 +265,13 @@ function renderWeekAdmin(){
   $('tplTrashCard').hidden=!S.trashTpls.length;
   $('tplTrash').innerHTML=S.trashTpls.map(t=>`<div class="it"><b>${esc(t.name)}</b><span class="note">${t.at?'verwijderd op '+esc(t.at):''}</span><button type="button" class="ib pri" data-a="trest" data-t="${esc(t.id)}">Terugzetten</button></div>`).join('');
   const opts=typeOptions();
-  $('admWeek').innerHTML=DAYS.map((dn,i)=>{const L=T.days[i];return `<div class="card"><h3>${dn}</h3>
-    ${L.length?L.map((it,j)=>`<div class="it wi" data-d="${i}" data-j="${j}"><button type="button" class="dh" aria-label="Verslepen" title="Verslepen">${DRAG_ICON}</button><span class="wn"><b>${esc(typeName(it.type))}</b>${it.o?'<small>optioneel</small>':''}</span>
+  $('admWeek').innerHTML=DAYS.map((dn,i)=>{const L=T.days[i],rd=!!T.rest?.[i];return `<div class="card${rd?' restday':''}"><div class="dayhd"><h3>${dn}</h3><button type="button" class="ib rtog" data-a="rest" data-d="${i}" aria-pressed="${rd}" aria-label="Rustdag" title="Rustdag aan/uit">${MOON_ICON}</button></div>
+    ${rd?`<div class="restmini">${REST_MINI}<span><b>Rustdag</b>${L.length?`<small>${L.length} training${L.length>1?'en':''} verborgen; tik op de maan om ze terug te tonen</small>`:'<small>Geen trainingen gepland</small>'}</span></div>`:`${L.length?L.map((it,j)=>`<div class="it wi" data-d="${i}" data-j="${j}"><button type="button" class="dh" aria-label="Verslepen" title="Verslepen">${DRAG_ICON}</button><span class="wn"><b>${esc(typeName(it.type))}</b>${it.o?'<small>optioneel</small>':''}</span>
       <span class="wb"><button type="button" class="ib opt" data-a="opt" data-d="${i}" data-j="${j}" aria-pressed="${!!it.o}" aria-label="Optioneel" title="Optioneel aan/uit">${OPT_ICON}</button>
       <button type="button" class="ib" data-a="up" data-d="${i}" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button>
       <button type="button" class="ib" data-a="down" data-d="${i}" data-j="${j}" ${j<L.length-1?'':'disabled'} aria-label="Omlaag">↓</button>
-      <button type="button" class="ib del" data-a="del" data-d="${i}" data-j="${j}" aria-label="Verwijderen">×</button></span></div>`).join(''):'<p class="note" style="margin:0">Rustdag: geen standaardtrainingen.</p>'}
-    <div class="addrow"><select id="addType${i}" aria-label="Training kiezen voor ${dn}">${opts.map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="add" data-d="${i}">Toevoegen</button></div></div>`}).join('');
+      <button type="button" class="ib del" data-a="del" data-d="${i}" data-j="${j}" aria-label="Verwijderen">×</button></span></div>`).join(''):'<p class="note" style="margin:0">Nog geen trainingen. Voeg er toe of tik op de maan als dit een rustdag is.</p>'}
+    <div class="addrow"><select id="addType${i}" aria-label="Training kiezen voor ${dn}">${opts.map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="add" data-d="${i}">Toevoegen</button></div>`}</div>`}).join('');
 }
 function renderLibAdmin(){
   const L=S.lib;
@@ -383,7 +386,7 @@ onDays('click',e=>{
   if(b.classList.contains('restore')){delete S.rm[b.dataset.key];save();render();return}
 });
 $('wkPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pickOpen=false;const _pa=pickAt;
-  const t=tplById(b.dataset.t);if(t){const at=pickAt??S.weeks.length;S.weeks[at]={days:clone(t.days),rw:!!t.rw,tpl:t.id};S.week=at;openAdd=null;rwArm=false;save();render()}
+  const t=tplById(b.dataset.t);if(t){const at=pickAt??S.weeks.length;S.weeks[at]={days:tplDays(t),rw:!!t.rw,tpl:t.id};S.week=at;openAdd=null;rwArm=false;save();render()}
   pickAt=null;renderPick();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick();$('wkPick').scrollIntoView?.({block:'nearest'})});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
@@ -393,7 +396,7 @@ $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||w
   S.week=S.weeks.length?Math.min(w,S.weeks.length-1):null;openAdd=null;save();render()});
 $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!rwArm){rwArm=true;delArm=false;renderSchema();return}
-  rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=clone(T.days);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
+  rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=tplDays(T);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
   for(const o of [S.extra,S.rm,S.rmTasks])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
@@ -410,7 +413,7 @@ $('tplNormal').addEventListener('change',e=>{S.tplNormal=e.target.value;save();r
 $('tplRecov').addEventListener('change',e=>{S.tplRecov=e.target.value;const t=tplById(e.target.value);if(t)t.rw=true;save();renderSettings()});
 $('tplBar').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
   if(b.dataset.a==='tsel')S.tplSel=b.dataset.t;
-  if(b.dataset.a==='tnew'){const c=tplA(),n={id:'t'+Date.now().toString(36),name:'Nieuwe indeling',rw:false,days:clone(c.days).map(L=>L.map(it=>Object.assign(it,{u:S.nu++,legacy:undefined})))};S.tpls.push(n);S.tplSel=n.id;save();renderWeekAdmin();$('tplName').focus();$('tplName').select();return}
+  if(b.dataset.a==='tnew'){const c=tplA(),n={id:'t'+Date.now().toString(36),name:'Nieuwe indeling',rw:false,rest:clone(c.rest||[]),days:clone(c.days).map(L=>L.map(it=>Object.assign(it,{u:S.nu++,legacy:undefined})))};S.tpls.push(n);S.tplSel=n.id;save();renderWeekAdmin();$('tplName').focus();$('tplName').select();return}
   save();renderWeekAdmin()});
 $('tplName').addEventListener('change',e=>{const v=e.target.value.trim(),T=tplA();if(v)T.name=v;else e.target.value=T.name;save();renderWeekAdmin()});
 $('tplRw').addEventListener('change',e=>{tplA().rw=e.target.checked;save();renderWeekAdmin()});
@@ -421,6 +424,7 @@ $('admWeek').addEventListener('click',e=>{const b=e.target.closest('button[data-
   if(b.dataset.a==='up')mv(L,j,-1);
   if(b.dataset.a==='down')mv(L,j,1);
   if(b.dataset.a==='del')L.splice(j,1);
+  if(b.dataset.a==='rest'){const T=tplA();T.rest=T.rest||[];T.rest[i]=!T.rest[i]}
   if(b.dataset.a==='opt'){if(L[j].o)delete L[j].o;else L[j].o=1}
   if(b.dataset.a==='add'){const v=$('addType'+i).value;L.push({u:S.nu++,type:v})}
   save();renderWeekAdmin()});
