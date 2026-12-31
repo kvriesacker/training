@@ -512,7 +512,8 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&page()==='vandaag'
 const menu=$('menu'),mb=$('menuBtn');
 const setMenu=o=>{menu.hidden=!o;mb.setAttribute('aria-expanded',o)};
 mb.addEventListener('click',e=>{e.stopPropagation();setMenu(menu.hidden)});
-menu.addEventListener('click',e=>{if(e.target.closest('a')){if(e.target.closest('a').dataset.p==='vandaag')dayOff=0;setMenu(false)}});
+menu.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#vandaag"]');if(!a)return;dayOff=0;openAdd=null;if(page()==='vandaag'){e.preventDefault();if(location.hash!=='#vandaag')history.replaceState(null,'','#vandaag');render();scrollTo(0,0)}});
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))setMenu(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 
