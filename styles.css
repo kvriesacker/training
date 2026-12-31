@@ -389,3 +389,4 @@ header.top{background:var(--head)}
 body.modal-open{overflow:hidden}
 .restore.addex{border-color:var(--blue);color:var(--blue)}
 .syncdot[hidden]+.menubtn{margin-left:auto}
+html,body,button,a,label,input,select,textarea{touch-action:manipulation}
