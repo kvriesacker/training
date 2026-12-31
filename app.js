@@ -160,7 +160,8 @@ function taskHTML(t,w,i){
   const rm=t.extra?`<button type="button" class="rmtask" data-dk="w${w}d${i}" data-n="${t.n}" aria-label="${esc(t.t)} verwijderen">×</button>`:`<button type="button" class="rmtask rmplan" data-u="${t.u}" aria-label="${esc(t.t)} uit deze week verwijderen">×</button>`;
   const tag=t.extra?'<span class="opt" style="color:var(--blue)">toegevoegd</span>':t.o?'<span class="opt">optioneel</span>':'';
   if(t.g){const [a,b]=gymCount(t,w);return `<div class="task gym${b&&a===b?' done':''}" data-tid="${t.tid}">
-    <div class="row" style="gap:0;justify-content:space-between"><label style="padding-top:0"><b>${esc(t.t)}${tag}<span class="cnt">${a}/${b} sets</span></b><small>${esc(t.s)}</small></label>${rm}</div>${gymHTML(t,w)}</div>`}
+    <div class="row ghead"><button type="button" class="gtog" data-key="${t.key}" aria-expanded="${openG.has(t.key)}"><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>${esc(t.t)}${tag}</b><small><span class="cnt">${a}/${b} sets</span>${t.s?' · '+esc(t.s):''} · ${exOf(t).length} oefeningen</small></span></button>${rm}</div>
+    <div class="gymex"${openG.has(t.key)?'':' hidden'}>${gymHTML(t,w)}</div></div>`}
   const on=!!S.checks[t.id];
   return `<div class="task${on?' done':''}" data-tid="${t.tid}">
     <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${t.d||''}</div>`;
@@ -170,6 +171,7 @@ const dayAllDone=(w,i)=>{const T=dayTasks(w,i);return T.length>0&&T.every(t=>isD
 function setDayAll(w,i,on){dayTasks(w,i).forEach(t=>{
   if(t.g)exOf(t).forEach(ex=>{for(let k=0;k<setsFor(w,ex,t);k++){const id=sid(t.key,ex,k);if(on)S.checks[id]=1;else delete S.checks[id]}});
   else{if(on)S.checks[t.id]=1;else delete S.checks[t.id]}})}
+const openG=new Set();
 function dayCard(w,i,focus){
     const today=new Date();today.setHours(0,0,0,0);const opts=typeOptions(),T=tasksFor(w,i);const d=dayDate(w,i), isT=+d===+today, k=`w${w}d${i}`, sk=!!S.skip[k], dn=!sk&&dayDone(w,i), op=openAdd===k;
     return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
@@ -326,6 +328,7 @@ onDays('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('prev')){if(b.disabled)return;const [w,i]=ctx(b),t=findT(w,i,b.closest('.task').dataset.tid),s=b.dataset.s,ex=+b.dataset.e,v=prevKg(s,ex,t),inp=$(`kg-${s}-${ex}`);if(inp){inp.value=v;setKg(s,ex,String(v))}return}
   if(b.classList.contains('skip')){const k=b.dataset.k;if(S.skip[k])delete S.skip[k];else S.skip[k]=1;save();render();return}
+  if(b.classList.contains('gtog')){const k=b.dataset.key,op=!openG.has(k);if(op)openG.add(k);else openG.delete(k);b.setAttribute('aria-expanded',op);b.closest('.task').querySelector('.gymex').hidden=!op;return}
   if(b.classList.contains('dayall')){const [w,i]=ctx(b);setDayAll(w,i,!dayAllDone(w,i));save();render();return}
   if(b.closest('.rate')){const s=b.dataset.s,ex=+b.dataset.e,v=b.dataset.v;S.rate[s]=S.rate[s]||{};
     if(S.rate[s][ex]===v)delete S.rate[s][ex];else S.rate[s][ex]=v;snap();

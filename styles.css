@@ -268,3 +268,16 @@ main.today{padding-top:18px;padding-bottom:40px;max-width:680px}
 #admWeek .addrow{flex-wrap:nowrap}#admWeek .addrow select{flex:1;min-width:0}
 .dayall{margin-top:10px;width:100%;min-height:48px;border-radius:10px;border:2px solid var(--blue);background:var(--blue);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
 .dayall.on{background:transparent;color:var(--blue)}
+
+/* Fitness: inklapbare groep met ingesprongen oefeningen */
+.ghead{gap:8px;align-items:center}
+.gtog{flex:1;display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 0;border:0;background:transparent;text-align:left;cursor:pointer;color:inherit}
+.gtog b{display:block;font-size:16px}
+.gtog small{display:block;color:var(--mute);font-size:14px}
+.gtog .chev{flex:none;color:var(--blue);transition:transform .2s}
+.gtog[aria-expanded=true] .chev{transform:rotate(90deg)}
+.gymex{margin:6px 0 4px 10px;padding-left:14px;border-left:4px solid var(--blue)}
+.gymex[hidden]{display:none}
+.task.gym.done .gymex{border-left-color:var(--or)}
+.task.gym.done .gtog b{text-decoration:line-through;text-decoration-color:var(--or);text-decoration-thickness:2px}
+.gtog .cnt{margin-left:0}
