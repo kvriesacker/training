@@ -427,3 +427,12 @@ html,body,button,a,label,input,select,textarea{touch-action:manipulation}
 .flw{position:relative}
 .flw .rmf{position:absolute;right:0;top:4px;min-width:32px;min-height:28px;padding:0;font-size:16px;color:var(--mute);border:0;z-index:1}
 .flw .rmf{top:0}
+.lr{grid-template-columns:minmax(0,2fr) 4.2em 4.2em minmax(0,1.2fr) 5em 5em minmax(0,1.5fr) auto}
+@media(max-width:700px){.lr{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.rrow{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.rrow:first-child{border-top:0}
+.rrow .rn b{display:block;font-size:15px}
+.rrow .rn small{color:var(--mute);font-size:13px}
+.rrow .rn strong{color:var(--blue)}
+.rrow .rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#rateApply:disabled{opacity:.45}

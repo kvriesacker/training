@@ -19,7 +19,7 @@ const DEF_LIB=[
  ['Standing glutes',3,20,'Billen, hamstrings',''],
  ['Rotary torso',3,20,'Buik (schuin)','','hendel onder de stoel om te draaien; nek mooi recht'],
  ['Vertical traction',3,20,'Rug','','in U-vorm vastnemen, onder de schouders starten']
-].map((m,id)=>({id,n:m[0],sets:m[1],reps:m[2],mg:m[3],kg:m[4],tip:m[5]||''}));
+].map((m,id)=>({id,n:m[0],sets:m[1],reps:m[2],mg:m[3],kg:m[4],tip:m[5]||'',step:5}));
 const DEF_SETS=[
  {id:'short',name:'Fitness kort',ex:[1,2,3,5,4,7]},
  {id:'long',name:'Fitness lang',ex:[0,1,2,3,4,5,6,7,8,9]}
@@ -51,6 +51,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S
 const fix=()=>{
   S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
   if(!Array.isArray(S.lib))S.lib=clone(DEF_LIB);
+  S.lib.forEach(m=>{if(m.step===undefined||m.step==='')m.step=5});S.rated=S.rated||{};
   if(!Array.isArray(S.sets))S.sets=clone(DEF_SETS);
   if(!Array.isArray(S.acts))S.acts=clone(DEF_ACTS);
   if(!Array.isArray(S.tpls)||!S.tpls.length)S.tpls=defTpls();
@@ -305,12 +306,13 @@ function renderLibAdmin(){
   const L=S.lib;
   $('libTrashCard').hidden=!S.trash.length;
   $('libTrash').innerHTML=S.trash.map(m=>`<div class="it"><b>${esc(m.n)}</b><span class="note">${esc(m.mg)}${m.at?' · verwijderd op '+esc(m.at):''}${m.was?.length?' · zat in '+m.was.map(w=>esc(setById(w.set)?.name||'')).filter(Boolean).join(', '):''}</span><button type="button" class="ib pri" data-a="lrest" data-l="${m.id}">Terugzetten</button></div>`).join('');
-  $('admLib').innerHTML=`<div class="lr h"><span>Naam</span><span>Sets</span><span>Herh.</span><span>Spiergroep</span><span>Start kg</span><span>Tip</span><span></span></div>`+L.map((m,j)=>`<div class="lr" data-j="${j}">
+  $('admLib').innerHTML=`<div class="lr h"><span>Naam</span><span>Sets</span><span>Herh.</span><span>Spiergroep</span><span>Start kg</span><span>Stap kg</span><span>Tip</span><span></span></div>`+L.map((m,j)=>`<div class="lr" data-j="${j}">
     <input type="text" id="lib-${m.id}-n" data-l="${m.id}" data-f="n" value="${esc(m.n)}" aria-label="Naam">
     <label class="m"><span>Sets</span><input type="number" min="1" step="1" id="lib-${m.id}-sets" data-l="${m.id}" data-f="sets" value="${esc(m.sets)}" aria-label="Sets ${esc(m.n)}"></label>
     <label class="m"><span>Herhalingen</span><input type="text" id="lib-${m.id}-reps" data-l="${m.id}" data-f="reps" value="${esc(m.reps)}" aria-label="Herhalingen ${esc(m.n)}"></label>
     <label class="m"><span>Spiergroep</span><input type="text" id="lib-${m.id}-mg" data-l="${m.id}" data-f="mg" value="${esc(m.mg)}" aria-label="Spiergroep ${esc(m.n)}"></label>
     <label class="m"><span>Start kg</span><input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" aria-label="Startgewicht ${esc(m.n)}"></label>
+    <label class="m"><span>Stap kg</span><input type="number" min="0.5" step="0.5" inputmode="decimal" id="lib-${m.id}-step" data-l="${m.id}" data-f="step" value="${esc(m.step)}" aria-label="Ophogen per stap ${esc(m.n)}"></label>
     <label class="m tipf"><span>Tip</span><input type="text" id="lib-${m.id}-tip" data-l="${m.id}" data-f="tip" value="${esc(m.tip)}" placeholder="Tip of instelling (optioneel)" aria-label="Tip ${esc(m.n)}"></label>
     <span class="acts"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="lup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="ldown" data-j="${j}" ${j<L.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="ldel" data-l="${m.id}" aria-label="${esc(m.n)} verwijderen">×</button></span></div>`).join('');
 }
@@ -381,8 +383,10 @@ const findT=(w,i,tid)=>tasksFor(w,i).find(t=>t.tid===tid);
 $('weeks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='addWeek'){pickOpen=!(pickOpen&&pickAt==null);pickAt=null;renderPick();return}else S.week=+b.dataset.w;pickOpen=false;renderPick();
   openAdd=null;rwArm=false;delArm=false;save();render();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
-onDays('change',e=>{if(e.target.type!=='checkbox')return;if(e.target.checked)S.checks[e.target.id]=1;else delete S.checks[e.target.id];snap();
-  const [w,i]=ctx(e.target), el=e.target.closest('.task');
+onDays('change',e=>{if(e.target.type!=='checkbox')return;
+  const [w,i]=ctx(e.target), el=e.target.closest('.task'),gt=el.classList.contains('gym')?findT(w,i,el.dataset.tid):null,was=gt?isDone(gt,w):false;
+  if(e.target.checked)S.checks[e.target.id]=1;else delete S.checks[e.target.id];snap();
+  if(gt&&!was&&isDone(gt,w))setTimeout(()=>openRate(w,i,gt.tid),250);
   if(page()==='vandaag'||(isHidden(w,i)&&!S.showHidden)){render();return}
   if(el.classList.contains('gym')){const [a,b]=gymCount(findT(w,i,el.dataset.tid),w);el.querySelector('.cnt').textContent=`${a}/${b} sets`;el.classList.toggle('done',b>0&&a===b)}
   else el.classList.toggle('done',e.target.checked);
@@ -398,7 +402,7 @@ onDays('click',e=>{
   if(b.classList.contains('skip')){const k=b.dataset.k;if(S.skip[k])delete S.skip[k];else S.skip[k]=1;save();render();return}
   if(b.classList.contains('gtog')){const k=b.dataset.key,op=!openG.has(k);if(op)openG.add(k);else openG.delete(k);b.setAttribute('aria-expanded',op);b.closest('.task').querySelector('.gymex').hidden=!op;return}
   if(b.classList.contains('tiptog')){S.showTips=!S.showTips;save();render();return}
-  if(b.classList.contains('dayall')){const [w,i]=ctx(b);setDayAll(w,i,!dayAllDone(w,i));save();render();return}
+  if(b.classList.contains('dayall')){const [w,i]=ctx(b),on=!dayAllDone(w,i),g=dayTasks(w,i).find(t=>t.g&&!isDone(t,w));setDayAll(w,i,on);save();render();if(on&&g)setTimeout(()=>openRate(w,i,g.tid),250);return}
   if(b.closest('.rate')){const s=b.dataset.s,ex=+b.dataset.e,v=b.dataset.v;S.rate[s]=S.rate[s]||{};
     if(S.rate[s][ex]===v)delete S.rate[s][ex];else S.rate[s][ex]=v;snap();
     b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.rate[s][ex]===x.dataset.v));return}
@@ -639,6 +643,38 @@ $('exModalAdd').addEventListener('click',()=>{if(!exCtx)return;const {w,i,tid}=e
 $('exModalClose').addEventListener('click',closeExModal);$('exModalCancel').addEventListener('click',closeExModal);
 $('exModal').addEventListener('click',e=>{if(e.target===$('exModal'))closeExModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('exModal').hidden)closeExModal()});
+
+// ---------- Na een fitnesstraining: hoe ging het? ----------
+let rtCtx=null;
+const usedKg=(t,e)=>{const v=S.kg[t.key]?.[e];return v!==undefined&&v!==''?+v:(prevKg(t.key,e,t)===null?null:+prevKg(t.key,e,t))};
+const stepOf=e=>+LB(e)?.step||5;
+const newKg=(t,e,r)=>{const k=usedKg(t,e);if(k===null||!r||r==='m')return k;return Math.max(0,k+(r==='e'?1:-1)*stepOf(e))};
+const fk=v=>v===null||v===undefined||v===''?'–':String(v).replace('.',',')+' kg';
+function openRate(w,i,tid){const t=findT(w,i,tid);if(!t||!isDone(t,w))return;rtCtx={w,i,tid};drawRate();
+  $('rateModal').hidden=false;document.body.classList.add('modal-open');$('rateClose').focus()}
+function drawRate(){const {w,i,tid}=rtCtx,t=findT(w,i,tid),R0=S.rate[t.key]||{};
+  $('rateTitle').textContent=`${t.t}: hoe ging het?`;
+  $('rateList').innerHTML=exOf(t).map(e=>{const m=LB(e),r=R0[e],k=usedKg(t,e),nk=newKg(t,e,r);
+    return `<div class="rrow"><div class="rn"><b>${esc(m.n)}</b><small>${k===null?'Geen gewicht ingevuld':fk(k)}${r&&k!==null&&nk!==k?` → <strong>${fk(nk)}</strong>`:''}</small></div>
+      <div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-e="${e}" data-v="${v}" aria-pressed="${r===v}">${RT[v][0]}</button>`).join('')}</div></div>`}).join('');
+  const ch=exOf(t).filter(e=>{const k=usedKg(t,e);return k!==null&&newKg(t,e,R0[e])!==k}).length;
+  $('rateSum').textContent=ch?`${ch} oefening${ch>1?'en':''} krijg${ch>1?'en':'t'} een ander gewicht.`:'Duid aan hoe elke oefening ging: eenvoudig gaat een stap omhoog, zwaar een stap omlaag.';
+  $('rateApply').disabled=!ch}
+function closeRate(){$('rateModal').hidden=true;document.body.classList.remove('modal-open');rtCtx=null;render()}
+$('rateList').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||!rtCtx)return;const t=findT(rtCtx.w,rtCtx.i,rtCtx.tid),ex=+b.dataset.e;
+  S.rate[t.key]=S.rate[t.key]||{};if(S.rate[t.key][ex]===b.dataset.v)delete S.rate[t.key][ex];else S.rate[t.key][ex]=b.dataset.v;save();drawRate()});
+$('rateApply').addEventListener('click',()=>{if(!rtCtx)return;const {w,i,tid}=rtCtx,t=findT(w,i,tid),o=ord(t.key),fut=$('rateFuture').checked;
+  exOf(t).forEach(e=>{const k=usedKg(t,e),nk=newKg(t,e,S.rate[t.key]?.[e]);if(k===null||nk===k)return;
+    // nieuw standaardgewicht: in de set als die een eigen gewicht heeft, anders bij de oefening
+    const st=S.sets.find(x=>x.ov&&x.ov===t.ov&&x.ov[e]&&x.ov[e].kg!==undefined&&x.ov[e].kg!=='');
+    if(st)st.ov[e].kg=String(nk);else LB(e).kg=String(nk);
+    if(fut)S.weeks.forEach((wk,ww)=>{if(!wk)return;for(let d=0;d<7;d++)tasksFor(ww,d).forEach(tt=>{if(!tt.g||ord(tt.key)<=o||!exOf(tt).includes(e))return;
+      if(Object.keys(S.checks).some(c=>c.startsWith(tt.key+'g')))return;(S.kg[tt.key]=S.kg[tt.key]||{})[e]=String(nk)})});
+  });
+  save();closeRate()});
+$('rateClose').addEventListener('click',closeRate);$('rateSkip').addEventListener('click',closeRate);
+$('rateModal').addEventListener('click',e=>{if(e.target===$('rateModal'))closeRate()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rateModal').hidden)closeRate()});
 
 import('./sync.js').catch(()=>{});
 const start=()=>{applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};

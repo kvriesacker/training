@@ -14,7 +14,7 @@ Na de eerste keer openen werkt de app ook offline.
 ## Wat kan je doen
 
 - **Schema:** weken toevoegen (met echte data), trainingen per dag afvinken, dagen overslaan, extra trainingen toevoegen met de +.
-- **Fitness:** per toestel sets afvinken, gewicht invullen (met *Vorige*), en aanduiden hoe het ging (eenvoudig, middelmatig, zwaar).
+- **Fitness:** per toestel sets afvinken, gewicht invullen (met *Vorige*), en aanduiden hoe het ging (eenvoudig, middelmatig, zwaar). Na de laatste set verschijnt een popup: eenvoudig gaat een stap omhoog, zwaar een stap omlaag (stap per oefening instelbaar, standaard 5 kg), met de keuze om komende geplande trainingen mee aan te passen.
 - **Weekindelingen:** meerdere sjablonen (normale week, herstelweek, intensieve week…). Bij *+ Week* kies je er één; nog niet gestarte weken kan je opnieuw opbouwen of verwijderen.
 - **Activiteiten:** lopen, fietsen, spinning, badminton, zwemmen, oefeningen thuis… Optioneel met beschrijving, herstelweek-variant en uitleg, en een **schema over weken**: kies dagen, startwaarde, opbouw per week en maximum (km of minuten); herstelweken gaan automatisch lager, en elke week kan je zelf aanpassen of een notitie geven.
 - **Oefeningen & sets:** de fitnesstoestellen staan er al in; maak sets zoals *Fitness kort* en *Fitness lang*, met eigen volgorde en eigen sets/herhalingen/kg per set.

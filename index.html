@@ -140,6 +140,15 @@
     <div class="mfoot"><button type="button" class="ib" id="exModalCancel">Annuleren</button><button type="button" class="ib pri" id="exModalAdd" disabled>Toevoegen</button></div>
   </div>
 </div>
+<div class="modal" id="rateModal" hidden role="dialog" aria-modal="true" aria-labelledby="rateTitle">
+  <div class="mbox">
+    <div class="mhead"><h3 id="rateTitle">Hoe ging het?</h3><button type="button" class="ib" id="rateClose" aria-label="Sluiten">×</button></div>
+    <p class="note" id="rateSum" style="margin:0 0 8px"></p>
+    <div class="mlist" id="rateList"></div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="rateFuture" checked>Pas komende geplande trainingen mee aan</label>
+    <div class="mfoot"><button type="button" class="ib" id="rateSkip">Sluiten</button><button type="button" class="ib pri" id="rateApply">Zet als standaard</button></div>
+  </div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
