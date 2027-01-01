@@ -706,6 +706,7 @@ let wo=null,woRestT=null;
 const woT=()=>wo&&findT(wo.w,wo.i,wo.tid);
 const woKg=(t,e)=>{const c=S.kg[t.key]?.[e];return c!==undefined&&c!==''?c:defKg(t,e)};
 const exSetsDone=(t,e)=>{let c=0;const n=setsFor(wo.w,e,t);for(let k=0;k<n;k++)if(S.checks[sid(t.key,e,k)])c++;return [c,n]};
+function nextOpen(t,j){const ex=exOf(t),n=ex.length;for(let d=1;d<n;d++){const k=(j+d)%n,[c,m]=exSetsDone(t,ex[k]);if(c<m)return k}return -1}
 function firstOpen(t){const ex=exOf(t);const j=ex.findIndex(e=>{const [c,n]=exSetsDone(t,e);return c<n});return j<0?0:j}
 function openWo(w,i,tid){wo={w,i,tid,j:0,was:false};const t=woT();if(!t)return;wo.j=firstOpen(t);wo.was=isDone(t,w);
   $('wo').hidden=false;$('wo').classList.add('pills');document.body.classList.add('modal-open','wo-open');renderWo();$('wo').querySelector('.wo-x').focus()}
@@ -732,7 +733,7 @@ function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps|
   </div></section>`}
 function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el=$('wo');if(!ex.length)return closeWo();wo.j=Math.max(0,Math.min(wo.j,ex.length-1));
   const sc=keep?[...el.querySelectorAll('.wo-s')].map(x=>x.scrollTop):[];const listOpen=el.querySelector('.wo-list')&&!el.querySelector('.wo-list').hidden;
-  const [a,b]=gymCount(t,wo.w),all=b&&a===b,last=wo.j===ex.length-1,cur=LB(ex[wo.j]);
+  const [a,b]=gymCount(t,wo.w),all=b&&a===b,nx=nextOpen(t,wo.j),last=nx<0,cur=LB(ex[wo.j]);
   el.innerHTML=`<div class="wo-top">
       <button type="button" class="wo-x" data-wo="close" aria-label="Training sluiten"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <button type="button" class="wo-title" data-wo="list" aria-expanded="${!!listOpen}"><small>${esc(t.t)} · ${a}/${b} sets</small><b><span>${esc(cur.n)}</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></b></button>
@@ -762,7 +763,7 @@ function drawRest(){const el=$('woRest');if(!el)return;if(!wo||!wo.rest){el.hidd
 $('wo').addEventListener('click',e=>{const b=e.target.closest('[data-wo]');if(!b||!wo)return;const t=woT(),a=b.dataset.wo,ex=+b.dataset.e;
   if(a==='close')return closeWo();
   if(a==='fin')return closeWo(true);
-  if(a==='next')return woGo(wo.j+1);
+  if(a==='next'){const k=nextOpen(t,wo.j);return woGo(k<0?wo.j+1:k)}
   if(a==='prev')return woGo(wo.j-1);
   if(a==='go'){$('wo').querySelector('.wo-list').hidden=true;return woGo(+b.dataset.j,false)}
   if(a==='list'){const L=$('wo').querySelector('.wo-list');L.hidden=!L.hidden;b.setAttribute('aria-expanded',!L.hidden);return}
@@ -773,7 +774,7 @@ $('wo').addEventListener('click',e=>{const b=e.target.closest('[data-wo]');if(!b
     const [c,n]=exSetsDone(t,ex);if(on&&!isDone(t,wo.w))startRest();else if(!on||isDone(t,wo.w))stopRest();renderWo(true);
     if(on&&c===n){const sl=$('wo').querySelector(`.wo-s[data-j="${wo.j}"]`),rt=sl?.querySelector('.wo-rate');if(sl&&rt){const y=rt.getBoundingClientRect().bottom-sl.getBoundingClientRect().bottom+12;if(y>0)sl.scrollTo({top:sl.scrollTop+y,behavior:RM.matches?'auto':'smooth'})}}return}
   if(a==='rate'){S.rate[t.key]=S.rate[t.key]||{};const v=b.dataset.v;if(S.rate[t.key][ex]===v)delete S.rate[t.key][ex];else S.rate[t.key][ex]=v;snap();renderWo(true);
-    const [c,n]=exSetsDone(t,ex),ee=exOf(t);if(S.rate[t.key][ex]&&c===n&&wo.j<ee.length-1){const j=wo.j;setTimeout(()=>{if(wo&&wo.j===j)woGo(j+1)},450)}return}
+    const [c,n]=exSetsDone(t,ex),ee=exOf(t);const nk=nextOpen(t,wo.j);if(S.rate[t.key][ex]&&c===n&&nk>=0){const j=wo.j;setTimeout(()=>{if(wo&&wo.j===j)woGo(nk)},450)}return}
   if(a==='kgm'||a==='kgp'){const st=+LB(ex).step||5,v=Math.max(0,Math.round(((parseFloat(String(woKg(t,ex)).replace(',','.'))||0)+(a==='kgp'?st:-st))*100)/100);setKg(t.key,ex,String(v));
     const inp=b.parentNode.querySelector('input');if(inp)inp.value=v;return}
   if(a==='rm'){(S.rm[t.key]=S.rm[t.key]||[]).push(ex);save();renderWo();return}
