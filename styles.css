@@ -745,3 +745,4 @@ body.wo-open{overflow:hidden}
 .taopt:hover{border-color:var(--blue)}
 .taopt .setm{flex:1;min-width:0}
 .taopt .setedit{background:var(--blue);color:#fff;border-color:var(--blue)}
+#days+.rwtog{margin:14px 0 0}
