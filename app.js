@@ -727,7 +727,7 @@ function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps|
       <button type="button" data-wo="kgp" data-e="${e}" aria-label="${esc(String(m.step||5)).replace('.',',')} kg meer">+</button>
     </div>
     <div class="wo-sets" style="--n:${n}">${sets}</div>
-    <div class="wo-rate${c===n?' on':''}"><p>${c===n?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" aria-pressed="${r===v}"${!r&&pr&&pr[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
+    <div class="wo-rate${c===n?' on':''}"><p>${c===n?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${c<n?'disabled':''} aria-pressed="${r===v}"${!r&&pr&&pr[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
     <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():pr?`Vorige keer${pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. Duid je niets aan, dan geldt dat opnieuw.`:'Duid je niets aan, dan geldt middelmatig.'}</p></div>
     <button type="button" class="wo-rm" data-wo="rm" data-e="${e}">Vandaag overslaan</button>
   </div></section>`}
@@ -777,11 +777,11 @@ function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.d
   if(a==='add'){openExModal(wo.w,wo.i,wo.tid);return}
   if(a==='rest')return stopRest();
   if(a==='set'){if(b.disabled)return;const k0=+b.dataset.k,id=sid(t.key,ex,k0),on=!S.checks[id],n0=setsFor(wo.w,ex,t);
-    if(on){for(let k=0;k<=k0;k++)S.checks[sid(t.key,ex,k)]=1}else{for(let k=k0;k<n0;k++)delete S.checks[sid(t.key,ex,k)]}snap();
+    if(on){for(let k=0;k<=k0;k++)S.checks[sid(t.key,ex,k)]=1}else{for(let k=k0;k<n0;k++)delete S.checks[sid(t.key,ex,k)];if(S.rate[t.key])delete S.rate[t.key][ex]}snap();
     const [c,n]=exSetsDone(t,ex);if(on&&!isDone(t,wo.w))startRest();else if(!on||isDone(t,wo.w))stopRest();renderWo(true);
-    if(on&&c===n){const sl=$('wo').querySelector(`.wo-s[data-j="${wo.j}"]`),rt=sl?.querySelector('.wo-rate');if(sl&&rt){const y=rt.getBoundingClientRect().bottom-sl.getBoundingClientRect().bottom+12;if(y>0)sl.scrollTo({top:sl.scrollTop+y,behavior:RM.matches?'auto':'smooth'})}}return}
-  if(a==='rate'){S.rate[t.key]=S.rate[t.key]||{};const v=b.dataset.v;if(S.rate[t.key][ex]===v)delete S.rate[t.key][ex];else S.rate[t.key][ex]=v;snap();renderWo(true);
-    const [c,n]=exSetsDone(t,ex),ee=exOf(t);const nk=nextOpen(t,wo.j);if(S.rate[t.key][ex]&&c===n&&nk>=0){const j=wo.j;setTimeout(()=>{if(wo&&wo.j===j)woGo(nk)},450)}return}
+    return}
+  if(a==='rate'){if(exSetsDone(t,ex)[0]<exSetsDone(t,ex)[1])return;S.rate[t.key]=S.rate[t.key]||{};const v=b.dataset.v;if(S.rate[t.key][ex]===v)delete S.rate[t.key][ex];else S.rate[t.key][ex]=v;snap();renderWo(true);
+    return}
   if(a==='kgm'||a==='kgp'){const st=+LB(ex).step||5,v=Math.max(0,Math.round(((parseFloat(String(woKg(t,ex)).replace(',','.'))||0)+(a==='kgp'?st:-st))*100)/100);setKg(t.key,ex,String(v));
     const inp=b.parentNode.querySelector('input');if(inp)inp.value=v;return}
   if(a==='rm'){(S.rm[t.key]=S.rm[t.key]||[]).push(ex);save();renderWo();return}

@@ -573,3 +573,4 @@ body.wo-open{overflow:hidden}
 .wo-set:disabled{border-color:var(--line);color:var(--mute);opacity:.55;cursor:not-allowed}
 .wo-set:disabled:active{transform:none}
 .wo-rate p.wo-last{font-weight:500;color:var(--mute);font-size:13px;line-height:1.4}
+.wo-rate .rate button:disabled{cursor:default}
