@@ -169,9 +169,17 @@ function lastRw(before){for(let w=before-1;w>=0;w--)if(isRw(w))return w;return -
 function suggestRw(nw){const n=rwN();if(!n||!tplRecov())return false;return nw-lastRw(nw)-1>=n-1}
 function nextRwWeek(){const n=rwN();if(!n||!tplRecov())return -1;return Math.max(S.weeks.length,lastRw(S.weeks.length)+n)}
 function suggestTpl(nw){return suggestRw(nw)?tplRecov():tplNormal()}
-function renderPick(){const el=$('wkPick'),nw=pickAt??S.weeks.length;el.hidden=!pickOpen;$('addWeek')?.setAttribute('aria-expanded',pickOpen);
-  const sg=suggestTpl(nw),sr=suggestRw(nw);
-  if(pickOpen)el.innerHTML=`<b>${pickAt!=null?'Week '+(nw+1)+' aanmaken':'Nieuwe week'} ${dm(dayDate(nw,0))} – ${dm(dayDate(nw,6))}: kies een indeling</b>${sr?`<p class="sug">Voorstel: herstelweek. ${lastRw(nw)<0?'Je had nog geen herstelweek':'Je laatste herstelweek was week '+(lastRw(nw)+1)+' ('+wkRange(lastRw(nw))+')'}; je herstelt om de ${rwN()} weken.</p>`:''}<div>${[sg,...S.tpls.filter(t=>t!==sg)].map(t=>`<button type="button" data-t="${esc(t.id)}" class="${t===sg?'sg':''}">${t===sg?'★ ':''}${esc(t.name)}${t.rw&&!/herstel/i.test(t.name)?' · herstel':''}${t===sg?' (voorgesteld)':''}</button>`).join('')}<button type="button" class="cx" data-t="">Annuleren</button></div>`}
+let pickSel=null;
+function renderPick(){const M=$('wkModal'),nw=pickAt??S.weeks.length;$('wkPick').hidden=true;$('addWeek')?.setAttribute('aria-expanded',pickOpen);
+  if(!pickOpen){if(!M.hidden){M.hidden=true;if($('fsEd').hidden&&!wo)document.body.classList.remove('modal-open')}pickSel=null;return}
+  const sg=suggestTpl(nw),sr=suggestRw(nw);if(!tplById(pickSel))pickSel=sg?.id||S.tpls[0]?.id;
+  $('wkmTitle').textContent=pickAt!=null?`Week ${nw+1} aanmaken`:'Week toevoegen';
+  $('wkmSub').textContent=`Week ${nw+1} · ${dm(dayDate(nw,0))} – ${dm(dayDate(nw,6))}. Kies welke weekindeling deze week krijgt.`;
+  $('wkmSug').hidden=!sr;$('wkmSug').textContent=sr?`Voorstel: een herstelweek. ${lastRw(nw)<0?'Je had nog geen herstelweek':'Je laatste herstelweek was week '+(lastRw(nw)+1)+' ('+wkRange(lastRw(nw))+')'}; je herstelt om de ${rwN()} weken.`:'';
+  $('wkmList').innerHTML=[sg,...S.tpls.filter(t=>t!==sg)].filter(Boolean).map(T=>{const nTr=T.days.reduce((a,L,i)=>a+(T.rest?.[i]?0:L.length),0),nR=(T.rest||[]).filter(Boolean).length;
+    return `<label class="wkopt${T.id===pickSel?' on':''}"><input type="radio" name="wkTpl" value="${esc(T.id)}" ${T.id===pickSel?'checked':''}>
+      <span class="setm"><b>${esc(T.name)}${T.rw?' <em class="rwb">herstelweek</em>':''}${T===sg?' <em class="sgb">voorgesteld</em>':''}</b><small>${nTr} training${nTr===1?'':'en'}${nR?' · '+nR+' rustdag'+(nR===1?'':'en'):''}</small>${tplStrip(T)}</span></label>`}).join('');
+  if(M.hidden){M.hidden=false;document.body.classList.add('modal-open');setTimeout(()=>$('wkmList').querySelector('input:checked')?.focus(),30)}}
 function weekStats(w){
   let n=0,c=0; for(let i=0;i<7;i++)tasksFor(w,i).forEach(t=>{if(t.o||t.extra)return;n++;if(isDone(t,w))c++});
   return [c,n];
@@ -471,7 +479,7 @@ const onDays=(t,f)=>[$('days'),$('today')].forEach(el=>el.addEventListener(t,f))
 const ctx=el=>{const a=el.closest('.day');return a?[+a.dataset.w,+a.dataset.i]:[curW(),0]};
 const findT=(w,i,tid)=>tasksFor(w,i).find(t=>t.tid===tid);
 $('weeks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='addWeek'){pickOpen=!(pickOpen&&pickAt==null);pickAt=null;renderPick();return}else S.week=+b.dataset.w;pickOpen=false;renderPick();
+  if(b.id==='addWeek'){pickOpen=true;pickAt=null;renderPick();return}else S.week=+b.dataset.w;pickOpen=false;renderPick();
   openAdd=null;rwArm=false;delArm=false;save();render();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
 onDays('change',e=>{if(e.target.type!=='checkbox')return;
   const [w,i]=ctx(e.target), el=e.target.closest('.task'),gt=el.classList.contains('gym')?findT(w,i,el.dataset.tid):null,was=gt?isDone(gt,w):false;
@@ -511,10 +519,14 @@ onDays('click',e=>{
   if(b.classList.contains('addex')){const [w,i]=ctx(b);openExModal(w,i,b.closest('.task').dataset.tid);return}
   if(b.classList.contains('restore')){delete S.rm[b.dataset.key];save();render();return}
 });
-$('wkPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pickOpen=false;const _pa=pickAt;
-  const t=tplById(b.dataset.t);if(t){const at=pickAt??S.weeks.length;S.weeks[at]={days:tplDays(t),rw:!!t.rw,tpl:t.id};S.week=at;openAdd=null;rwArm=false;save();render()}
-  pickAt=null;renderPick();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
-onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick();$('wkPick').scrollIntoView?.({block:'nearest'})});
+$('wkmList').addEventListener('change',e=>{if(e.target.name==='wkTpl'){pickSel=e.target.value;renderPick()}});
+function closePick(){pickOpen=false;pickAt=null;renderPick()}
+$('wkmCancel').addEventListener('click',closePick);$('wkmClose').addEventListener('click',closePick);
+$('wkModal').addEventListener('click',e=>{if(e.target===$('wkModal'))closePick()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wkModal').hidden)closePick()});
+$('wkmOk').addEventListener('click',()=>{const t=tplById(pickSel);if(!t)return;const at=pickAt??S.weeks.length;S.weeks[at]={days:tplDays(t),rw:!!t.rw,tpl:t.id};S.week=at;openAdd=null;rwArm=false;save();
+  closePick();render();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
+onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick()});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!delArm){askConfirm({title:'Week verwijderen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt volledig verwijderd, met alle trainingen die je erin zette.</p><p>Dit kan alleen omdat je nog niets in deze week hebt gedaan. Je kunt de week later opnieuw aanmaken met een weekindeling.</p>`,ok:'Week verwijderen',danger:true},()=>{delArm=true;$('delWeek').click()});return}
   delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.skipPlan])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
