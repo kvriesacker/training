@@ -746,3 +746,17 @@ body.wo-open{overflow:hidden}
 .taopt .setm{flex:1;min-width:0}
 .taopt .setedit{background:var(--blue);color:#fff;border-color:var(--blue)}
 #days+.rwtog{margin:14px 0 0}
+
+.wkoff{background:linear-gradient(135deg,color-mix(in srgb,#ffb400 14%,var(--card)),color-mix(in srgb,var(--blue) 10%,var(--card)));border-style:dashed}
+.offart{width:56px;flex:none;display:grid;place-items:center}
+.wkoff .setm small{line-height:1.35}
+
+.wkoff{align-items:center}.wkoff input{margin-top:8px;width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:42px;padding:4px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.wkoff .setedit{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;cursor:pointer}
+.rwb.offb{background:#ffb400;color:#3a2600;border-color:#ffb400;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+.offcard{display:flex;gap:14px;align-items:center;padding:14px;border-radius:16px;margin-bottom:8px;background:linear-gradient(135deg,color-mix(in srgb,#ffb400 16%,var(--card)),color-mix(in srgb,var(--blue) 10%,var(--card)))}
+.offcard>div{flex:1;min-width:0;display:grid;gap:6px}.offcard b{font-size:16px}.offcard small{color:var(--mute);font-size:13px}
+.offlab{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--mute)}.offlab input{font:inherit;font-size:16px;font-weight:600;min-height:40px;padding:4px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.offart.big svg{width:120px;height:120px}
+.offrest b{font-size:20px}
+.offart.big{width:auto}

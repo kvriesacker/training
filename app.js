@@ -172,14 +172,18 @@ function suggestTpl(nw){return suggestRw(nw)?tplRecov():tplNormal()}
 let pickSel=null;
 function renderPick(){const M=$('wkModal'),nw=pickAt??S.weeks.length;$('wkPick').hidden=true;$('addWeek')?.setAttribute('aria-expanded',pickOpen);
   if(!pickOpen){if(!M.hidden){M.hidden=true;if($('fsEd').hidden&&!wo)document.body.classList.remove('modal-open')}pickSel=null;return}
-  const sg=suggestTpl(nw),sr=suggestRw(nw);if(!tplById(pickSel))pickSel=sg?.id||S.tpls[0]?.id;
+  const sg=suggestTpl(nw),sr=suggestRw(nw);if(pickSel!=='__off'&&!tplById(pickSel))pickSel=sg?.id||S.tpls[0]?.id;
   $('wkmTitle').textContent=pickAt!=null?`Week ${nw+1} aanmaken`:'Week toevoegen';
   $('wkmSub').textContent=`Week ${nw+1} · ${dm(dayDate(nw,0))} – ${dm(dayDate(nw,6))}. Tik op de weekindeling die deze week krijgt.`;
   $('wkmSug').hidden=!sr;$('wkmSug').textContent=sr?`Voorstel: een herstelweek. ${lastRw(nw)<0?'Je had nog geen herstelweek':'Je laatste herstelweek was week '+(lastRw(nw)+1)+' ('+wkRange(lastRw(nw))+')'}; je herstelt om de ${rwN()} weken.`:'';
   $('wkmList').innerHTML=[sg,...S.tpls.filter(t=>t!==sg)].filter(Boolean).map(T=>{const nTr=T.days.reduce((a,L,i)=>a+(T.rest?.[i]?0:L.length),0),nR=(T.rest||[]).filter(Boolean).length;
     return `<button type="button" class="card tplc wkopt${T===sg?' sg':''}" data-t="${esc(T.id)}" aria-label="Week aanmaken met ${esc(T.name)}">
       <span class="setm"><b>${esc(T.name)}${T.rw?' <em class="rwb">herstelweek</em>':''}${T===sg?' <em class="sgb">voorgesteld</em>':''}</b><small>${nTr} training${nTr===1?'':'en'}${nR?' · '+nR+' rustdag'+(nR===1?'':'en'):''}</small>${tplStrip(T)}</span>
-      <span class="setedit" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span></button>`}).join('');
+      <span class="setedit" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span></button>`}).join('')
+    +`<div class="card tplc wkopt wkoff"><span class="offart" aria-hidden="true">${OFF_ART}</span>
+      <span class="setm"><b>Geen trainingen</b><small>Vakantie, verlof of even helemaal rust. Telt mee als herstelweek.</small>
+        <input type="text" id="wkOffNote" maxlength="60" placeholder="Tekst (optioneel), bv. Skivakantie" aria-label="Tekst voor deze week (optioneel)"></span>
+      <button type="button" class="setedit" data-t="__off" aria-label="Week zonder trainingen aanmaken">${PLUS}</button></div>`;
   if(M.hidden){M.hidden=false;document.body.classList.add('modal-open');setTimeout(()=>$('wkmList').querySelector('button')?.focus(),30)}}
 function weekStats(w){
   let n=0,c=0; for(let i=0;i<7;i++)tasksFor(w,i).forEach(t=>{if(t.o||t.extra)return;n++;if(isDone(t,w))c++});
@@ -242,7 +246,7 @@ function dayCard(w,i,focus){
     return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
       <h3>${focus?(T.length?'Je training':'Rustdag'):DAYS[i]+` <span>${d.getDate()} ${MON[d.getMonth()]}</span>`}<button type="button" class="addbtn" data-k="${k}" aria-expanded="${op}" aria-label="Training toevoegen op ${DAYS[i]}">+</button></h3>${isT&&!focus?'<span class="tag">Vandaag</span> ':''}${sk?'<span class="tag sk">Overgeslagen</span>':dn?'<span class="tag ok">Afgewerkt</span>':''}
       ${op?`<div class="picker"><b>Training toevoegen</b><div>${opts.map(([id,n])=>`<button type="button" data-k="${k}" data-type="${esc(id)}">${esc(n)}</button>`).join('')}</div></div>`:''}
-      ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d):`<div class="restmini wk">${REST_MINI}<span><b>Rustdag</b><small>${esc(REST2[(d.getDate()+d.getMonth())%REST2.length])}</small></span></div>`)}
+      ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d,w):`<div class="restmini wk">${REST_MINI}<span><b>Rustdag</b><small>${esc(REST2[(d.getDate()+d.getMonth())%REST2.length])}</small></span></div>`)}
       ${(S.rmTasks[k]||[]).length&&!sk?`<button type="button" class="restore restask">Verwijderde trainingen terugzetten (${S.rmTasks[k].length})</button>`:''}
       ${T.length||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
     </article>`;
@@ -250,7 +254,7 @@ function dayCard(w,i,focus){
 function renderSchema(){
   const cw=curWeek(), w=curW();
   const nw=S.weeks.length, rw=rawWeek();
-  $('weeks').innerHTML=S.weeks.map((x,i)=>{if(!x)return `<button type="button" data-w="${i}" aria-pressed="${i===w}" class="wkb gap${i===cw?' now':''}">${wkRange(i)}<small>Week ${i+1} · niet aangemaakt</small></button>`;const [c,n]=weekStats(i);return `<button type="button" data-w="${i}" aria-pressed="${i===w}" class="wkb${i===cw?' now':''}${isRw(i)?' isrw':''}">${wkRange(i)}<small>Week ${i+1} · ${c}/${n}</small>${isRw(i)?'<span class="rwb">Herstelweek</span>':''}</button>`}).join('')
+  $('weeks').innerHTML=S.weeks.map((x,i)=>{if(!x)return `<button type="button" data-w="${i}" aria-pressed="${i===w}" class="wkb gap${i===cw?' now':''}">${wkRange(i)}<small>Week ${i+1} · niet aangemaakt</small></button>`;const [c,n]=weekStats(i);return `<button type="button" data-w="${i}" aria-pressed="${i===w}" class="wkb${i===cw?' now':''}${isRw(i)?' isrw':''}">${wkRange(i)}<small>Week ${i+1} · ${c}/${n}</small>${x.off?`<span class="rwb offb">${esc(x.note||'Verlof')}</span>`:isRw(i)?'<span class="rwb">Herstelweek</span>':''}</button>`}).join('')
     +`<button type="button" class="wkb addwk" id="addWeek">+ Week<small>${dm(dayDate(nw,0))} – ${dm(dayDate(nw,6))}</small></button>`;
   const miss=(rw>=nw||(rw>=0&&!S.weeks[rw]&&w!==rw))?`<div class="card miss"><b>De huidige week (${wkRange(rw)}) is nog niet aangemaakt.</b><p class="note" style="margin:4px 0 0">Voeg weken toe met "+ Week"; je kiest dan welke weekindeling de nieuwe week krijgt.</p></div>`:'';
   $('miss').innerHTML=miss;
@@ -263,7 +267,7 @@ function renderSchema(){
   const [c,n]=weekStats(w), p=n?Math.round(c/n*100):0;
   $('bar').style.width=p+'%'; $('pct').textContent=p+'%';
   $('wkLabel').textContent='Voortgang';
-  $('wkTitle').textContent=`Week · ${wkRange(w)}${isRw(w)?' · herstelweek':''}`; $('wkAccent').textContent=[tplById(S.weeks[w].tpl)?'Indeling: '+tplById(S.weeks[w].tpl).name:'',isRw(w)?'lichtere week':''].filter(Boolean).join(' · ');
+  $('wkTitle').textContent=`Week · ${wkRange(w)}${S.weeks[w].off?'':isRw(w)?' · herstelweek':''}`; $('wkAccent').textContent=S.weeks[w].off?'':[tplById(S.weeks[w].tpl)?'Indeling: '+tplById(S.weeks[w].tpl).name:'',isRw(w)?'lichtere week':''].filter(Boolean).join(' · ');
   const today=new Date(); today.setHours(0,0,0,0);
   $('hidbar').hidden=true;let nh=0;
   $('toggleHidden').textContent=S.showHidden?`Afgewerkte en overgeslagen dagen verbergen (${nh})`:`Verborgen dagen tonen (${nh})`;
@@ -272,10 +276,11 @@ function renderSchema(){
   for(let i=0;i<7;i++){
     html+=weekDayRow(w,i);
   }
-  if(![0,1,2,3,4,5,6].some(i=>tasksFor(w,i).length))html=`<div class="day hint" style="grid-column:1/-1"><b>Deze week is nog leeg.</b><p style="margin:6px 0 0">Voeg trainingen toe met de + bij een dag, of stel eerst je <a href="#weekindeling">weekindeling</a> in en bouw de week daarna opnieuw op.</p></div>`+html;
+  if(S.weeks[w].off)html=`<div class="offcard"><span class="offart" aria-hidden="true">${OFF_ART}</span><div><b>Geen trainingen deze week</b><label class="offlab">Tekst<input type="text" id="offNote" maxlength="60" value="${esc(S.weeks[w].note||'')}" placeholder="Bv. Skivakantie"></label><small>Telt mee als herstelweek. Zin in beweging? Voeg iets toe op een dag.</small></div></div>`+html;
+  else if(![0,1,2,3,4,5,6].some(i=>tasksFor(w,i).length))html=`<div class="day hint" style="grid-column:1/-1"><b>Deze week is nog leeg.</b><p style="margin:6px 0 0">Voeg trainingen toe met de + bij een dag, of stel eerst je <a href="#weekindeling">weekindeling</a> in en bouw de week daarna opnieuw op.</p></div>`+html;
   $('days').innerHTML=html;
   updReset();
-  const isr=isRw(w);$('rwChk').checked=isr;$('rwTog').classList.toggle('on',isr);$('rwTxt').textContent=isr?'Staat aan: 2 sets per toestel en lichtere activiteiten.':'2 sets per toestel en lichtere activiteiten.';
+  $('rwTog').hidden=!!S.weeks[w].off;const isr=isRw(w);$('rwChk').checked=isr;$('rwTog').classList.toggle('on',isr);$('rwTxt').textContent=isr?'Staat aan: 2 sets per toestel en lichtere activiteiten.':'2 sets per toestel en lichtere activiteiten.';
   renderGymRef();
 }
 $('taList').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(!b||!taK)return;const k=taK;(S.extra[k]=S.extra[k]||[]).push({n:S.nx++,type:b.dataset.type});openAdd=null;save();closeTa();render()});
@@ -348,6 +353,7 @@ const AI_RE=[[/spin/i,'spin'],[/badminton/i,'badminton'],[/tennis|padel|squash|p
  [/mobili|stretch|rek/i,'stretch'],[/yoga|pilates/i,'yoga'],[/thuis|core|buik|plank|abs/i,'core'],[/cardio|hiit|interval/i,'cardio'],[/roei|row/i,'row'],[/voetbal|football|soccer|futsal/i,'football'],[/fitness|kracht|gym|gewicht/i,'gym']];
 const actIc=a=>a&&AI[a.ic]?a.ic:(AI_RE.find(([re])=>re.test(a?.n||''))||[0,'other'])[1];
 const icSvg=(k,sz=22)=>`<svg class="aic" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${(AI[k]||AI.other)[1]}</svg>`;
+const OFF_ART='<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="46" cy="16" r="8" fill="#ffb400"/><path d="M4 56c10-6 22-6 32 0s22 6 28 0v8H4z" fill="var(--blue)" opacity=".25"/><path d="M22 54c1-12 2-22 6-31" fill="none" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/><path d="M28 23c-6-5-14-5-19-1 6 0 11 1 15 4M28 23c-2-7-8-11-14-11 4 3 8 6 10 11M28 23c5-5 12-6 17-3-5 1-10 3-13 6M28 23c2-6 7-9 12-9-3 3-6 6-8 10" fill="#2f9e5b"/><rect x="38" y="40" width="16" height="12" rx="2" fill="var(--or)"/><path d="M43 40v-3h6v3" fill="none" stroke="var(--or)" stroke-width="2"/><path d="M42 44v6M50 44v6" stroke="#fff" stroke-width="1.6" opacity=".7"/></svg>';
 const MOON_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>';
 const REST_MINI='<svg viewBox="0 0 120 56" width="96" height="45" aria-hidden="true"><circle cx="92" cy="18" r="11" fill="#ffb400"/><circle cx="97" cy="14" r="10" fill="var(--card)"/><path d="M0 56 Q30 30 60 44 T120 38 V56Z" fill="var(--blue)" opacity=".2"/><path d="M0 56 Q36 40 72 49 T120 47 V56Z" fill="var(--blue)" opacity=".38"/><text x="28" y="24" font-size="14" font-weight="800" fill="var(--blue)" opacity=".7">z</text><text x="39" y="15" font-size="10" font-weight="800" fill="var(--blue)" opacity=".5">z</text></svg>';
 const tplDays=T=>T.days.map((L,i)=>T.rest?.[i]?[]:clone(L));
@@ -535,12 +541,14 @@ onDays('click',e=>{
   if(b.classList.contains('addex')){const [w,i]=ctx(b);openExModal(w,i,b.closest('.task').dataset.tid);return}
   if(b.classList.contains('restore')){delete S.rm[b.dataset.key];save();render();return}
 });
+$('wkmList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wkOffNote'){pickSel='__off';$('wkmOk').click()}});
 $('wkmList').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;pickSel=b.dataset.t;$('wkmOk').click()});
 function closePick(){pickOpen=false;pickAt=null;renderPick()}
 $('wkmCancel').addEventListener('click',closePick);$('wkmClose').addEventListener('click',closePick);
 $('wkModal').addEventListener('click',e=>{if(e.target===$('wkModal'))closePick()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wkModal').hidden)closePick()});
-$('wkmOk').addEventListener('click',()=>{const t=tplById(pickSel);if(!t)return;const at=pickAt??S.weeks.length;S.weeks[at]={days:tplDays(t),rw:!!t.rw,tpl:t.id};S.week=at;openAdd=null;rwArm=false;save();
+$('wkmOk').addEventListener('click',()=>{const at=pickAt??S.weeks.length;if(pickSel==='__off'){const nt=($('wkOffNote')?.value||'').trim();S.weeks[at]={days:[[],[],[],[],[],[],[]],rw:true,off:1};if(nt)S.weeks[at].note=nt}else{const t=tplById(pickSel);if(!t)return;S.weeks[at]={days:tplDays(t),rw:!!t.rw,tpl:t.id}}
+  {}S.week=at;openAdd=null;rwArm=false;save();
   closePick();render();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick()});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
@@ -553,6 +561,7 @@ $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]|
   rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=tplDays(T);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
   for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.skipPlan])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
+document.addEventListener('change',e=>{if(e.target.id!=='offNote')return;const w=curW();if(w<0||!S.weeks[w])return;const v=e.target.value.trim();if(v)S.weeks[w].note=v;else delete S.weeks[w].note;save();render()});
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
 $('toggleHidden').addEventListener('click',()=>{S.showHidden=!S.showHidden;save();render()});
 $('start').addEventListener('change',e=>{if(e.target.value){S.start=e.target.value;S.week=null;save();render()}});
@@ -731,7 +740,7 @@ let dayOff=0;
 document.addEventListener('click',e=>{const b=e.target.closest('.wday[data-go]');if(!b)return;dayOff=+b.dataset.go;openAdd=null;location.hash='#vandaag';render()});
 const REST2=['Je spieren worden vandaag sterker.','Herstellen hoort er ook bij.','Niets gepland, geniet ervan!','Een wandeling mag, moeten hoeft niet.'];
 const REST=['Rustdag. Je spieren worden vandaag sterker.','Rustdag: herstellen hoort er ook bij.','Vandaag niets gepland. Geniet ervan!','Rustdag. Een wandeling mag, moeten hoeft niet.'];
-function restHTML(d){const msg=REST[(d.getDate()+d.getMonth())%REST.length];
+function restHTML(d,w){const wk=S.weeks[w];if(wk&&wk.off)return `<div class="rest offrest"><span class="offart big" aria-hidden="true">${OFF_ART}</span><b>${esc(wk.note||'Vakantie of verlof')}</b><span class="note">Geen trainingen deze week. Geniet ervan! Toch zin? Voeg iets toe met de +.</span></div>`;const msg=REST[(d.getDate()+d.getMonth())%REST.length];
   return `<div class="rest"><svg viewBox="0 0 200 120" width="200" height="120" aria-hidden="true"><circle cx="150" cy="38" r="22" fill="#ffb400"/><circle cx="160" cy="30" r="20" fill="var(--card)"/><path d="M0 120 Q50 70 100 96 T200 84 V120Z" fill="var(--blue)" opacity=".18"/><path d="M0 120 Q60 88 120 104 T200 100 V120Z" fill="var(--blue)" opacity=".35"/><text x="42" y="44" font-size="22" font-weight="800" fill="var(--blue)" opacity=".7">z</text><text x="60" y="30" font-size="16" font-weight="800" fill="var(--blue)" opacity=".5">z</text><text x="74" y="18" font-size="12" font-weight="800" fill="var(--blue)" opacity=".35">z</text></svg><b>${esc(msg)}</b><span class="note">Toch zin? Voeg iets toe met de +.</span></div>`}
 function renderToday(){
   const t0=new Date();t0.setHours(0,0,0,0);const d=new Date(t0);d.setDate(d.getDate()+dayOff);
@@ -740,7 +749,7 @@ function renderToday(){
   $('tdDate').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}`;
   $('tdBack').hidden=dayOff===0;
   const ok=w>=0&&!!S.weeks[w];
-  $('tdWeek').textContent=w>=0?`Week ${w+1} · ${wkRange(w)}${ok&&isRw(w)?' · herstelweek':''}`:'';
+  $('tdWeek').textContent=w>=0?`Week ${w+1} · ${wkRange(w)}${ok&&S.weeks[w]?.off?' · '+(S.weeks[w].note||'verlof'):ok&&isRw(w)?' · herstelweek':''}`:'';
   const pr=$('tdProg');pr.hidden=!ok;if(ok){const [c,n]=weekStats(w);pr.firstChild.style.width=(n?Math.round(c/n*100):0)+'%';pr.title=`${c}/${n} trainingen deze week`}
   if(!ok){
     $('today').innerHTML=`<div class="day tdempty"><b>${w<0?'Deze dag ligt voor je startdatum.':'Deze week is nog niet aangemaakt.'}</b>${w>=0?`<p style="margin:6px 0 12px">Kies een weekindeling voor ${wkRange(w)}.</p><button type="button" class="mkwk" id="mkToday" data-w="${w}">Week aanmaken</button>`:`<p class="note" style="margin:6px 0 0">Pas je startdatum aan bij Instellingen.</p>`}</div>`;return}
