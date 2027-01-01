@@ -752,15 +752,22 @@ function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el
   {const v=el.querySelector('.wo-view');if(v)v.scrollLeft=0}
   if(keep)el.querySelectorAll('.wo-s').forEach((x,k)=>{if(sc[k])x.scrollTop=sc[k]});
   drawRest()}
-function woGo(j,anim=true){const t=woT(),n=exOf(t).length;j=Math.max(0,Math.min(n-1,j));if(j===wo.j&&anim){snapBack();return}wo.j=j;
-  const tr=$('wo').querySelector('.wo-track');if(anim&&tr&&!RM.matches){tr.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';tr.style.transform=`translateX(${-j*100}%)`;setTimeout(()=>{if(wo)renderWo(true)},290)}else renderWo(true)}
+let woAnim=null;
+function woGo(j,anim=true){const t=woT(),n=exOf(t).length;j=Math.max(0,Math.min(n-1,j));if(j===wo.j&&anim){snapBack();return}wo.j=j;clearTimeout(woAnim);
+  const tr=$('wo').querySelector('.wo-track');if(anim&&tr&&!RM.matches){tr.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';tr.style.transform=`translateX(${-j*100}%)`;updWoBars();woAnim=setTimeout(()=>{woAnim=null;if(wo)renderWo(true)},290)}else renderWo(true)}
+// bovenbalk en knoppen meteen bijwerken tijdens het schuiven, zodat een volgende tik op de juiste oefening werkt
+function updWoBars(){const t=woT(),el=$('wo'),ex=exOf(t);el.querySelectorAll('.wo-seg [data-j]').forEach(x=>x.setAttribute('aria-selected',+x.dataset.j===wo.j));
+  const nm=el.querySelector('.wo-title b span');if(nm)nm.textContent=LB(ex[wo.j]).n;const pv=el.querySelector('[data-wo=prev]');if(pv)pv.disabled=!wo.j;
+  const nb=el.querySelector('.wo-next');if(nb){const all=isDone(t,wo.w),last=nextOpen(t,wo.j)<0;nb.dataset.wo=last||all?'fin':'next';nb.classList.toggle('fin',last||all);nb.firstChild.textContent=last||all?(all?'Training afronden':'Afsluiten'):'Volgende'}}
 function snapBack(){const tr=$('wo').querySelector('.wo-track');if(!tr)return;tr.style.transition='transform .22s ease';tr.style.transform=`translateX(${-wo.j*100}%)`}
 function startRest(){stopRest();const sec=+S.restSec||60;wo.rest=Date.now()+sec*1000;woRestT=setInterval(drawRest,250);drawRest()}
 function stopRest(){if(woRestT)clearInterval(woRestT);woRestT=null;if(wo)wo.rest=null;drawRest()}
 function drawRest(){const el=$('woRest');if(!el)return;if(!wo||!wo.rest){el.hidden=true;return}const left=Math.ceil((wo.rest-Date.now())/1000);
   if(left<=0){el.hidden=false;el.className='wo-rest go';el.innerHTML='Volgende set!';if(woRestT){clearInterval(woRestT);woRestT=null;try{navigator.vibrate?.([120,80,120])}catch(_){}setTimeout(()=>{if(wo&&!woRestT){wo.rest=null;drawRest()}},2500)}return}
   el.hidden=false;el.className='wo-rest';el.innerHTML=`<button type="button" data-wo="rest" aria-label="Rust overslaan"><span class="rl">Rust</span><b>${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</b></button>`}
-$('wo').addEventListener('click',e=>{const b=e.target.closest('[data-wo]');if(!b||!wo)return;const t=woT(),a=b.dataset.wo,ex=+b.dataset.e;
+let woTapAt=0,woTapXY=[0,0];
+$('wo').addEventListener('click',e=>{const b=e.target.closest('[data-wo]');if(!b||!wo)return;if(Date.now()-woTapAt<700&&Math.hypot(e.clientX-woTapXY[0],e.clientY-woTapXY[1])<30){e.preventDefault();return}woAct(b)});
+function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.dataset.e;
   if(a==='close')return closeWo();
   if(a==='fin')return closeWo(true);
   if(a==='next'){const k=nextOpen(t,wo.j);return woGo(k<0?wo.j+1:k)}
@@ -778,20 +785,27 @@ $('wo').addEventListener('click',e=>{const b=e.target.closest('[data-wo]');if(!b
   if(a==='kgm'||a==='kgp'){const st=+LB(ex).step||5,v=Math.max(0,Math.round(((parseFloat(String(woKg(t,ex)).replace(',','.'))||0)+(a==='kgp'?st:-st))*100)/100);setKg(t.key,ex,String(v));
     const inp=b.parentNode.querySelector('input');if(inp)inp.value=v;return}
   if(a==='rm'){(S.rm[t.key]=S.rm[t.key]||[]).push(ex);save();renderWo();return}
-});
+}
 $('wo').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('wo-kgin')||!wo)return;setKg(woT().key,+t.dataset.e,t.value.replace(',','.'))});
 $('wo').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('wo-kgin'))e.target.blur()});
 addEventListener('keydown',e=>{if(!wo||!$('musModal').hidden||!$('exModal').hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
   if(e.key==='Escape'){const L=$('wo').querySelector('.wo-list');if(L&&!L.hidden){L.hidden=true;return}closeWo()}
   if(e.key==='ArrowRight')woGo(wo.j+1);if(e.key==='ArrowLeft')woGo(wo.j-1)});
-{let x0=0,y0=0,dx=0,lock=null,t0=0;const V=()=>$('wo').querySelector('.wo-view');
-  $('wo').addEventListener('touchstart',e=>{if(!wo||!e.target.closest('.wo-view')||e.touches.length>1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;lock=null;t0=Date.now();const tr=$('wo').querySelector('.wo-track');if(tr)tr.style.transition='none'},{passive:true});
-  $('wo').addEventListener('touchmove',e=>{if(!wo||lock===false||x0===null)return;const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;
-    if(lock===null){if(Math.abs(x)<8&&Math.abs(y)<8)return;lock=Math.abs(x)>Math.abs(y)*1.2;if(!lock)return}
+{let x0=0,y0=0,dx=0,lock=null,t0=0,sw=false,tb=null,mv=0;const V=()=>$('wo').querySelector('.wo-view');
+  // iOS laat soms een 'click' vallen (kleine vingerbeweging, nascrollen, scherm net herbouwd): knoppen reageren daarom op het loslaten
+  $('wo').addEventListener('touchstart',e=>{if(!wo||e.touches.length>1){tb=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;mv=0;lock=null;t0=Date.now();
+    tb=e.target.closest('[data-wo],[data-mf]');if(tb&&(tb.disabled||tb.tagName==='INPUT'))tb=null;
+    sw=!!e.target.closest('.wo-view');if(sw){const tr=$('wo').querySelector('.wo-track');if(tr)tr.style.transition='none'}},{passive:true});
+  $('wo').addEventListener('touchmove',e=>{if(!wo)return;const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;mv=Math.max(mv,Math.hypot(x,y));
+    if(!sw||lock===false)return;
+    if(lock===null){if(Math.abs(x)<14&&Math.abs(y)<10)return;lock=Math.abs(x)>=14&&Math.abs(x)>Math.abs(y)*1.3;if(!lock)return}
     e.preventDefault();const n=exOf(woT()).length,edge=(wo.j===0&&x>0)||(wo.j===n-1&&x<0);dx=edge?x*.3:x;
     const tr=$('wo').querySelector('.wo-track'),W=V().clientWidth;tr.style.transform=`translateX(${-wo.j*W+dx}px)`},{passive:false});
-  $('wo').addEventListener('touchend',()=>{if(!wo||!lock){lock=null;return}lock=null;const W=V().clientWidth,v=Math.abs(dx)/Math.max(1,Date.now()-t0);
-    if(Math.abs(dx)>W*.22||(v>.5&&Math.abs(dx)>30))woGo(wo.j+(dx<0?1:-1));else snapBack();dx=0});
+  $('wo').addEventListener('touchend',e=>{if(!wo)return;
+    if(lock){lock=null;const W=V().clientWidth,v=Math.abs(dx)/Math.max(1,Date.now()-t0);if(Math.abs(dx)>W*.22||(v>.5&&Math.abs(dx)>30))woGo(wo.j+(dx<0?1:-1));else snapBack();dx=0;tb=null;return}
+    lock=null;const b=tb;tb=null;if(!b||mv>12||Date.now()-t0>800||!b.isConnected)return;
+    e.preventDefault();woTapAt=Date.now();woTapXY=[e.changedTouches[0].clientX,e.changedTouches[0].clientY];if(b.dataset.wo)woAct(b);else openMus(+b.dataset.mf,!!b.dataset.edit)},{passive:false});
+  $('wo').addEventListener('touchcancel',()=>{tb=null;if(lock){lock=null;snapBack()}});
 }
 
 // ---------- Spieren per oefening ----------
