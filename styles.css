@@ -769,3 +769,15 @@ body.wo-open{overflow:hidden}
 .infotxt{margin-top:0}
 .adm>.infotxt{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 8%,var(--bg));color:var(--ink)!important;margin:0 0 14px!important}
 .titlerow.sm{margin:4px 0 4px}.titlerow.sm .infob{width:34px;height:34px}.seh{font-size:15px}
+
+/* ---------- Verwijderde items ---------- */
+.restore.trashbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;min-height:48px;border-color:color-mix(in srgb,#d63b2f 45%,var(--line));color:#c0392b;font-size:14px}
+.restore.trashbtn[hidden]{display:none}
+.trbox{width:min(560px,100%)}
+.tropt{cursor:default;flex-wrap:wrap}
+.tropt:hover{border-color:var(--line)}
+.trpic{flex:none}.trwk{display:block;width:150px}.trwk .wkstrip{margin:0;gap:2px}.trwk .wkd{min-height:34px;padding:3px 0}.trwk .wkd i{font-size:9px}.trwk .wkd em.wic{width:14px;height:14px}.trwk .wkd em.wic svg{width:10px;height:10px}
+.trb{display:flex;gap:6px;align-items:center;margin-left:auto}
+.trb .ib{min-height:40px}
+.trdel{width:40px;padding:0;display:grid;place-items:center}
+@media(max-width:420px){.tropt .trb{width:100%;justify-content:flex-end}}

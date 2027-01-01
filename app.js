@@ -295,6 +295,30 @@ function infoToggle(h,p,id){if(!h||!p||h.querySelector('.infob'))return;p.id=p.i
   const b=document.createElement('button');b.type='button';b.className='infob';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',p.id);b.setAttribute('aria-label','Uitleg tonen');b.title='Uitleg';b.innerHTML=INFO_ICON;
   b.addEventListener('click',()=>{p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden);b.setAttribute('aria-label',p.hidden?'Uitleg tonen':'Uitleg verbergen')});wrap.appendChild(b)}
 document.querySelectorAll('section.adm').forEach((sec,k)=>{const h=sec.querySelector(':scope>h2'),p=h&&h.nextElementSibling;if(p&&p.tagName==='P')infoToggle(h,p,'info'+k)});
+
+// ---------- Verwijderde items: knop + popup (terugzetten of definitief verwijderen) ----------
+const TRASH_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TR={
+ act:{arr:()=>S.trashActs,set:v=>S.trashActs=v,t:'Verwijderde activiteiten',one:'activiteit',rest:id=>`[data-a=arest][data-act="${id}"]`,box:'actTrash',key:'id',pic:a=>`<span class="acticon" aria-hidden="true">${icSvg(actIc(a),24)}</span>`,nm:a=>a.n,re:()=>renderActsAdmin()},
+ lib:{arr:()=>S.trash,set:v=>S.trash=v,t:'Verwijderde oefeningen',one:'oefening',rest:id=>`[data-a=lrest][data-l="${id}"]`,box:'libTrash',key:'id',pic:m=>`<span class="setfig sm" aria-hidden="true">${window.MF&&(m.pm||[]).length?MF.svg(m.pm,m.sm,{gap:6}):''}</span>`,nm:m=>m.n,re:()=>renderLibAdmin()},
+ set:{arr:()=>S.trashSets,set:v=>S.trashSets=v,t:'Verwijderde sets',one:'set',rest:id=>`[data-a=srest][data-set="${id}"]`,box:'setTrash',key:'id',pic:st=>`<span class="setfig sm" aria-hidden="true">${figOf(st.ex||[])}</span>`,nm:st=>st.name,re:()=>renderSetsAdmin()},
+ tpl:{arr:()=>S.trashTpls,set:v=>S.trashTpls=v,t:'Verwijderde weekindelingen',one:'weekindeling',rest:id=>`[data-a=trest][data-t="${id}"]`,box:'tplTrash',key:'id',pic:T=>`<span class="trwk">${tplStrip(T)}</span>`,nm:T=>T.name,re:()=>renderWeekAdmin()}};
+let trK=null;
+function updTrBtn(k){const b=$(k+'TrashBtn');if(!b)return;const n=TR[k].arr().length;b.hidden=!n;b.innerHTML=`${TRASH_ICON}${esc(TR[k].t)} (${n})`;if(trK===k)drawTr()}
+function openTr(k){trK=k;$('trTitle').textContent=TR[k].t;drawTr();$('trModal').hidden=false;document.body.classList.add('modal-open');$('trClose').focus()}
+function drawTr(){const D=TR[trK],L=D.arr();if(!L.length){closeTr();return}
+  $('trList').innerHTML=L.map(x=>`<div class="card taopt tropt"><span class="trpic">${D.pic(x)}</span><span class="setm"><b>${esc(D.nm(x))}</b><small>${x.at?'Verwijderd op '+esc(x.at):'Verwijderd'}</small></span>
+    <span class="trb"><button type="button" class="ib pri" data-tr="rest" data-id="${esc(x[D.key])}">Terugzetten</button><button type="button" class="ib del trdel" data-tr="del" data-id="${esc(x[D.key])}" aria-label="${esc(D.nm(x))} definitief verwijderen" title="Definitief verwijderen">${TRASH_ICON}</button></span></div>`).join('')}
+function closeTr(){$('trModal').hidden=true;trK=null;if($('fsEd').hidden&&!wo&&$('cfModal').hidden)document.body.classList.remove('modal-open')}
+$('trList').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b||!trK)return;const D=TR[trK],id=b.dataset.id,k=trK;
+  if(b.dataset.tr==='rest'){D.re();const o=$(D.box).querySelector(D.rest(id));if(o)o.click();updTrBtn(k);return}
+  const x=D.arr().find(y=>String(y[D.key])===id);if(!x)return;
+  askConfirm({title:'Definitief verwijderen?',body:`<p><b>${esc(D.nm(x))}</b> wordt definitief verwijderd en kan daarna niet meer teruggezet worden.</p><p>Weken die al gemaakt zijn, blijven zoals ze zijn.</p>`,ok:'Definitief verwijderen',danger:true},
+    ()=>{D.set(D.arr().filter(y=>y!==x));save();D.re();updTrBtn(k);if(trK){drawTr();document.body.classList.add('modal-open')}})});
+$('trClose').addEventListener('click',closeTr);$('trDone').addEventListener('click',closeTr);
+$('trModal').addEventListener('click',e=>{if(e.target===$('trModal'))closeTr()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('trModal').hidden&&$('cfModal').hidden)closeTr()});
+['act','lib','set','tpl'].forEach(k=>$(k+'TrashBtn').addEventListener('click',()=>openTr(k)));
 // ---------- Bevestigen ----------
 let cfFn=null;
 function askConfirm(o,fn){cfFn=fn;$('cfTitle').textContent=o.title;$('cfBody').innerHTML=o.body;const b=$('cfOk');b.textContent=o.ok||'Bevestigen';b.classList.toggle('dng',!!o.danger);$('cfModal').hidden=false;document.body.classList.add('modal-open');$('cfCancel').focus()}
@@ -379,7 +403,7 @@ function renderWeekAdmin(){
     return `<div class="card tplc"><button type="button" class="setopen" data-a="tedit" data-t="${esc(T.id)}" aria-label="${esc(T.name)} bewerken">
       <span class="setm"><b>${esc(T.name)}${T.rw?' <em class="rwb">herstelweek</em>':''}</b><small>${nTr} training${nTr===1?'':'en'}${nR?' · '+nR+' rustdag'+(nR===1?'':'en'):''}</small>${tplStrip(T)}</span>
       <span class="setedit" aria-hidden="true">${PEN}</span></button></div>`}).join('');
-  $('tplTrashCard').hidden=!S.trashTpls.length;
+  $('tplTrashCard').hidden=true;updTrBtn('tpl');
   $('tplTrash').innerHTML=S.trashTpls.map(t=>`<div class="it"><b>${esc(t.name)}</b><span class="note">${t.at?'verwijderd op '+esc(t.at):''}</span><button type="button" class="ib pri" data-a="trest" data-t="${esc(t.id)}">Terugzetten</button></div>`).join('');
   if(edK?.type==='tpl')renderTplEd()}
 function renderTplEd(){const T=tplById(edK.id);if(!T)return closeEd();S.tplSel=T.id;const sc=$('fsEd').querySelector('.fs-body').scrollTop;$('fsTitle').textContent=T.name;const opts=typeOptions();
@@ -397,7 +421,7 @@ function renderTplEd(){const T=tplById(edK.id);if(!T)return closeEd();S.tplSel=T
   $('fsEd').querySelector('.fs-body').scrollTop=sc}
 function renderLibAdmin(){
   const L=S.lib;
-  $('libTrashCard').hidden=!S.trash.length;
+  $('libTrashCard').hidden=true;updTrBtn('lib');
   $('libTrash').innerHTML=S.trash.map(m=>`<div class="it"><b>${esc(m.n)}</b><span class="note">${esc(m.mg)}${m.at?' · verwijderd op '+esc(m.at):''}${m.was?.length?' · zat in '+m.was.map(w=>esc(setById(w.set)?.name||'')).filter(Boolean).join(', '):''}</span><button type="button" class="ib pri" data-a="lrest" data-l="${m.id}">Terugzetten</button></div>`).join('');
   $('admLib').innerHTML=L.map((m,j)=>`<div class="card exc" data-j="${j}"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button>
     <button type="button" class="setopen" data-a="ledit" data-l="${m.id}" aria-label="${esc(m.n)} bewerken">
@@ -424,7 +448,7 @@ function renderExEd(){const m=LB(edK.id);if(!m)return closeEd();const sc=$('fsEd
   $('fsEd').querySelector('.fs-body').scrollTop=sc}
 let confirmDel=null;
 function renderSetsAdmin(){
-  $('setTrashCard').hidden=!S.trashSets.length;
+  $('setTrashCard').hidden=true;updTrBtn('set');
   $('setTrash').innerHTML=S.trashSets.map(st=>`<div class="it"><b>${esc(st.name)}</b><span class="note">${st.ex.length} oefeningen${st.at?' · verwijderd op '+esc(st.at):''}</span><button type="button" class="ib pri" data-a="srest" data-set="${esc(st.id)}">Terugzetten</button></div>`).join('');
   $('admSets').innerHTML=S.sets.map(st=>{const used=allTplDays().some(({L})=>L.some(it=>it.type==='gym:'+st.id)),ex=st.ex.filter(LB);
     const pm=new Set(),sm=new Set();ex.forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
@@ -644,7 +668,7 @@ enableDrag($('admSets'),'.setc',()=>1,(row,from,to)=>{moveTo(S.sets,from,to);sav
 enableDrag($('fsBody'),'.sr',r=>r.dataset.set,(row,from,to)=>{const st=setById(row.dataset.set);if(!st)return;st.ex=st.ex.filter(LB);moveTo(st.ex,from,to);save();renderSetsAdmin()});
 $('newSetBtn').addEventListener('click',()=>{const n='Nieuwe set';
   const sid2='s'+Date.now().toString(36);S.sets.push({id:sid2,name:n,ex:[]});save();renderSetsAdmin();openEd('set',sid2);focusName()});
-let rc=0;$('resetCfg').addEventListener('click',e=>{if(!rc){rc=1;e.target.textContent='Zeker? Tik nogmaals';return}
+let rc=0;$('resetCfg').addEventListener('click',e=>{if(!rc){askConfirm({title:'Standaard herstellen?',body:'<p>Je oefeningen, sets en activiteiten worden teruggezet naar de standaardlijst. Wat je zelf toevoegde of aanpaste, gaat verloren.</p><p>Je weekindelingen, weken, vinkjes en gewichten blijven bewaard.</p>',ok:'Standaard herstellen',danger:true},()=>{rc=1;e.target.click()});return}
   rc=0;S.lib=clone(DEF_LIB);S.sets=clone(DEF_SETS);S.acts=clone(DEF_ACTS);S.tplSel=null;save();e.target.textContent='Hersteld';setTimeout(()=>e.target.textContent='Standaard herstellen',1500);renderSetsAdmin()});
 
 
@@ -693,7 +717,7 @@ function renderActsAdmin(){
       <span class="setm"><b>${esc(a.n)}</b>${a.s?`<small>${esc(a.s)}</small>`:''}${a.plan?.on?`<span class="setnames">Schema over ${esc(a.plan.weeks||12)} weken</span>`:''}</span>
       <span class="setedit" aria-hidden="true">${PEN}</span></button></div>`).join('');
   if(edK?.type==='act')renderActEd();
-  $('actTrashCard').hidden=!S.trashActs.length;
+  $('actTrashCard').hidden=true;updTrBtn('act');
   $('actTrash').innerHTML=S.trashActs.map(a=>`<div class="it"><b>${esc(a.n)}</b><span class="note">${a.at?'verwijderd op '+esc(a.at):''}</span><button type="button" class="ib pri" data-a="arest" data-act="${esc(a.id)}">Terugzetten</button></div>`).join('');
 }
 $('fsBody').addEventListener('change',e=>{if(edK?.type!=='act')return;const t=e.target,a=actById(t.dataset.act);if(!a)return;
@@ -730,7 +754,7 @@ $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
     S=Object.assign({checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))},d);fix();save();$('bkMsg').textContent='Back-up teruggezet.';render()}
   catch(err){$('bkMsg').textContent='Dit bestand is geen geldige back-up.'}
   e.target.value=''});
-let wipe=0;$('wipeBtn').addEventListener('click',e=>{if(!wipe){wipe=1;e.target.textContent='Zeker? Alles wordt gewist. Tik nogmaals';return}
+let wipe=0;$('wipeBtn').addEventListener('click',e=>{if(!wipe){askConfirm({title:'Alles wissen?',body:'<p>Alle weken, instellingen, vinkjes en gewichten op dit toestel worden gewist. Dit kan niet ongedaan gemaakt worden.</p><p>Maak eerst een back-up als je twijfelt.</p>',ok:'Alles wissen',danger:true},()=>{wipe=1;e.target.click()});return}
   try{localStorage.removeItem(KEY)}catch(err){}location.hash='';location.reload()});
 
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){

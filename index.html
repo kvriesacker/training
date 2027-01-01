@@ -61,6 +61,7 @@
   <p class="note" style="margin:0 0 10px">Maak meerdere indelingen, zoals een normale week, herstelweek of intensieve week. Bij "+ Week" kies je welke indeling de nieuwe week krijgt.</p>
   <div id="tplList"></div>
   <button type="button" class="restore addex addnew" id="newTplBtn">+ Nieuwe indeling</button>
+  <button type="button" class="restore trashbtn" id="tplTrashBtn" hidden></button>
   <div class="card" id="tplTrashCard"><h3>Verwijderde indelingen</h3><div id="tplTrash"></div></div>
 </section>
 
@@ -69,6 +70,7 @@
   <p>Alles buiten de fitnesstoestellen: lopen, fietsen, spinning, badminton, zwemmen, oefeningen thuis… Geef elke activiteit een naam en beschrijving, eventueel een lichtere versie voor herstelweken en uitleg die je in het schema kunt openklappen.</p>
   <div id="admActs"></div>
   <button type="button" class="restore addex addnew" id="newActBtn">+ Nieuwe activiteit</button>
+  <button type="button" class="restore trashbtn" id="actTrashBtn" hidden></button>
   <div class="card" id="actTrashCard"><h3>Verwijderde activiteiten</h3><div id="actTrash"></div></div>
 </section>
 
@@ -77,6 +79,7 @@
   <p>Alle toestellen en oefeningen die je in de fitness kunt doen. Pas aan, voeg toe of verwijder; verwijderde oefeningen komen onderaan in een aparte lijst waar je ze kunt terugzetten.</p>
   <div class="lib" id="admLib"></div>
   <button type="button" class="restore addex addnew" id="newExBtn">+ Nieuwe oefening</button>
+  <button type="button" class="restore trashbtn" id="libTrashBtn" hidden></button>
   <div class="card" id="libTrashCard"><h3>Verwijderde oefeningen</h3><div id="libTrash"></div></div>
 </section>
 
@@ -109,6 +112,7 @@
     <div class="addrow" style="margin:0"><button type="button" class="ib pri" id="expBtn">Back-up downloaden</button><label class="ib filebtn">Back-up terugzetten<input type="file" id="impFile" accept="application/json,.json"></label></div>
     <p class="note" id="bkMsg" role="status" style="margin:8px 0 0"></p>
   </div>
+  <div class="card"><h3>Standaard herstellen</h3><p class="note" style="margin:0 0 8px">Zet oefeningen, sets en activiteiten terug naar de standaardlijst. Je weekindelingen, weken, vinkjes en gewichten blijven bewaard.</p><button type="button" class="ib del" id="resetCfg">Standaard herstellen</button></div>
   <div class="card"><h3>Alles wissen</h3><p class="note" style="margin:0 0 8px">Wist alle weken, instellingen, vinkjes en gewichten op dit toestel.</p><button type="button" class="ib del" id="wipeBtn">Alles wissen</button></div>
 </section>
 
@@ -118,9 +122,9 @@
   <div class="card bldcta"><div><b>Set samenstellen op spieren</b><p class="note">Duid aan welke spieren je wilt trainen en kies uit de voorgestelde oefeningen.</p></div><button type="button" class="ib pri" id="bldOpen">Samenstellen</button></div>
   <div id="admSets"></div>
   <button type="button" class="restore addex addnew" id="newSetBtn">+ Nieuwe set</button>
+  <button type="button" class="restore trashbtn" id="setTrashBtn" hidden></button>
   <div class="card" id="setTrashCard"><h3>Verwijderde sets</h3><div id="setTrash"></div></div>
 
-  <div class="card"><h3>Standaard herstellen</h3><p class="note" style="margin:0 0 8px">Zet oefeningen, sets en activiteiten terug naar de standaardlijst. Je weekindelingen, weken, vinkjes en gewichten blijven bewaard.</p><button type="button" class="ib del" id="resetCfg">Standaard herstellen</button></div>
 </section>
 
 <div class="modal" id="exModal" hidden role="dialog" aria-modal="true" aria-labelledby="exModalTitle">
@@ -151,6 +155,14 @@
     <p class="note" id="taSub" style="margin:0 0 6px"></p>
     <div class="mlist" id="taList"></div>
     <div class="mfoot"><button type="button" class="ib" id="taCancel">Annuleren</button></div>
+  </div>
+</div>
+<div class="modal" id="trModal" hidden role="dialog" aria-modal="true" aria-labelledby="trTitle">
+  <div class="mbox trbox">
+    <div class="mhead"><h3 id="trTitle">Verwijderd</h3><button type="button" class="ib" id="trClose" aria-label="Sluiten">×</button></div>
+    <p class="note" style="margin:0 0 6px">Zet iets terug, of verwijder het definitief.</p>
+    <div class="mlist" id="trList"></div>
+    <div class="mfoot"><button type="button" class="ib" id="trDone">Sluiten</button></div>
   </div>
 </div>
 <div class="modal" id="wkModal" hidden role="dialog" aria-modal="true" aria-labelledby="wkmTitle">
