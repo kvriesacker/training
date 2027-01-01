@@ -635,3 +635,21 @@ body.wo-open{overflow:hidden}
 .fs-in .sr{grid-template-columns:auto repeat(3,minmax(0,1fr)) auto;grid-template-areas:"h n n n x" ". a b c ."}
 .fs-in .sr>label.m:nth-of-type(1){grid-area:a}.fs-in .sr>label.m:nth-of-type(2){grid-area:b}.fs-in .sr>label.m:nth-of-type(3){grid-area:c}
 .restore.addnew{margin:0 0 14px;min-height:52px;font-size:15px}
+
+/* ---------- Weekindelingen: compacte lijst ---------- */
+.card.tplc{padding:12px 12px 12px 16px;margin-bottom:10px}
+.tplc .setm{gap:4px}
+.rwb{font-style:normal;font-size:11px;font-weight:700;color:var(--or);border:1px solid var(--or);border-radius:8px;padding:0 6px;margin-left:4px;vertical-align:2px}
+.wkstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}
+.wkd{display:grid;justify-items:center;gap:3px;padding:5px 0 6px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.wkd i{font-style:normal;font-size:11px;font-weight:700;color:var(--mute)}
+.wkd>span{display:flex;gap:2px;height:14px;align-items:center;color:var(--mute)}.wkd>span svg{width:13px;height:13px}
+.wkd em{width:7px;height:7px;border-radius:50%;background:var(--blue)}.wkd em.g{background:var(--or)}.wkd em.o{opacity:.4}
+.wkd.on{border-color:color-mix(in srgb,var(--blue) 35%,var(--line))}.wkd.on i{color:var(--ink)}
+.wkd.rd{background:color-mix(in srgb,var(--blue) 7%,var(--bg))}
+.tpldays .card{margin-bottom:10px}
+.tplbtm{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.tplnmf input{font-weight:700}
+.tplnmf{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.tplnmf input{width:100%;box-sizing:border-box;color:var(--ink)}
+.wkd{border-radius:8px}
+.tplc .setopen{width:100%}.wkd{min-height:40px}
