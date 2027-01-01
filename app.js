@@ -607,14 +607,26 @@ function renderToday(){
   const T=tasksFor(w,i),done=T.length&&!S.skip[`w${w}d${i}`]&&dayDone(w,i);
   $('today').innerHTML=(done?`<div class="alldone"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--or)"/><path d="M7 12.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Alles gedaan${dayOff===0?' voor vandaag':''}. Goed bezig!</b></div>`:'')+dayCard(w,i,true);
 }
-function shiftDay(d){dayOff+=d;openAdd=null;render();const el=$('today');el.classList.remove('sl','sr');void el.offsetWidth;el.classList.add(d>0?'sl':'sr')}
+// Wisselen van dag met een vloeiende schuifbeweging (vinger volgt, daarna in- en uitschuiven)
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function slideTo(d,fromX){const el=$('today');if(RM.matches){dayOff+=d;openAdd=null;render();return}
+  const W=el.offsetWidth||window.innerWidth;el.style.transition='transform .16s ease-in,opacity .16s ease-in';
+  el.style.transform=`translateX(${d>0?-W:W}px)`;el.style.opacity='0';
+  setTimeout(()=>{dayOff+=d;openAdd=null;render();el.style.transition='none';el.style.transform=`translateX(${d>0?W*.35:-W*.35}px)`;el.style.opacity='0';
+    void el.offsetWidth;el.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s ease-out';el.style.transform='';el.style.opacity='';
+    setTimeout(()=>{el.style.transition=''},260)},160)}
+const shiftDay=d=>slideTo(d);
 $('tdPrev').addEventListener('click',()=>shiftDay(-1));
 $('tdNext').addEventListener('click',()=>shiftDay(1));
-// Vegen naar links/rechts op de dagpagina
-{let sx=0,sy=0,st=0,ok=false;const main=document.querySelector('main.today');
-  main.addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length===1&&!e.target.closest('input,textarea,select,.dh,.modal');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
-  main.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st<800)shiftDay(dx<0?1:-1)},{passive:true});}
+{let sx=0,sy=0,st=0,mode=null;const main=document.querySelector('main.today'),el=$('today');
+  main.addEventListener('touchstart',e=>{mode=e.touches.length===1&&!e.target.closest('input,textarea,select,.dh,.modal')?'?':null;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+  main.addEventListener('touchmove',e=>{if(!mode)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(mode==='?'){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;mode=Math.abs(dx)>Math.abs(dy)*1.2?'h':null;if(mode!=='h')return;el.style.transition='none'}
+    e.preventDefault();el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(Math.max(.35,1-Math.abs(dx)/500))},{passive:false});
+  const end=e=>{if(mode!=='h'){mode=null;return}mode=null;const t=e.changedTouches[0],dx=t.clientX-sx,v=Math.abs(dx)/Math.max(1,Date.now()-st);
+    if(Math.abs(dx)>70||(Math.abs(dx)>30&&v>.5))slideTo(dx<0?1:-1);
+    else{el.style.transition='transform .2s ease-out,opacity .2s ease-out';el.style.transform='';el.style.opacity='';setTimeout(()=>{el.style.transition=''},220)}};
+  main.addEventListener('touchend',end,{passive:true});main.addEventListener('touchcancel',end,{passive:true});}
 $('tdBack').addEventListener('click',()=>{dayOff=0;openAdd=null;render()});
 $('today').addEventListener('click',e=>{if(e.target.id!=='mkToday')return;const w=+e.target.dataset.w;S.week=w;pickAt=w<S.weeks.length||!S.weeks[w]?w:null;pickOpen=true;location.hash='#weken'});
 addEventListener('visibilitychange',()=>{if(!document.hidden&&page()==='vandaag')render()});
