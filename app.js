@@ -689,14 +689,15 @@ function drawRate(){const {w,i,tid}=rtCtx,t=findT(w,i,tid),R0=S.rate[t.key]||{};
   $('rateList').innerHTML=exOf(t).map(e=>{const m=LB(e),r=R0[e],pv=prevRate(t.key,e)?.[0],k=usedKg(t,e),nk=newKg(t,e,effRate(t,e));
     return `<div class="rrow"><div class="rn"><b>${esc(m.n)}</b><small>${k===null?'Geen gewicht ingevuld':fk(k)}${k!==null&&nk!==k?` → <strong>${fk(nk)}</strong>`:''}</small></div>
       <div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-e="${e}" data-v="${v}" aria-pressed="${r===v}"${!r&&pv===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div></div>`}).join('');
-  const ch=exOf(t).filter(e=>{const k=usedKg(t,e);return k!==null&&newKg(t,e,effRate(t,e))!==k}).length;
-  $('rateSum').textContent=ch?`${ch} oefening${ch>1?'en':''} krijg${ch>1?'en':'t'} een ander gewicht.`:'Duid aan hoe elke oefening ging: eenvoudig gaat een stap omhoog, zwaar een stap omlaag.';
-  $('rateApply').disabled=!ch}
+  // vergelijken met het huidige standaardgewicht (ook als je tijdens de training het gewicht aanpaste)
+  const ch=exOf(t).filter(e=>{const k=usedKg(t,e);return k!==null&&newKg(t,e,effRate(t,e))!==+defKg(t,e)}).length;
+  $('rateSum').textContent=(ch?`${ch} oefening${ch>1?'en':''} krijg${ch>1?'en':'t'} een nieuw standaardgewicht. `:'De standaardgewichten blijven zoals ze zijn. ')+'Eenvoudig gaat een stap omhoog, zwaar een stap omlaag.';
+  $('rateApply').disabled=false}
 function closeRate(){$('rateModal').hidden=true;document.body.classList.remove('modal-open');rtCtx=null;render()}
 $('rateList').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||!rtCtx)return;const t=findT(rtCtx.w,rtCtx.i,rtCtx.tid),ex=+b.dataset.e;
-  S.rate[t.key]=S.rate[t.key]||{};if(S.rate[t.key][ex]===b.dataset.v)delete S.rate[t.key][ex];else S.rate[t.key][ex]=b.dataset.v;save();drawRate()});
+  S.rate[t.key]=S.rate[t.key]||{};S.rate[t.key][ex]=b.dataset.v;save();drawRate()});
 $('rateApply').addEventListener('click',()=>{if(!rtCtx)return;const {w,i,tid}=rtCtx,t=findT(w,i,tid),o=ord(t.key),fut=$('rateFuture').checked;
-  exOf(t).forEach(e=>{const k=usedKg(t,e),nk=newKg(t,e,effRate(t,e));if(k===null||nk===k)return;
+  exOf(t).forEach(e=>{const k=usedKg(t,e),nk=newKg(t,e,effRate(t,e));if(k===null||nk===+defKg(t,e))return;
     // nieuw standaardgewicht: in de set als die een eigen gewicht heeft, anders bij de oefening
     const st=S.sets.find(x=>x.ov&&x.ov===t.ov&&x.ov[e]&&x.ov[e].kg!==undefined&&x.ov[e].kg!=='');
     if(st)st.ov[e].kg=String(nk);else LB(e).kg=String(nk);
