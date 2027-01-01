@@ -205,6 +205,17 @@ function setDayAll(w,i,on){dayTasks(w,i).forEach(t=>{
   if(t.g)exOf(t).forEach(ex=>{for(let k=0;k<setsFor(w,ex,t);k++){const id=sid(t.key,ex,k);if(on)S.checks[id]=1;else delete S.checks[id]}});
   else{if(on)S.checks[t.id]=1;else delete S.checks[t.id]}})}
 const openG=new Set();
+// Pagina Weken: alleen bekijken, compact. Tikken opent de dag op Vandaag.
+function weekDayRow(w,i){const today=new Date();today.setHours(0,0,0,0);const d=dayDate(w,i),isT=+d===+today,k=`w${w}d${i}`,sk=!!S.skip[k],T=tasksFor(w,i),dn=!sk&&T.length&&dayDone(w,i),past=d<today;
+  const items=T.map(t=>{const done=isDone(t,w);let st='';
+    if(t.g){const [a,b]=gymCount(t,w);st=done?'':a?`${a}/${b} sets`:`${exOf(t).length} oef.`}
+    const ic=t.g?icSvg('gym',16):t.act?icSvg(actIc(actById(t.act)),16):'';
+    return `<span class="wdt${done?' ok':''}${t.o?' isopt':''}"><span class="wdi">${done?'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':ic}</span><span class="wdn">${esc(t.t)}</span>${st?`<small>${st}</small>`:''}${t.o?'<small>optioneel</small>':''}</span>`}).join('');
+  const lab=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}`;
+  return `<button type="button" class="wday${isT?' today':''}${sk?' skipped':''}${dn?' done':''}${past&&!dn&&!sk&&T.length?' missed':''}" data-go="${Math.round((d-today)/864e5)}" aria-label="${esc(lab)} openen op Vandaag">
+    <span class="wdd"><b>${esc(DAYS[i].slice(0,2))}</b><small>${d.getDate()} ${esc(MON[d.getMonth()])}</small></span>
+    <span class="wdl">${sk?'<span class="tag sk">Overgeslagen</span>':''}${isT?'<span class="tag">Vandaag</span>':''}${T.length?items:`<span class="wdrest">${MOON_ICON}Rustdag</span>`}</span>
+    <span class="wdc" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`}
 function dayCard(w,i,focus){
     const today=new Date();today.setHours(0,0,0,0);const opts=typeOptions(),T=tasksFor(w,i);const d=dayDate(w,i), isT=+d===+today, k=`w${w}d${i}`, sk=!!S.skip[k], dn=!sk&&dayDone(w,i), op=openAdd===k;
     return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
@@ -234,29 +245,29 @@ function renderSchema(){
   $('wkLabel').textContent='Voortgang';
   $('wkTitle').textContent=`Week ${w+1} · ${wkRange(w)}${isRw(w)?' · herstelweek':''}`; $('wkAccent').textContent=[tplById(S.weeks[w].tpl)?'Indeling: '+tplById(S.weeks[w].tpl).name:'',isRw(w)?'lichtere week':''].filter(Boolean).join(' · ');
   const today=new Date(); today.setHours(0,0,0,0);
-  let nh=0;for(let i=0;i<7;i++)if(isHidden(w,i))nh++;
-  $('hidbar').hidden=!nh;
+  $('hidbar').hidden=true;let nh=0;
   $('toggleHidden').textContent=S.showHidden?`Afgewerkte en overgeslagen dagen verbergen (${nh})`:`Verborgen dagen tonen (${nh})`;
   const opts=typeOptions();
   let html='';
   for(let i=0;i<7;i++){
-    if(isHidden(w,i)&&!S.showHidden)continue;
-    html+=dayCard(w,i);
+    html+=weekDayRow(w,i);
   }
   if(![0,1,2,3,4,5,6].some(i=>tasksFor(w,i).length))html=`<div class="day hint" style="grid-column:1/-1"><b>Deze week is nog leeg.</b><p style="margin:6px 0 0">Voeg trainingen toe met de + bij een dag, of stel eerst je <a href="#weekindeling">weekindeling</a> in en bouw de week daarna opnieuw op.</p></div>`+html;
   $('days').innerHTML=html;
   updReset();
-  const isr=isRw(w);$('rwChk').checked=isr;$('rwTog').classList.toggle('on',isr);$('rwTxt').textContent=isr?'Deze week is een herstelweek: 2 sets per toestel en de herstelversie van je activiteiten. Tik om uit te zetten.':'Aanvinken voor een lichtere week: 2 sets per toestel, herstelversie van je activiteiten.';
+  const isr=isRw(w);$('rwChk').checked=isr;$('rwTog').classList.toggle('on',isr);$('rwTxt').textContent=isr?'Staat aan: 2 sets per toestel en lichtere activiteiten.':'2 sets per toestel en lichtere activiteiten.';
   renderGymRef();
 }
 function updReset(){const w=curW();if(w<0||!S.weeks[w])return;
   {const u=weekUsed(w),db=$('delWeek');if(u)delArm=false;db.disabled=u;$('delWeekTxt').textContent=delArm?'Zeker? Tik nogmaals':'Week verwijderen';db.title=u?'Al gestart: verwijderen kan niet meer':'Verwijder deze week volledig'}
   const used=weekUsed(w),rb=$('resetWeek');if(used)rwArm=false;rb.disabled=used;$('resetWeekTxt').textContent=rwArm?'Zeker? Tik nogmaals':'Week opnieuw opbouwen';rb.title=used?'Al gestart: opnieuw opbouwen kan niet meer':'Zet deze week terug naar je weekindeling';
-  $('resetWeekNote').textContent=used?'Opnieuw opbouwen of verwijderen kan niet meer: in deze week is al iets afgevinkt, een gewicht of beoordeling ingevuld of een dag overgeslagen. Zo gaat er niets verloren van wat je al gedaan hebt.':delArm?'Deze week wordt volledig verwijderd, met alle trainingen die je erin zette. Je kunt ze later opnieuw aanmaken.':rwArm?'Deze week wordt teruggezet naar je huidige weekindeling en sets; toegevoegde en verwijderde trainingen en toestellen van deze week vervallen.':'';
+  $('resetWeekNote').textContent=used?'Opnieuw opbouwen of verwijderen kan niet meer: je bent al met deze week bezig.':delArm?'Deze week wordt volledig verwijderd, met alle trainingen die je erin zette. Je kunt ze later opnieuw aanmaken.':rwArm?'Deze week wordt teruggezet naar je huidige weekindeling en sets; toegevoegde en verwijderde trainingen en toestellen van deze week vervallen.':'';
   $('resetWeekNote').hidden=!$('resetWeekNote').textContent;
 }
 function renderGymRef(){
-  $('gym').innerHTML=S.sets.map(st=>`<div class="box"><h3>${esc(st.name)}</h3><table class="stack"><thead><tr><th>Oefening</th><th>Sets x herh.</th><th>Spiergroep</th><th>Startgewicht</th></tr></thead><tbody>${st.ex.filter(LB).map(id=>{const m=LB(id),o=st.ov?.[id]||{},kg=o.kg!==undefined&&o.kg!==''?o.kg:m.kg;return `<tr><td>${esc(m.n)}</td><td>${esc(o.sets||m.sets)} x ${esc(o.reps||m.reps)}</td><td>${esc(m.mg)}</td><td>${kg!==''&&kg!=null?esc(kg)+' kg':''}</td></tr>`}).join('')}</tbody></table></div>`).join('')+'<p class="note" style="grid-column:1/-1;margin:0">Rust 60 seconden tussen de sets. Gaat een oefening vlot met goede techniek, ga dan de volgende training een stap zwaarder.</p>';
+  $('gym').innerHTML=S.sets.map(st=>{const ex=st.ex.filter(LB),pm=new Set(),sm=new Set();ex.forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
+    return `<details class="gref"><summary><span class="setfig sm" aria-hidden="true">${window.MF&&pm.size?MF.svg([...pm],[...sm],{crop:false,gap:6}):''}</span><span class="setm"><b>${esc(st.name)}</b><small>${ex.length} oefeningen</small></span><span class="grc" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
+      <ul class="grl">${ex.map(id=>{const m=LB(id),o=st.ov?.[id]||{},kg=o.kg!==undefined&&o.kg!==''?o.kg:m.kg;return `<li><b>${esc(m.n)}</b><span>${esc(o.sets||m.sets)} × ${esc(o.reps||m.reps)}${kg!==''&&kg!=null?' · '+esc(fk(kg)):''}</span><small>${esc(window.MF&&(m.pm||[]).length?MF.names(m.pm).join(', '):m.mg||'')}</small></li>`}).join('')}</ul></details>`}).join('');
 }
 
 // ---------- Beheer ----------
@@ -673,6 +684,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 // ---------- Vandaag ----------
 let dayOff=0;
+document.addEventListener('click',e=>{const b=e.target.closest('.wday[data-go]');if(!b)return;dayOff=+b.dataset.go;openAdd=null;location.hash='#vandaag';render()});
 const REST2=['Je spieren worden vandaag sterker.','Herstellen hoort er ook bij.','Niets gepland, geniet ervan!','Een wandeling mag, moeten hoeft niet.'];
 const REST=['Rustdag. Je spieren worden vandaag sterker.','Rustdag: herstellen hoort er ook bij.','Vandaag niets gepland. Geniet ervan!','Rustdag. Een wandeling mag, moeten hoeft niet.'];
 function restHTML(d){const msg=REST[(d.getDate()+d.getMonth())%REST.length];

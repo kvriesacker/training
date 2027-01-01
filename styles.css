@@ -663,3 +663,46 @@ body.wo-open{overflow:hidden}
 .icb{height:48px;min-height:0;padding:0;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center}
 .icb[aria-checked=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 .linkb{border:0;background:none;color:var(--blue);font-size:13px;text-decoration:underline;min-height:36px;padding:0;margin-top:4px}
+
+/* ---------- Weken: compacte dagrijen (alleen bekijken) ---------- */
+.days.wlist{display:grid;grid-template-columns:1fr;gap:6px}
+@media(min-width:900px){.days.wlist{grid-template-columns:1fr 1fr}}
+.wday{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 10px 10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:0;cursor:pointer}
+.wday:hover{border-color:color-mix(in srgb,var(--blue) 40%,var(--line))}
+.wday.today{border:2px solid var(--blue)}
+.wday.done{background:color-mix(in srgb,#1f9d55 7%,var(--card))}
+.wday.skipped{opacity:.6}
+.wdd{width:46px;flex:none;display:grid;justify-items:center;line-height:1.1}.wdd b{font-size:17px}.wdd small{font-size:11px;color:var(--mute);white-space:nowrap}
+.wday.done .wdd b{color:#1f9d55}
+.wdl{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.wdl .tag{margin:0}
+.wdt{display:inline-flex;align-items:center;gap:5px;font-size:14px;min-width:0;max-width:100%}
+.wdn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wdt small{font-size:12px;color:var(--mute)}
+.wdi{width:22px;height:22px;flex:none;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue)}
+.wdt.ok .wdi{background:#1f9d55;color:#fff}.wdt.ok .wdn{color:var(--mute)}
+.wdt.opt .wdn{font-style:italic}
+.wday.missed .wdd b{color:var(--or)}
+.wdrest{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}.wdrest svg{width:16px;height:16px}
+.wdc{flex:none;color:var(--mute)}
+
+.wdt.isopt .wdn{font-style:italic;color:var(--mute)}
+/* compactere kop op Weken */
+.focus{margin-bottom:10px;gap:6px 12px;align-items:center}
+.focus h2{flex:1 1 auto}
+.focus #wkAccent{flex-basis:100%;order:3;margin:0}
+.rbw{width:42px;height:42px;min-height:0;padding:0;border-radius:50%;display:inline-grid;place-items:center}
+.rbw span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#resetWeekNote{font-size:12px;margin:-4px 0 10px!important}
+.rwtog{padding:10px 12px;margin:0 0 12px;gap:12px}
+.rwtog b{font-size:15px}.rwtog small{font-size:13px}
+.rwtog .sw{width:44px;height:26px}.rwtog .sw::after{width:20px;height:20px}.rwtog input:checked+.sw::after{left:21px}
+/* fitnesssets als uitklapbare lijst */
+.gref{background:var(--card);border-radius:14px;margin-bottom:8px;border:1px solid var(--line)}
+.gref summary{display:flex;align-items:center;gap:12px;padding:10px 12px;cursor:pointer;list-style:none}
+.gref summary::-webkit-details-marker{display:none}
+.gref .grc{margin-left:auto;color:var(--mute);transition:transform .2s}.gref[open] .grc{transform:rotate(180deg)}
+.grl{list-style:none;margin:0;padding:0 12px 10px}
+.grl li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.grl li span{color:var(--ink);font-variant-numeric:tabular-nums}.grl li small{grid-column:1/-1;color:var(--mute);font-size:12px}
+.focus{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}.focus h2{margin:0;font-size:clamp(20px,5.5vw,30px)}.focus #wkAccent{grid-column:1/-1}.focus .rbw[hidden]{display:none}
