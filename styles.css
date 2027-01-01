@@ -706,3 +706,5 @@ body.wo-open{overflow:hidden}
 .grl li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .grl li span{color:var(--ink);font-variant-numeric:tabular-nums}.grl li small{grid-column:1/-1;color:var(--mute);font-size:12px}
 .focus{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}.focus h2{margin:0;font-size:clamp(20px,5.5vw,30px)}.focus #wkAccent{grid-column:1/-1}.focus .rbw[hidden]{display:none}
+.cfbox{width:min(440px,100%)}.cfbox h3{margin:0 0 8px;font-size:19px}.cfbody p{margin:0 0 8px;line-height:1.45;color:var(--ink)}.cfbody p+p{color:var(--mute);font-size:14px}
+.ib.pri.dng{background:#d63b2f;border-color:#d63b2f;color:#fff}

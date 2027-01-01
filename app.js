@@ -258,10 +258,18 @@ function renderSchema(){
   const isr=isRw(w);$('rwChk').checked=isr;$('rwTog').classList.toggle('on',isr);$('rwTxt').textContent=isr?'Staat aan: 2 sets per toestel en lichtere activiteiten.':'2 sets per toestel en lichtere activiteiten.';
   renderGymRef();
 }
+// ---------- Bevestigen ----------
+let cfFn=null;
+function askConfirm(o,fn){cfFn=fn;$('cfTitle').textContent=o.title;$('cfBody').innerHTML=o.body;const b=$('cfOk');b.textContent=o.ok||'Bevestigen';b.classList.toggle('dng',!!o.danger);$('cfModal').hidden=false;document.body.classList.add('modal-open');$('cfCancel').focus()}
+function closeCf(){$('cfModal').hidden=true;cfFn=null;if($('fsEd').hidden&&!wo)document.body.classList.remove('modal-open')}
+$('cfOk').addEventListener('click',()=>{const f=cfFn;closeCf();f&&f()});
+$('cfCancel').addEventListener('click',closeCf);
+$('cfModal').addEventListener('click',e=>{if(e.target===$('cfModal'))closeCf()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cfModal').hidden)closeCf()});
 function updReset(){const w=curW();if(w<0||!S.weeks[w])return;
-  {const u=weekUsed(w),db=$('delWeek');if(u)delArm=false;db.disabled=u;$('delWeekTxt').textContent=delArm?'Zeker? Tik nogmaals':'Week verwijderen';db.title=u?'Al gestart: verwijderen kan niet meer':'Verwijder deze week volledig'}
-  const used=weekUsed(w),rb=$('resetWeek');if(used)rwArm=false;rb.disabled=used;$('resetWeekTxt').textContent=rwArm?'Zeker? Tik nogmaals':'Week opnieuw opbouwen';rb.title=used?'Al gestart: opnieuw opbouwen kan niet meer':'Zet deze week terug naar je weekindeling';
-  $('resetWeekNote').textContent=used?'Opnieuw opbouwen of verwijderen kan niet meer: je bent al met deze week bezig.':delArm?'Deze week wordt volledig verwijderd, met alle trainingen die je erin zette. Je kunt ze later opnieuw aanmaken.':rwArm?'Deze week wordt teruggezet naar je huidige weekindeling en sets; toegevoegde en verwijderde trainingen en toestellen van deze week vervallen.':'';
+  {const u=weekUsed(w),db=$('delWeek');if(u)delArm=false;db.disabled=u;$('delWeekTxt').textContent='Week verwijderen';db.title=u?'Al gestart: verwijderen kan niet meer':'Verwijder deze week volledig'}
+  const used=weekUsed(w),rb=$('resetWeek');if(used)rwArm=false;rb.disabled=used;$('resetWeekTxt').textContent='Week opnieuw opbouwen';rb.title=used?'Al gestart: opnieuw opbouwen kan niet meer':'Zet deze week terug naar je weekindeling';
+  $('resetWeekNote').textContent=used?'Opnieuw opbouwen of verwijderen kan niet meer: je bent al met deze week bezig.':'';
   $('resetWeekNote').hidden=!$('resetWeekNote').textContent;
 }
 function renderGymRef(){
@@ -508,12 +516,12 @@ $('wkPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   pickAt=null;renderPick();const a=document.querySelector('#weeks [aria-pressed=true]');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'nearest',block:'nearest'})});
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick();$('wkPick').scrollIntoView?.({block:'nearest'})});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
-  if(!delArm){delArm=true;rwArm=false;renderSchema();return}
+  if(!delArm){askConfirm({title:'Week verwijderen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt volledig verwijderd, met alle trainingen die je erin zette.</p><p>Dit kan alleen omdat je nog niets in deze week hebt gedaan. Je kunt de week later opnieuw aanmaken met een weekindeling.</p>`,ok:'Week verwijderen',danger:true},()=>{delArm=true;$('delWeek').click()});return}
   delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.skipPlan])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   S.weeks[w]=null;while(S.weeks.length&&!S.weeks[S.weeks.length-1])S.weeks.pop();
   S.week=S.weeks.length?Math.min(w,S.weeks.length-1):null;openAdd=null;save();render()});
 $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
-  if(!rwArm){rwArm=true;delArm=false;renderSchema();return}
+  if(!rwArm){const T=tplById(S.weeks[w].tpl)||S.tpls[0];askConfirm({title:'Week opnieuw opbouwen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt teruggezet naar je weekindeling <b>${esc(T.name)}</b>, met de sets zoals ze nu zijn.</p><p>Trainingen en oefeningen die je in deze week zelf toevoegde of weghaalde, vervallen. Handig als je je weekindeling of sets hebt aangepast.</p>`,ok:'Opnieuw opbouwen'},()=>{rwArm=true;$('resetWeek').click()});return}
   rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=tplDays(T);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
   for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.skipPlan])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
