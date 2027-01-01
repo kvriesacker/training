@@ -532,7 +532,7 @@ function renderActsAdmin(){
     return `<div class="card act" data-j="${j}">
     <div class="addrow" style="margin:0"><input type="text" id="act-${id}-n" data-act="${id}" data-f="n" value="${esc(a.n)}" aria-label="Naam" style="flex:1;font-weight:700">
       <span class="acts"><button type="button" class="dh" aria-label="${esc(a.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="aup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="adown" data-j="${j}" ${j<S.acts.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="adel" data-act="${id}" aria-label="${esc(a.n)} verwijderen">×</button></span></div>
-    ${shown.map(f=>`<label class="fl">${f[1]}${f[3]==='textarea'?`<textarea id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" rows="3" placeholder="${f[2]}">${esc(a[f[0]])}</textarea>`:`<input type="text" id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" value="${esc(a[f[0]])}" placeholder="${f[2]}">`}</label>`).join('')}
+    ${shown.map(f=>`<div class="flw"><button type="button" class="ib rmf" data-a="rmf" data-act="${id}" data-f2="${f[0]}" aria-label="${f[1]} verwijderen" title="Veld verwijderen">×</button><label class="fl">${f[1]}${f[3]==='textarea'?`<textarea id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" rows="3" placeholder="${f[2]}">${esc(a[f[0]])}</textarea>`:`<input type="text" id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" value="${esc(a[f[0]])}" placeholder="${f[2]}">`}</label></div>`).join('')}
     <div class="addf">${hidden.map(f=>`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="${f[0]}">+ ${f[1]}</button>`).join('')}
       <label class="chk planchk"><input type="checkbox" data-act="${id}" data-p="on" ${a.plan?.on?'checked':''}>Schema over weken</label></div>
     ${a.plan?.on?planEditor(a):''}
@@ -551,6 +551,7 @@ $('admActs').addEventListener('change',e=>{const t=e.target,a=actById(t.dataset.
   if(!t.dataset.f)return;
   if(t.dataset.f==='n'&&!t.value.trim()){t.value=a.n;return}a[t.dataset.f]=t.dataset.f==='n'?t.value.trim():t.value;save()});
 $('admActs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  if(b.dataset.a==='rmf'){const a=actById(b.dataset.act);if(a){a[b.dataset.f2]='';actOpen.delete(a.id+':'+b.dataset.f2);save();renderActsAdmin()}return}
   if(b.dataset.a==='addf'){actOpen.add(b.dataset.act+':'+b.dataset.f2);renderActsAdmin();$(`act-${b.dataset.act}-${b.dataset.f2}`)?.focus();return}
   if(b.dataset.a==='pday'){const a=actById(b.dataset.act),P=a.plan,i=b.dataset.i;if(P.slots[i])delete P.slots[i];else{const prev=Object.values(P.slots)[0];P.slots[i]={start:prev?.start??(P.unit==='min'?30:5),step:prev?.step??(P.unit==='min'?5:0.5),max:prev?.max??''}}save();renderActsAdmin();return}
   if(b.dataset.a==='pnote'){const k=b.dataset.act+':n'+b.dataset.w;if(actOpen.has(k))actOpen.delete(k);else actOpen.add(k);renderActsAdmin();document.querySelector(`[data-act="${b.dataset.act}"][data-note="${b.dataset.w}"]`)?.focus();return}

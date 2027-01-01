@@ -424,3 +424,6 @@ html,body,button,a,label,input,select,textarea{touch-action:manipulation}
 .ptab tr.pnote td{padding-top:0}
 .ptab tr.pnote input{width:100%;font-size:15px}
 .ptab td:first-child{white-space:normal;min-width:4.2em}.ptab td small{display:block;font-size:12px}.ptab input{width:4.2em}.ptab th,.ptab td{padding:4px 3px}
+.flw{position:relative}
+.flw .rmf{position:absolute;right:0;top:4px;min-width:32px;min-height:28px;padding:0;font-size:16px;color:var(--mute);border:0;z-index:1}
+.flw .rmf{top:0}
