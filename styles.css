@@ -727,3 +727,13 @@ body.wo-open{overflow:hidden}
 .wkd em.wmore{width:auto;height:auto;background:none;font-style:normal;font-size:10px;font-weight:700;color:var(--mute)}
 .wkd{min-height:62px;align-content:start}
 /* Weken: voortgangsbalk niet tonen */ .prog{display:none!important}
+/* Popups op mobiel: volledig scherm */
+@media(max-width:640px){
+  .modal{padding:0;align-items:stretch;background:var(--bg)}
+  .modal .mbox{width:100%!important;max-width:none!important;max-height:none!important;height:100%;border-radius:0;box-shadow:none;
+    padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom))}
+  .modal .mhead{padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .modal .mfoot{margin-top:auto}
+  .modal .mfoot .ib{flex:1}
+  .cfbox h3{padding-top:6px}
+}
