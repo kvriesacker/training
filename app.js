@@ -287,6 +287,14 @@ $('taList').addEventListener('click',e=>{const b=e.target.closest('[data-type]')
 $('taClose').addEventListener('click',closeTa);$('taCancel').addEventListener('click',closeTa);
 $('taModal').addEventListener('click',e=>{if(e.target===$('taModal'))closeTa()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('taModal').hidden)closeTa()});
+
+// ---------- Uitleg onder paginatitels: standaard verborgen, tonen met het info-icoon ----------
+const INFO_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.4" fill="currentColor"/></svg>';
+function infoToggle(h,p,id){if(!h||!p||h.querySelector('.infob'))return;p.id=p.id||id;p.hidden=true;p.classList.add('infotxt');
+  const wrap=document.createElement('div');wrap.className='titlerow';h.parentNode.insertBefore(wrap,h);wrap.appendChild(h);
+  const b=document.createElement('button');b.type='button';b.className='infob';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',p.id);b.setAttribute('aria-label','Uitleg tonen');b.title='Uitleg';b.innerHTML=INFO_ICON;
+  b.addEventListener('click',()=>{p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden);b.setAttribute('aria-label',p.hidden?'Uitleg tonen':'Uitleg verbergen')});wrap.appendChild(b)}
+document.querySelectorAll('section.adm').forEach((sec,k)=>{const h=sec.querySelector(':scope>h2'),p=h&&h.nextElementSibling;if(p&&p.tagName==='P')infoToggle(h,p,'info'+k)});
 // ---------- Bevestigen ----------
 let cfFn=null;
 function askConfirm(o,fn){cfFn=fn;$('cfTitle').textContent=o.title;$('cfBody').innerHTML=o.body;const b=$('cfOk');b.textContent=o.ok||'Bevestigen';b.classList.toggle('dng',!!o.danger);$('cfModal').hidden=false;document.body.classList.add('modal-open');$('cfCancel').focus()}
@@ -427,7 +435,8 @@ function renderSetsAdmin(){
         <span class="setedit" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
       </button></div>`}).join('');
   renderSetEd()}
-let edK=null,setEdId=null;
+let edK=null,setEdId=null;const infoOpen={};
+document.addEventListener('click',e=>{const b=e.target.closest('.infob[data-info]');if(!b)return;const k=b.dataset.info;infoOpen[k]=!infoOpen[k];const p=document.getElementById(b.getAttribute('aria-controls'));if(p)p.hidden=!infoOpen[k];b.setAttribute('aria-expanded',!!infoOpen[k]);b.setAttribute('aria-label','Uitleg '+(infoOpen[k]?'verbergen':'tonen'))});
 const PEN='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 function openEd(type,id){edK={type,id};setEdId=type==='set'?id:null;$('fsEd').hidden=false;document.body.classList.add('modal-open','wo-open');renderEd();$('fsEd').querySelector('.fs-body').scrollTop=0;$('fsClose').focus()}
 function closeEd(){if($('fsEd').hidden)return;const t=edK?.type;edK=null;setEdId=null;$('fsEd').hidden=true;$('fsBody').innerHTML='';document.body.classList.remove('modal-open','wo-open');
@@ -441,7 +450,8 @@ function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-
   $('fsBody').innerHTML=`${window.MF&&pm.size?`<div class="sefig">${MF.svg([...pm],[...sm],{crop:false,labels:true,gap:16})}<div class="mleg"><span><i class="pr"></i>${esc(MF.names([...pm]).join(', '))}</span>${sm.size?`<span><i class="se"></i>${esc(MF.names([...sm]).join(', '))}</span>`:''}</div></div>`:''}<div class="card">
     <div class="addrow" style="margin:0 0 8px"><input type="text" id="set-${esc(st.id)}-name" data-set="${esc(st.id)}" value="${esc(st.name)}" aria-label="Naam van de set" style="flex:1;font-weight:700"></div>
     ${used?`<p class="note" style="margin:0 0 6px">Gebruikt in je weekindeling.</p>`:''}
-    <p class="note" style="margin:0 0 4px">Sets, herhalingen en kg hier invullen als ze in deze set anders zijn dan op de pagina Oefeningen; leeg laten = standaard.</p>
+    <div class="titlerow sm"><b class="seh">Oefeningen</b><button type="button" class="infob" data-info="setov" aria-expanded="${!!infoOpen.setov}" aria-controls="setovTxt" aria-label="Uitleg ${infoOpen.setov?'verbergen':'tonen'}" title="Uitleg">${INFO_ICON}</button></div>
+    <p class="note infotxt" id="setovTxt" ${infoOpen.setov?'':'hidden'} style="margin:0 0 6px">Sets, herhalingen en kg hier invullen als ze in deze set anders zijn dan op de pagina Oefeningen; leeg laten = standaard.</p>
     ${ex.map((id,j)=>{const m=LB(id),o=ov[id]||{};return `<div class="it sr" data-set="${esc(st.id)}" data-j="${j}"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><b>${esc(m.n)}</b>
       <label class="m">Sets<input type="number" min="1" step="1" id="ov-${esc(st.id)}-${id}-sets" data-set="${esc(st.id)}" data-l="${id}" data-o="sets" value="${esc(o.sets)}" placeholder="${esc(m.sets)}"></label>
       <label class="m">Herh.<input type="text" id="ov-${esc(st.id)}-${id}-reps" data-set="${esc(st.id)}" data-l="${id}" data-o="reps" value="${esc(o.reps)}" placeholder="${esc(m.reps)}"></label>

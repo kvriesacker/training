@@ -760,3 +760,12 @@ body.wo-open{overflow:hidden}
 .offart.big svg{width:120px;height:120px}
 .offrest b{font-size:20px}
 .offart.big{width:auto}
+
+/* ---------- Info-icoon naast titels ---------- */
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.titlerow h2{margin:0}
+.infob{flex:none;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--mute)}
+.infob[aria-expanded=true]{color:var(--blue);border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--bg))}
+.infotxt{margin-top:0}
+.adm>.infotxt{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 8%,var(--bg));color:var(--ink)!important;margin:0 0 14px!important}
+.titlerow.sm{margin:4px 0 4px}.titlerow.sm .infob{width:34px;height:34px}.seh{font-size:15px}
