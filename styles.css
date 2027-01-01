@@ -634,3 +634,4 @@ body.wo-open{overflow:hidden}
 .fs-in .sr>label.m{width:auto}
 .fs-in .sr{grid-template-columns:auto repeat(3,minmax(0,1fr)) auto;grid-template-areas:"h n n n x" ". a b c ."}
 .fs-in .sr>label.m:nth-of-type(1){grid-area:a}.fs-in .sr>label.m:nth-of-type(2){grid-area:b}.fs-in .sr>label.m:nth-of-type(3){grid-area:c}
+.restore.addnew{margin:0 0 14px;min-height:52px;font-size:15px}

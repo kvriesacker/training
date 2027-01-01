@@ -360,6 +360,7 @@ const PEN='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4L19 9
 function openEd(type,id){edK={type,id};setEdId=type==='set'?id:null;$('fsEd').hidden=false;document.body.classList.add('modal-open','wo-open');renderEd();$('fsEd').querySelector('.fs-body').scrollTop=0;$('fsClose').focus()}
 function closeEd(){if($('fsEd').hidden)return;const t=edK?.type;edK=null;setEdId=null;$('fsEd').hidden=true;$('fsBody').innerHTML='';document.body.classList.remove('modal-open','wo-open');
   if(t==='set')renderSetsAdmin();if(t==='ex')renderLibAdmin();if(t==='act')renderActsAdmin()}
+function focusName(){const i=$('fsBody').querySelector('input[type=text]');if(i){i.focus();i.select()}}
 function renderEd(){if(!edK)return;if(edK.type==='set')renderSetEd();if(edK.type==='ex')renderExEd();if(edK.type==='act')renderActEd()}
 const closeSetEd=closeEd;
 function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-body').scrollTop;
@@ -523,10 +524,8 @@ $('fsBody').addEventListener('click',e=>{if(edK?.type!=='ex')return;const b=e.ta
     S.trash.unshift(Object.assign(clone(S.lib[idx]),{idx,was,at:dm(new Date())}));S.lib.splice(idx,1);S.sets.forEach(st=>st.ex=st.ex.filter(x=>x!==id));save();closeEd();renderLibAdmin();return}
   save();renderLibAdmin()});
 $('libTrash').addEventListener('click',e=>{const b=e.target.closest('button[data-a=lrest]');if(!b)return;const it=S.trash.find(x=>x.id===+b.dataset.l);if(it)restoreEx(it);save();renderLibAdmin()});
-$('newExBtn').addEventListener('click',()=>{const n=$('newExName').value.trim();if(!n){$('newExName').focus();return}
-  S.lib.push({id:S.nl++,n,sets:3,reps:'12',mg:'',kg:'',step:5,...(window.MF?MF.guess(n):{pm:[],sm:[]})});$('newExName').value='';save();renderLibAdmin();
-  openEd('ex',S.lib[S.lib.length-1].id)});
-$('newExName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newExBtn').click()});
+$('newExBtn').addEventListener('click',()=>{S.lib.push({id:S.nl++,n:'Nieuwe oefening',sets:3,reps:'12',mg:'',kg:'',step:5,pm:[],sm:[]});save();renderLibAdmin();
+  openEd('ex',S.lib[S.lib.length-1].id);focusName()});
 $('fsBody').addEventListener('change',e=>{if(edK?.type!=='set')return;const t=e.target,st=setById(t.dataset.set);if(!st)return;
   if(t.dataset.o){const id=+t.dataset.l;st.ov=st.ov||{};const o=st.ov[id]=st.ov[id]||{};if(t.value==='')delete o[t.dataset.o];else o[t.dataset.o]=t.dataset.o==='sets'?Math.max(1,parseInt(t.value)||1):t.value;if(!Object.keys(o).length)delete st.ov[id];snap();return}
   if(t.id===`set-${st.id}-name`){const v=t.value.trim();if(v)st.name=v;else t.value=st.name;save();$('fsTitle').textContent=st.name}});
@@ -555,9 +554,8 @@ enableDrag($('admLib'),'.exc',()=>1,(row,from,to)=>{moveTo(S.lib,from,to);save()
 enableDrag($('admActs'),'.actc',()=>1,(row,from,to)=>{moveTo(S.acts,from,to);save();renderActsAdmin()});
 enableDrag($('admSets'),'.setc',()=>1,(row,from,to)=>{moveTo(S.sets,from,to);save();renderSetsAdmin()});
 enableDrag($('fsBody'),'.sr',r=>r.dataset.set,(row,from,to)=>{const st=setById(row.dataset.set);if(!st)return;st.ex=st.ex.filter(LB);moveTo(st.ex,from,to);save();renderSetsAdmin()});
-$('newSetBtn').addEventListener('click',()=>{const n=$('newSetName').value.trim();if(!n){$('newSetName').focus();return}
-  const sid2='s'+Date.now().toString(36);S.sets.push({id:sid2,name:n,ex:[]});$('newSetName').value='';save();renderSetsAdmin();openEd('set',sid2)});
-$('newSetName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newSetBtn').click()});
+$('newSetBtn').addEventListener('click',()=>{const n='Nieuwe set';
+  const sid2='s'+Date.now().toString(36);S.sets.push({id:sid2,name:n,ex:[]});save();renderSetsAdmin();openEd('set',sid2);focusName()});
 let rc=0;$('resetCfg').addEventListener('click',e=>{if(!rc){rc=1;e.target.textContent='Zeker? Tik nogmaals';return}
   rc=0;S.lib=clone(DEF_LIB);S.sets=clone(DEF_SETS);S.acts=clone(DEF_ACTS);S.tplSel=null;save();e.target.textContent='Hersteld';setTimeout(()=>e.target.textContent='Standaard herstellen',1500);renderSetsAdmin()});
 
@@ -629,9 +627,7 @@ $('fsBody').addEventListener('click',e=>{if(edK?.type!=='act')return;const b=e.t
   save();renderActsAdmin()});
 $('actTrash').addEventListener('click',e=>{const b=e.target.closest('button[data-a=arest]');if(!b)return;const t=S.trashActs.find(x=>x.id===b.dataset.act);if(!t)return;
   const a=clone(t);delete a.idx;delete a.at;S.acts.splice(Math.min(t.idx??S.acts.length,S.acts.length),0,a);S.trashActs=S.trashActs.filter(x=>x!==t);save();renderActsAdmin()});
-$('newActBtn').addEventListener('click',()=>{const n=$('newActName').value.trim();if(!n){$('newActName').focus();return}
-  const id='a'+Date.now().toString(36);S.acts.push({id,n,s:'',rs:'',d:''});$('newActName').value='';save();renderActsAdmin();openEd('act',id)});
-$('newActName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newActBtn').click()});
+$('newActBtn').addEventListener('click',()=>{const id='a'+Date.now().toString(36);S.acts.push({id,n:'Nieuwe activiteit',s:'',rs:'',d:''});save();renderActsAdmin();openEd('act',id);focusName()});
 
 // ---------- Back-up ----------
 $('expBtn').addEventListener('click',()=>{

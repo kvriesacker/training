@@ -78,16 +78,15 @@
   <h2>Activiteiten</h2>
   <p>Alles buiten de fitnesstoestellen: lopen, fietsen, spinning, badminton, zwemmen, oefeningen thuis… Geef elke activiteit een naam en beschrijving, eventueel een lichtere versie voor herstelweken en uitleg die je in het schema kunt openklappen.</p>
   <div id="admActs"></div>
-  <div class="card"><h3>Nieuwe activiteit</h3><div class="addrow"><input type="text" id="newActName" placeholder="Bv. Yoga, Tennis, Intervalloop" aria-label="Naam nieuwe activiteit"><button type="button" class="ib pri" id="newActBtn">Toevoegen</button></div></div>
+  <button type="button" class="restore addex addnew" id="newActBtn">+ Nieuwe activiteit</button>
   <div class="card" id="actTrashCard"><h3>Verwijderde activiteiten</h3><div id="actTrash"></div></div>
 </section>
 
 <section class="adm wrap" data-page="oefeningen">
   <h2>Oefeningen</h2>
   <p>Alle toestellen en oefeningen die je in de fitness kunt doen. Pas aan, voeg toe of verwijder; verwijderde oefeningen komen onderaan in een aparte lijst waar je ze kunt terugzetten.</p>
-  <div class="card"><div class="lib" id="admLib"></div>
-    <div class="addrow"><input type="text" id="newExName" placeholder="Nieuwe oefening" aria-label="Naam nieuwe oefening"><button type="button" class="ib pri" id="newExBtn">Toevoegen</button></div>
-  </div>
+  <div class="lib" id="admLib"></div>
+  <button type="button" class="restore addex addnew" id="newExBtn">+ Nieuwe oefening</button>
   <div class="card" id="libTrashCard"><h3>Verwijderde oefeningen</h3><div id="libTrash"></div></div>
 </section>
 
@@ -128,8 +127,9 @@
   <p>Een set is een groep oefeningen met een naam, zoals Fitness kort of Fitness lang. Je gebruikt sets in je weekindeling en met de + bij een dag.</p>
   <div class="card bldcta"><div><b>Set samenstellen op spieren</b><p class="note">Duid aan welke spieren je wilt trainen en kies uit de voorgestelde oefeningen.</p></div><button type="button" class="ib pri" id="bldOpen">Samenstellen</button></div>
   <div id="admSets"></div>
+  <button type="button" class="restore addex addnew" id="newSetBtn">+ Nieuwe set</button>
   <div class="card" id="setTrashCard"><h3>Verwijderde sets</h3><div id="setTrash"></div></div>
-  <div class="card"><h3>Nieuwe set</h3><div class="addrow"><input type="text" id="newSetName" placeholder="Bv. Fitness bovenlichaam" aria-label="Naam nieuwe set"><button type="button" class="ib pri" id="newSetBtn">Set maken</button></div></div>
+
   <div class="card"><h3>Standaard herstellen</h3><p class="note" style="margin:0 0 8px">Zet oefeningen, sets en activiteiten terug naar de standaardlijst. Je weekindelingen, weken, vinkjes en gewichten blijven bewaard.</p><button type="button" class="ib del" id="resetCfg">Standaard herstellen</button></div>
 </section>
 
