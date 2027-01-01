@@ -550,8 +550,14 @@ function renderToday(){
   const T=tasksFor(w,i),done=T.length&&!S.skip[`w${w}d${i}`]&&dayDone(w,i);
   $('today').innerHTML=(done?`<div class="alldone"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--or)"/><path d="M7 12.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Alles gedaan${dayOff===0?' voor vandaag':''}. Goed bezig!</b></div>`:'')+dayCard(w,i,true);
 }
-$('tdPrev').addEventListener('click',()=>{dayOff--;openAdd=null;render()});
-$('tdNext').addEventListener('click',()=>{dayOff++;openAdd=null;render()});
+function shiftDay(d){dayOff+=d;openAdd=null;render();const el=$('today');el.classList.remove('sl','sr');void el.offsetWidth;el.classList.add(d>0?'sl':'sr')}
+$('tdPrev').addEventListener('click',()=>shiftDay(-1));
+$('tdNext').addEventListener('click',()=>shiftDay(1));
+// Vegen naar links/rechts op de dagpagina
+{let sx=0,sy=0,st=0,ok=false;const main=document.querySelector('main.today');
+  main.addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length===1&&!e.target.closest('input,textarea,select,.dh,.modal');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+  main.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st<800)shiftDay(dx<0?1:-1)},{passive:true});}
 $('tdBack').addEventListener('click',()=>{dayOff=0;openAdd=null;render()});
 $('today').addEventListener('click',e=>{if(e.target.id!=='mkToday')return;const w=+e.target.dataset.w;S.week=w;pickAt=w<S.weeks.length||!S.weeks[w]?w:null;pickOpen=true;location.hash='#weken'});
 addEventListener('visibilitychange',()=>{if(!document.hidden&&page()==='vandaag')render()});

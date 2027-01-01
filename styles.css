@@ -390,3 +390,9 @@ body.modal-open{overflow:hidden}
 .restore.addex{border-color:var(--blue);color:var(--blue)}
 .syncdot[hidden]+.menubtn{margin-left:auto}
 html,body,button,a,label,input,select,textarea{touch-action:manipulation}
+
+/* Vegen tussen dagen */
+@keyframes inL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes inR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+#today.sl{animation:inL .22s ease-out}
+#today.sr{animation:inR .22s ease-out}
