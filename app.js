@@ -244,7 +244,7 @@ function renderSchema(){
   const miss=(rw>=nw||(rw>=0&&!S.weeks[rw]&&w!==rw))?`<div class="card miss"><b>De huidige week (${wkRange(rw)}) is nog niet aangemaakt.</b><p class="note" style="margin:4px 0 0">Voeg weken toe met "+ Week"; je kiest dan welke weekindeling de nieuwe week krijgt.</p></div>`:'';
   $('miss').innerHTML=miss;
   $('rwTog').hidden=w<0;
-  $('resetWeek').hidden=w<0;$('delWeek').hidden=w<0;$('reset').hidden=w<0;document.querySelector('.prog').hidden=w<0;$('miss').hidden=w<0;
+  $('resetWeek').hidden=w<0;$('delWeek').hidden=w<0;document.querySelector('.prog').hidden=w<0;$('miss').hidden=w<0;
   if(w<0){$('bar').style.width='0%';$('pct').textContent='';$('wkLabel').textContent='Nog geen weken';$('wkTitle').textContent='Nog geen weken';$('wkAccent').textContent='Tik op "+ Week" om je eerste week te maken.';$('days').innerHTML='';$('hidbar').hidden=true;renderGymRef();return}
   const empty=!S.weeks[w];$('delWeek').hidden=empty;$('resetWeek').hidden=empty;
   if(empty){$('rwTog').hidden=true;$('bar').style.width='0%';$('pct').textContent='';$('wkLabel').textContent=wkRange(w);$('wkTitle').textContent=`Week ${w+1} · ${wkRange(w)}`;$('wkAccent').textContent='Deze week is niet aangemaakt.';$('hidbar').hidden=true;$('resetWeekNote').hidden=true;
@@ -541,7 +541,6 @@ $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]|
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
 $('toggleHidden').addEventListener('click',()=>{S.showHidden=!S.showHidden;save();render()});
 $('start').addEventListener('change',e=>{if(e.target.value){S.start=e.target.value;S.week=null;save();render()}});
-$('reset').addEventListener('click',()=>{const w=curW();Object.keys(S.checks).forEach(k=>{if(k.startsWith(`w${w}d`))delete S.checks[k]});cleanRates();save();render()});
 onDays('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('kgin'))e.target.blur()});
 
 // ---------- Beheer-acties ----------
