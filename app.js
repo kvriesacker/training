@@ -51,7 +51,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S
 const fix=()=>{
   S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
   if(!Array.isArray(S.lib))S.lib=clone(DEF_LIB);
-  S.lib.forEach(m=>{if(m.step===undefined||m.step==='')m.step=5});S.rated=S.rated||{};
+  S.lib.forEach(m=>{if(m.step===undefined||m.step==='')m.step=5;if(!Array.isArray(m.pm)&&window.MF){const g=MF.guess(m.n);m.pm=g.pm;m.sm=g.sm}});S.rated=S.rated||{};
   if(!Array.isArray(S.sets))S.sets=clone(DEF_SETS);
   if(!Array.isArray(S.acts))S.acts=clone(DEF_ACTS);
   if(!Array.isArray(S.tpls)||!S.tpls.length)S.tpls=defTpls();
@@ -141,7 +141,8 @@ function gymHTML(t,w){
     const pr=prevRate(sess,e), r=S.rate[sess]?.[e];
     const last=pr?`<div class="last">Vorige keer${pr[1]?' ('+esc(pr[1])+' kg)':''}: <i class="${pr[0]}">${RT[pr[0]][0]}</i> · ${RT[pr[0]][1]}</div>`:'';
     const rate=`<div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-s="${sess}" data-e="${e}" data-v="${v}" aria-pressed="${r===v}">${RT[v][0]}</button>`).join('')}</div>`;
-    return `<div class="ex"><div class="exh"><b>${esc(m.n)}<button type="button" class="rmex" data-key="${sess}" data-e="${e}" aria-label="${esc(m.n)} verwijderen">Verwijder</button></b><small>${n} x ${esc(reps)}${n<baseSets(e,t)?` (herstelweek, normaal ${baseSets(e,t)})`:''} · ${esc(m.mg)}</small>${m.tip&&S.showTips?`<small class="tip">Tip: ${esc(m.tip)}</small>`:''}${last}</div><div class="exc"><div class="sbs" style="--n:${n}">${boxes}</div>${kg}</div>${rate}</div>`;
+    const fig=window.MF&&(m.pm||[]).length?`<button type="button" class="mfig" data-mf="${e}" aria-label="Spieren van ${esc(m.n)} bekijken">${MF.svg(m.pm,m.sm,{gap:8})}</button>`:'';
+    return `<div class="ex"><div class="exh">${fig}<b>${esc(m.n)}<button type="button" class="rmex" data-key="${sess}" data-e="${e}" aria-label="${esc(m.n)} verwijderen">Verwijder</button></b><small>${n} x ${esc(reps)}${n<baseSets(e,t)?` (herstelweek, normaal ${baseSets(e,t)})`:''} · ${esc(m.mg)}</small>${m.tip&&S.showTips?`<small class="tip">Tip: ${esc(m.tip)}</small>`:''}${last}</div><div class="exc"><div class="sbs" style="--n:${n}">${boxes}</div>${kg}</div>${rate}</div>`;
   }).join('')+((S.rm[sess]||[]).length?`<button type="button" class="restore" data-key="${sess}">Verwijderde toestellen terugzetten (${S.rm[sess].length})</button>`:'')
     +(S.lib.some(m=>!exOf(t).includes(m.id))?`<button type="button" class="restore addex" data-key="${sess}">+ Oefeningen toevoegen</button>`:'');
 }
@@ -308,11 +309,12 @@ function renderLibAdmin(){
   const L=S.lib;
   $('libTrashCard').hidden=!S.trash.length;
   $('libTrash').innerHTML=S.trash.map(m=>`<div class="it"><b>${esc(m.n)}</b><span class="note">${esc(m.mg)}${m.at?' · verwijderd op '+esc(m.at):''}${m.was?.length?' · zat in '+m.was.map(w=>esc(setById(w.set)?.name||'')).filter(Boolean).join(', '):''}</span><button type="button" class="ib pri" data-a="lrest" data-l="${m.id}">Terugzetten</button></div>`).join('');
-  $('admLib').innerHTML=`<div class="lr h"><span>Naam</span><span>Sets</span><span>Herh.</span><span>Spiergroep</span><span>Start kg</span><span>Stap kg</span><span>Tip</span><span></span></div>`+L.map((m,j)=>`<div class="lr" data-j="${j}">
+  $('admLib').innerHTML=`<div class="lr h"><span>Naam</span><span>Sets</span><span>Herh.</span><span>Spiergroep</span><span>Spieren</span><span>Start kg</span><span>Stap kg</span><span>Tip</span><span></span></div>`+L.map((m,j)=>`<div class="lr" data-j="${j}">
     <input type="text" id="lib-${m.id}-n" data-l="${m.id}" data-f="n" value="${esc(m.n)}" aria-label="Naam">
     <label class="m"><span>Sets</span><input type="number" min="1" step="1" id="lib-${m.id}-sets" data-l="${m.id}" data-f="sets" value="${esc(m.sets)}" aria-label="Sets ${esc(m.n)}"></label>
     <label class="m"><span>Herhalingen</span><input type="text" id="lib-${m.id}-reps" data-l="${m.id}" data-f="reps" value="${esc(m.reps)}" aria-label="Herhalingen ${esc(m.n)}"></label>
     <label class="m"><span>Spiergroep</span><input type="text" id="lib-${m.id}-mg" data-l="${m.id}" data-f="mg" value="${esc(m.mg)}" aria-label="Spiergroep ${esc(m.n)}"></label>
+    <button type="button" class="mpick" data-mf="${m.id}" data-edit="1" aria-label="Spieren van ${esc(m.n)} kiezen">${window.MF&&((m.pm||[]).length||(m.sm||[]).length)?MF.svg(m.pm,m.sm,{gap:6}):'<span>Kies</span>'}</button>
     <label class="m"><span>Start kg</span><input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" placeholder="10" aria-label="Startgewicht ${esc(m.n)}"></label>
     <label class="m"><span>Stap kg</span><input type="number" min="0.5" step="0.5" inputmode="decimal" id="lib-${m.id}-step" data-l="${m.id}" data-f="step" value="${esc(m.step)}" aria-label="Ophogen per stap ${esc(m.n)}"></label>
     <label class="m tipf"><span>Tip</span><input type="text" id="lib-${m.id}-tip" data-l="${m.id}" data-f="tip" value="${esc(m.tip)}" placeholder="Tip of instelling (optioneel)" aria-label="Tip ${esc(m.n)}"></label>
@@ -468,7 +470,7 @@ $('admWeek').addEventListener('click',e=>{const b=e.target.closest('button[data-
   save();renderWeekAdmin()});
 $('admLib').addEventListener('change',e=>{const t=e.target;if(!t.dataset.f)return;const m=LB(+t.dataset.l);if(!m)return;
   let v=t.value;if(t.dataset.f==='sets')v=Math.max(1,parseInt(v)||1);if(t.dataset.f==='n'&&!v.trim()){t.value=m.n;return}
-  m[t.dataset.f]=v;snap()});
+  m[t.dataset.f]=v;if(t.dataset.f==='n'&&window.MF&&!(m.pm||[]).length&&!(m.sm||[]).length){const g=MF.guess(v);m.pm=g.pm;m.sm=g.sm;snap();renderLibAdmin();return}snap()});
 $('admLib').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
   if(b.dataset.a==='lup')mv(S.lib,+b.dataset.j,-1);
   if(b.dataset.a==='ldown')mv(S.lib,+b.dataset.j,1);
@@ -478,7 +480,7 @@ $('admLib').addEventListener('click',e=>{const b=e.target.closest('button[data-a
   save();renderLibAdmin()});
 $('libTrash').addEventListener('click',e=>{const b=e.target.closest('button[data-a=lrest]');if(!b)return;const it=S.trash.find(x=>x.id===+b.dataset.l);if(it)restoreEx(it);save();renderLibAdmin()});
 $('newExBtn').addEventListener('click',()=>{const n=$('newExName').value.trim();if(!n){$('newExName').focus();return}
-  S.lib.push({id:S.nl++,n,sets:3,reps:'12',mg:'',kg:''});$('newExName').value='';save();renderLibAdmin();
+  S.lib.push({id:S.nl++,n,sets:3,reps:'12',mg:'',kg:'',step:5,...(window.MF?MF.guess(n):{pm:[],sm:[]})});$('newExName').value='';save();renderLibAdmin();
   const last=document.querySelector('#admLib .lr:last-child input');if(last)last.focus()});
 $('newExName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newExBtn').click()});
 $('admSets').addEventListener('change',e=>{const t=e.target,st=setById(t.dataset.set);if(!st)return;
@@ -668,6 +670,8 @@ function openRate(w,i,tid){const t=findT(w,i,tid);if(!t||!isDone(t,w))return;rtC
   $('rateModal').hidden=false;document.body.classList.add('modal-open');$('rateClose').focus()}
 function drawRate(){const {w,i,tid}=rtCtx,t=findT(w,i,tid),R0=S.rate[t.key]||{};
   $('rateTitle').textContent=`${t.t}: hoe ging het?`;
+  const pm=new Set(),sm=new Set();exOf(t).forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
+  $('rateFig').innerHTML=window.MF&&pm.size?`${MF.svg([...pm],[...sm],{crop:false,labels:true,title:'Getrainde spieren'})}<div class="mleg"><span><i class="pr"></i>${esc(MF.names([...pm]).join(', '))}</span>${sm.size?`<span><i class="se"></i>${esc(MF.names([...sm]).join(', '))}</span>`:''}</div>`:'';
   $('rateList').innerHTML=exOf(t).map(e=>{const m=LB(e),r=R0[e],k=usedKg(t,e),nk=newKg(t,e,r);
     return `<div class="rrow"><div class="rn"><b>${esc(m.n)}</b><small>${k===null?'Geen gewicht ingevuld':fk(k)}${r&&k!==null&&nk!==k?` → <strong>${fk(nk)}</strong>`:''}</small></div>
       <div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-e="${e}" data-v="${v}" aria-pressed="${r===v}">${RT[v][0]}</button>`).join('')}</div></div>`}).join('');
@@ -689,6 +693,26 @@ $('rateApply').addEventListener('click',()=>{if(!rtCtx)return;const {w,i,tid}=rt
 $('rateClose').addEventListener('click',closeRate);$('rateSkip').addEventListener('click',closeRate);
 $('rateModal').addEventListener('click',e=>{if(e.target===$('rateModal'))closeRate()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rateModal').hidden)closeRate()});
+
+// ---------- Spieren per oefening ----------
+let mfCtx=null;
+function openMus(id,edit){const m=LB(id);if(!m||!window.MF)return;mfCtx={id,edit:!!edit};drawMus();$('musModal').hidden=false;document.body.classList.add('modal-open');$('musClose').focus()}
+function drawMus(){const m=LB(mfCtx.id),pm=m.pm||[],sm=(m.sm||[]).filter(k=>!pm.includes(k));
+  $('musTitle').textContent=m.n;
+  $('musFig').innerHTML=pm.length||sm.length?MF.svg(pm,sm,{labels:true,title:'Spieren van '+m.n}):'<p class="note">Nog geen spieren gekozen.</p>';
+  $('musLeg').innerHTML=(pm.length?`<span><i class="pr"></i>Hoofdspier: ${esc(MF.names(pm).join(', '))}</span>`:'')+(sm.length?`<span><i class="se"></i>Helpt mee: ${esc(MF.names(sm).join(', '))}</span>`:'');
+  $('musFig').classList.toggle('ed',mfCtx.edit);$('musEdit').hidden=!mfCtx.edit;$('musEditBtn').hidden=mfCtx.edit;$('musAuto').hidden=!mfCtx.edit;
+  if(mfCtx.edit)$('musEdit').innerHTML=MF.groups.map(g=>{const v=pm.includes(g.k)?'p':sm.includes(g.k)?'s':'';
+    return `<div class="mrow"><span>${esc(g.n)}</span><div class="seg" role="group" aria-label="${esc(g.n)}">${[['','Niet'],['p','Hoofd'],['s','Helpt']].map(([x,l])=>`<button type="button" data-g="${g.k}" data-v="${x}" aria-pressed="${v===x}" class="${x}">${l}</button>`).join('')}</div></div>`}).join('')}
+function closeMus(){$('musModal').hidden=true;document.body.classList.remove('modal-open');mfCtx=null;render()}
+$('musEdit').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||!mfCtx)return;const m=LB(mfCtx.id),k=b.dataset.g;
+  m.pm=(m.pm||[]).filter(x=>x!==k);m.sm=(m.sm||[]).filter(x=>x!==k);if(b.dataset.v==='p')m.pm.push(k);if(b.dataset.v==='s')m.sm.push(k);save();drawMus()});
+$('musEditBtn').addEventListener('click',()=>{if(mfCtx){mfCtx.edit=true;drawMus()}});
+$('musAuto').addEventListener('click',()=>{if(!mfCtx)return;const m=LB(mfCtx.id),g=MF.guess(m.n);m.pm=g.pm;m.sm=g.sm;save();drawMus()});
+$('musClose').addEventListener('click',closeMus);$('musDone').addEventListener('click',closeMus);
+$('musModal').addEventListener('click',e=>{if(e.target===$('musModal'))closeMus()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('musModal').hidden)closeMus()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b)return;e.preventDefault();openMus(+b.dataset.mf,!!b.dataset.edit)});
 
 import('./sync.js').catch(()=>{});
 const start=()=>{applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};

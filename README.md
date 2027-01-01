@@ -37,3 +37,6 @@ Daarna verschijnt bij *Instellingen → Account en synchronisatie* de knop **Aan
 
 Gewone statische bestanden, geen build-stap: `index.html`, `styles.css`, `app.js`, `sync.js`, `sw.js`, `manifest.webmanifest`. De Firebase SDK staat in `vendor/firebase/`.
 Pas bij elke wijziging `VERSION` in `sw.js` aan, zodat geïnstalleerde apps de nieuwe versie ophalen.
+
+## Spierfiguren
+`muscles.js` bevat een eigen anatomische tekening (voor- en achterkant). Per oefening staan hoofdspieren (`pm`) en hulpspieren (`sm`); die worden bij nieuwe of bestaande oefeningen automatisch ingevuld op basis van de naam en zijn aan te passen op de pagina Oefeningen. Traint een oefening alleen benen of alleen bovenlichaam, dan zoomt de figuur daarop in.
