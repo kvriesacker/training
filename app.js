@@ -174,12 +174,13 @@ function renderPick(){const M=$('wkModal'),nw=pickAt??S.weeks.length;$('wkPick')
   if(!pickOpen){if(!M.hidden){M.hidden=true;if($('fsEd').hidden&&!wo)document.body.classList.remove('modal-open')}pickSel=null;return}
   const sg=suggestTpl(nw),sr=suggestRw(nw);if(!tplById(pickSel))pickSel=sg?.id||S.tpls[0]?.id;
   $('wkmTitle').textContent=pickAt!=null?`Week ${nw+1} aanmaken`:'Week toevoegen';
-  $('wkmSub').textContent=`Week ${nw+1} · ${dm(dayDate(nw,0))} – ${dm(dayDate(nw,6))}. Kies welke weekindeling deze week krijgt.`;
+  $('wkmSub').textContent=`Week ${nw+1} · ${dm(dayDate(nw,0))} – ${dm(dayDate(nw,6))}. Tik op de weekindeling die deze week krijgt.`;
   $('wkmSug').hidden=!sr;$('wkmSug').textContent=sr?`Voorstel: een herstelweek. ${lastRw(nw)<0?'Je had nog geen herstelweek':'Je laatste herstelweek was week '+(lastRw(nw)+1)+' ('+wkRange(lastRw(nw))+')'}; je herstelt om de ${rwN()} weken.`:'';
   $('wkmList').innerHTML=[sg,...S.tpls.filter(t=>t!==sg)].filter(Boolean).map(T=>{const nTr=T.days.reduce((a,L,i)=>a+(T.rest?.[i]?0:L.length),0),nR=(T.rest||[]).filter(Boolean).length;
-    return `<label class="wkopt${T.id===pickSel?' on':''}"><input type="radio" name="wkTpl" value="${esc(T.id)}" ${T.id===pickSel?'checked':''}>
-      <span class="setm"><b>${esc(T.name)}${T.rw?' <em class="rwb">herstelweek</em>':''}${T===sg?' <em class="sgb">voorgesteld</em>':''}</b><small>${nTr} training${nTr===1?'':'en'}${nR?' · '+nR+' rustdag'+(nR===1?'':'en'):''}</small>${tplStrip(T)}</span></label>`}).join('');
-  if(M.hidden){M.hidden=false;document.body.classList.add('modal-open');setTimeout(()=>$('wkmList').querySelector('input:checked')?.focus(),30)}}
+    return `<button type="button" class="card tplc wkopt${T===sg?' sg':''}" data-t="${esc(T.id)}" aria-label="Week aanmaken met ${esc(T.name)}">
+      <span class="setm"><b>${esc(T.name)}${T.rw?' <em class="rwb">herstelweek</em>':''}${T===sg?' <em class="sgb">voorgesteld</em>':''}</b><small>${nTr} training${nTr===1?'':'en'}${nR?' · '+nR+' rustdag'+(nR===1?'':'en'):''}</small>${tplStrip(T)}</span>
+      <span class="setedit" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span></button>`}).join('');
+  if(M.hidden){M.hidden=false;document.body.classList.add('modal-open');setTimeout(()=>$('wkmList').querySelector('button')?.focus(),30)}}
 function weekStats(w){
   let n=0,c=0; for(let i=0;i<7;i++)tasksFor(w,i).forEach(t=>{if(t.o||t.extra)return;n++;if(isDone(t,w))c++});
   return [c,n];
@@ -519,7 +520,7 @@ onDays('click',e=>{
   if(b.classList.contains('addex')){const [w,i]=ctx(b);openExModal(w,i,b.closest('.task').dataset.tid);return}
   if(b.classList.contains('restore')){delete S.rm[b.dataset.key];save();render();return}
 });
-$('wkmList').addEventListener('change',e=>{if(e.target.name==='wkTpl'){pickSel=e.target.value;renderPick()}});
+$('wkmList').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;pickSel=b.dataset.t;$('wkmOk').click()});
 function closePick(){pickOpen=false;pickAt=null;renderPick()}
 $('wkmCancel').addEventListener('click',closePick);$('wkmClose').addEventListener('click',closePick);
 $('wkModal').addEventListener('click',e=>{if(e.target===$('wkModal'))closePick()});
