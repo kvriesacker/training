@@ -726,3 +726,4 @@ body.wo-open{overflow:hidden}
 .wkd em.wic.o{opacity:.5}
 .wkd em.wmore{width:auto;height:auto;background:none;font-style:normal;font-size:10px;font-weight:700;color:var(--mute)}
 .wkd{min-height:62px;align-content:start}
+/* Weken: voortgangsbalk niet tonen */ .prog{display:none!important}
