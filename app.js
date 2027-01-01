@@ -196,6 +196,11 @@ function taskHTML(t,w,i){
 }
 const dayTasks=(w,i)=>tasksFor(w,i).filter(t=>!t.o);
 const dayAllDone=(w,i)=>{const T=dayTasks(w,i);return T.length>0&&T.every(t=>isDone(t,w))};
+function cleanRates(){let ch=false;for(const key in S.rate){const m=/^w(\d+)d(\d+)/.exec(key);if(!m){continue}const w=+m[1],d=+m[2];
+  const t=S.weeks[w]?tasksFor(w,d).find(x=>x.g&&x.key===key):null;const R0=S.rate[key]||{};
+  for(const e in R0){let ok=false;if(t&&exOf(t).includes(+e)){const n=setsFor(w,+e,t);ok=n>0;for(let k=0;k<n;k++)if(!S.checks[sid(key,+e,k)])ok=false}
+    if(!ok){delete R0[e];ch=true}}
+  if(!Object.keys(R0).length){delete S.rate[key];ch=true}}return ch}
 function setDayAll(w,i,on){dayTasks(w,i).forEach(t=>{
   if(t.g)exOf(t).forEach(ex=>{for(let k=0;k<setsFor(w,ex,t);k++){const id=sid(t.key,ex,k);if(on)S.checks[id]=1;else delete S.checks[id]}});
   else{if(on)S.checks[t.id]=1;else delete S.checks[t.id]}})}
@@ -412,7 +417,7 @@ onDays('click',e=>{
   if(b.classList.contains('wostart')){const [w,i]=ctx(b);openWo(w,i,b.dataset.tid);return}
   if(b.classList.contains('gtog')){const k=b.dataset.key,op=!openG.has(k);if(op)openG.add(k);else openG.delete(k);b.setAttribute('aria-expanded',op);b.closest('.task').querySelector('.gymex').hidden=!op;return}
   if(b.classList.contains('tiptog')){S.showTips=!S.showTips;save();render();return}
-  if(b.classList.contains('dayall')){const [w,i]=ctx(b),on=!dayAllDone(w,i),g=dayTasks(w,i).find(t=>t.g&&!isDone(t,w));setDayAll(w,i,on);save();render();if(on&&g)setTimeout(()=>openRate(w,i,g.tid),250);return}
+  if(b.classList.contains('dayall')){const [w,i]=ctx(b),on=!dayAllDone(w,i),g=dayTasks(w,i).find(t=>t.g&&!isDone(t,w));setDayAll(w,i,on);cleanRates();save();render();if(on&&g)setTimeout(()=>openRate(w,i,g.tid),250);return}
   if(b.closest('.rate')){const s=b.dataset.s,ex=+b.dataset.e,v=b.dataset.v;S.rate[s]=S.rate[s]||{};
     if(S.rate[s][ex]===v)delete S.rate[s][ex];else S.rate[s][ex]=v;snap();
     b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.rate[s][ex]===x.dataset.v));return}
@@ -447,7 +452,7 @@ $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]|
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
 $('toggleHidden').addEventListener('click',()=>{S.showHidden=!S.showHidden;save();render()});
 $('start').addEventListener('change',e=>{if(e.target.value){S.start=e.target.value;S.week=null;save();render()}});
-$('reset').addEventListener('click',()=>{const w=curW();Object.keys(S.checks).forEach(k=>{if(k.startsWith(`w${w}d`))delete S.checks[k]});save();render()});
+$('reset').addEventListener('click',()=>{const w=curW();Object.keys(S.checks).forEach(k=>{if(k.startsWith(`w${w}d`))delete S.checks[k]});cleanRates();save();render()});
 onDays('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('kgin'))e.target.blur()});
 
 // ---------- Beheer-acties ----------
@@ -708,11 +713,11 @@ const woKg=(t,e)=>{const c=S.kg[t.key]?.[e];return c!==undefined&&c!==''?c:defKg
 const exSetsDone=(t,e)=>{let c=0;const n=setsFor(wo.w,e,t);for(let k=0;k<n;k++)if(S.checks[sid(t.key,e,k)])c++;return [c,n]};
 function nextOpen(t,j){const ex=exOf(t),n=ex.length;for(let d=1;d<n;d++){const k=(j+d)%n,[c,m]=exSetsDone(t,ex[k]);if(c<m)return k}return -1}
 function firstOpen(t){const ex=exOf(t);const j=ex.findIndex(e=>{const [c,n]=exSetsDone(t,e);return c<n});return j<0?0:j}
-function openWo(w,i,tid){wo={w,i,tid,j:0,was:false};const t=woT();if(!t)return;wo.j=firstOpen(t);wo.was=isDone(t,w);
+function openWo(w,i,tid){if(cleanRates())save();wo={w,i,tid,j:0,was:false};const t=woT();if(!t)return;wo.j=firstOpen(t);wo.was=isDone(t,w);
   $('wo').hidden=false;$('wo').classList.add('pills');document.body.classList.add('modal-open','wo-open');renderWo();$('wo').querySelector('.wo-x').focus()}
 function closeWo(fin){if(!wo)return;const {w,i,tid,was}=wo,t=woT();stopRest();wo=null;$('wo').hidden=true;$('wo').innerHTML='';document.body.classList.remove('modal-open','wo-open');render();
   if(t&&!was&&isDone(t,w))setTimeout(()=>openRate(w,i,tid),200)}
-function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps||m.reps,r=S.rate[t.key]?.[e],pr=prevRate(t.key,e);
+function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps||m.reps,r=c===n?S.rate[t.key]?.[e]:undefined,pr=prevRate(t.key,e);
   const pm=m.pm||[],sm=(m.sm||[]).filter(k=>!pm.includes(k));
   let sets='';for(let k=0;k<n;k++){const on=!!S.checks[sid(t.key,e,k)],lock=!on&&k>0&&!S.checks[sid(t.key,e,k-1)];sets+=`<button type="button" class="wo-set${on?' on':''}" data-wo="set" data-e="${e}" data-k="${k}" aria-pressed="${on}" ${lock?'disabled':''} aria-label="Set ${k+1}${on?', gedaan':lock?', eerst set '+k:''}"><span>${on?'<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':k+1}</span><small>${esc(reps)} herh.</small></button>`}
   return `<section class="wo-s" data-j="${j}" aria-label="${esc(m.n)}" ${j===wo.j?'':'aria-hidden="true"'}><div class="wo-in">
@@ -829,7 +834,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('musModal').hidden)closeM
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b)return;e.preventDefault();openMus(+b.dataset.mf,!!b.dataset.edit)});
 
 import('./sync.js').catch(()=>{});
-const start=()=>{applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
+const start=()=>{try{if(cleanRates())save()}catch(_){}applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
 start();
 }
 
