@@ -319,32 +319,65 @@ function renderLibAdmin(){
   const L=S.lib;
   $('libTrashCard').hidden=!S.trash.length;
   $('libTrash').innerHTML=S.trash.map(m=>`<div class="it"><b>${esc(m.n)}</b><span class="note">${esc(m.mg)}${m.at?' · verwijderd op '+esc(m.at):''}${m.was?.length?' · zat in '+m.was.map(w=>esc(setById(w.set)?.name||'')).filter(Boolean).join(', '):''}</span><button type="button" class="ib pri" data-a="lrest" data-l="${m.id}">Terugzetten</button></div>`).join('');
-  $('admLib').innerHTML=`<div class="lr h"><span>Naam</span><span>Sets</span><span>Herh.</span><span>Spiergroep</span><span>Spieren</span><span>Start kg</span><span>Stap kg</span><span>Tip</span><span></span></div>`+L.map((m,j)=>`<div class="lr" data-j="${j}">
-    <input type="text" id="lib-${m.id}-n" data-l="${m.id}" data-f="n" value="${esc(m.n)}" aria-label="Naam">
-    <label class="m"><span>Sets</span><input type="number" min="1" step="1" id="lib-${m.id}-sets" data-l="${m.id}" data-f="sets" value="${esc(m.sets)}" aria-label="Sets ${esc(m.n)}"></label>
-    <label class="m"><span>Herhalingen</span><input type="text" id="lib-${m.id}-reps" data-l="${m.id}" data-f="reps" value="${esc(m.reps)}" aria-label="Herhalingen ${esc(m.n)}"></label>
-    <label class="m"><span>Spiergroep</span><input type="text" id="lib-${m.id}-mg" data-l="${m.id}" data-f="mg" value="${esc(m.mg)}" aria-label="Spiergroep ${esc(m.n)}"></label>
-    <button type="button" class="mpick" data-mf="${m.id}" data-edit="1" aria-label="Spieren van ${esc(m.n)} kiezen">${window.MF&&((m.pm||[]).length||(m.sm||[]).length)?MF.svg(m.pm,m.sm,{gap:6}):'<span>Kies</span>'}</button>
-    <label class="m"><span>Start kg</span><input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" placeholder="10" aria-label="Startgewicht ${esc(m.n)}"></label>
-    <label class="m"><span>Stap kg</span><input type="number" min="0.5" step="0.5" inputmode="decimal" id="lib-${m.id}-step" data-l="${m.id}" data-f="step" value="${esc(m.step)}" aria-label="Ophogen per stap ${esc(m.n)}"></label>
-    <label class="m tipf"><span>Tip</span><input type="text" id="lib-${m.id}-tip" data-l="${m.id}" data-f="tip" value="${esc(m.tip)}" placeholder="Tip of instelling (optioneel)" aria-label="Tip ${esc(m.n)}"></label>
-    <span class="acts"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="lup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="ldown" data-j="${j}" ${j<L.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="ldel" data-l="${m.id}" aria-label="${esc(m.n)} verwijderen">×</button></span></div>`).join('');
+  $('admLib').innerHTML=L.map((m,j)=>`<div class="card exc" data-j="${j}"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button>
+    <button type="button" class="setopen" data-a="ledit" data-l="${m.id}" aria-label="${esc(m.n)} bewerken">
+      <span class="setfig sm" aria-hidden="true">${window.MF&&((m.pm||[]).length||(m.sm||[]).length)?MF.svg(m.pm,m.sm,{gap:6}):''}</span>
+      <span class="setm"><b>${esc(m.n)}</b><small>${esc(m.sets)} × ${esc(m.reps)} · ${m.kg!==''&&m.kg!=null?esc(fk(m.kg)):'10 kg'} · stap ${esc(String(m.step||5).replace('.',','))}</small>${window.MF&&(m.pm||[]).length?`<span class="setnames">${esc(MF.names(m.pm).join(', '))}</span>`:m.mg?`<span class="setnames">${esc(m.mg)}</span>`:''}</span>
+      <span class="setedit" aria-hidden="true">${PEN}</span></button></div>`).join('');
+  if(edK?.type==='ex')renderExEd();
 }
+function renderExEd(){const m=LB(edK.id);if(!m)return closeEd();const sc=$('fsEd').querySelector('.fs-body').scrollTop;$('fsTitle').textContent=m.n;
+  const pm=m.pm||[],sm=(m.sm||[]).filter(k=>!pm.includes(k)),inSets=S.sets.filter(st=>st.ex.includes(m.id));
+  $('fsBody').innerHTML=`<div class="sefig">${window.MF&&(pm.length||sm.length)?MF.svg(pm,sm,{crop:false,labels:true,gap:16}):''}<div class="mleg">${pm.length?`<span><i class="pr"></i>Hoofdspier: ${esc(MF.names(pm).join(', '))}</span>`:''}${sm.length?`<span><i class="se"></i>Helpt mee: ${esc(MF.names(sm).join(', '))}</span>`:''}${!pm.length&&!sm.length?'<span>Nog geen spieren gekozen.</span>':''}</div>
+    <div class="secta"><button type="button" class="ib" data-mf="${m.id}" data-edit="1">Spieren aanpassen</button></div></div>
+  <div class="card fform">
+    <label class="fl wide">Naam<input type="text" id="lib-${m.id}-n" data-l="${m.id}" data-f="n" value="${esc(m.n)}"></label>
+    <label class="fl">Sets<input type="number" min="1" step="1" inputmode="numeric" id="lib-${m.id}-sets" data-l="${m.id}" data-f="sets" value="${esc(m.sets)}"></label>
+    <label class="fl">Herhalingen<input type="text" id="lib-${m.id}-reps" data-l="${m.id}" data-f="reps" value="${esc(m.reps)}"></label>
+    <label class="fl">Startgewicht (kg)<input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" placeholder="10"></label>
+    <label class="fl">Stap per keer (kg)<input type="number" min="0.5" step="0.5" inputmode="decimal" id="lib-${m.id}-step" data-l="${m.id}" data-f="step" value="${esc(m.step)}"></label>
+    <label class="fl wide">Spiergroep (korte tekst)<input type="text" id="lib-${m.id}-mg" data-l="${m.id}" data-f="mg" value="${esc(m.mg)}" placeholder="Bv. borst"></label>
+    <label class="fl wide">Tip<textarea id="lib-${m.id}-tip" data-l="${m.id}" data-f="tip" rows="2" placeholder="Tip of instelling (optioneel)">${esc(m.tip)}</textarea></label>
+  </div>
+  <p class="note">${inSets.length?'Zit in: '+inSets.map(st=>esc(st.name)).join(', '):'Zit nog in geen enkele set.'}</p>
+  <div class="card"><button type="button" class="ib del" data-a="ldel" data-l="${m.id}">Oefening verwijderen</button></div>`;
+  $('fsEd').querySelector('.fs-body').scrollTop=sc}
 let confirmDel=null;
 function renderSetsAdmin(){
   $('setTrashCard').hidden=!S.trashSets.length;
   $('setTrash').innerHTML=S.trashSets.map(st=>`<div class="it"><b>${esc(st.name)}</b><span class="note">${st.ex.length} oefeningen${st.at?' · verwijderd op '+esc(st.at):''}</span><button type="button" class="ib pri" data-a="srest" data-set="${esc(st.id)}">Terugzetten</button></div>`).join('');
-  $('admSets').innerHTML=S.sets.map(st=>{const used=allTplDays().some(({L})=>L.some(it=>it.type==='gym:'+st.id)),ex=st.ex.filter(LB),ov=st.ov||{},rest=S.lib.filter(m=>!st.ex.includes(m.id));return `<div class="card">
-    <div class="addrow" style="margin:0 0 8px"><input type="text" id="set-${esc(st.id)}-name" data-set="${esc(st.id)}" value="${esc(st.name)}" aria-label="Naam van de set" style="flex:1;font-weight:700"><button type="button" class="ib del" data-a="sdel" data-set="${esc(st.id)}">Set verwijderen</button></div>
+  $('admSets').innerHTML=S.sets.map(st=>{const used=allTplDays().some(({L})=>L.some(it=>it.type==='gym:'+st.id)),ex=st.ex.filter(LB);
+    const pm=new Set(),sm=new Set();ex.forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
+    return `<div class="card setc" data-set="${esc(st.id)}"><button type="button" class="dh" aria-label="${esc(st.name)} verslepen" title="Verslepen">${DRAG_ICON}</button>
+      <button type="button" class="setopen" data-a="sedit" data-set="${esc(st.id)}" aria-label="${esc(st.name)} bewerken">
+        <span class="setfig" aria-hidden="true">${window.MF&&pm.size?MF.svg([...pm],[...sm],{crop:false,gap:6}):''}</span>
+        <span class="setm"><b>${esc(st.name)}</b><small>${ex.length} oefening${ex.length===1?'':'en'}${used?' · in je weekindeling':''}</small><span class="setnames">${ex.map(e=>esc(LB(e).n)).join(' · ')||'Nog geen oefeningen'}</span></span>
+        <span class="setedit" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+      </button></div>`}).join('');
+  renderSetEd()}
+let edK=null,setEdId=null;
+const PEN='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+function openEd(type,id){edK={type,id};setEdId=type==='set'?id:null;$('fsEd').hidden=false;document.body.classList.add('modal-open','wo-open');renderEd();$('fsEd').querySelector('.fs-body').scrollTop=0;$('fsClose').focus()}
+function closeEd(){if($('fsEd').hidden)return;const t=edK?.type;edK=null;setEdId=null;$('fsEd').hidden=true;$('fsBody').innerHTML='';document.body.classList.remove('modal-open','wo-open');
+  if(t==='set')renderSetsAdmin();if(t==='ex')renderLibAdmin();if(t==='act')renderActsAdmin()}
+function renderEd(){if(!edK)return;if(edK.type==='set')renderSetEd();if(edK.type==='ex')renderExEd();if(edK.type==='act')renderActEd()}
+const closeSetEd=closeEd;
+function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-body').scrollTop;
+  const st=setById(setEdId);if(!st){if(setEdId)closeSetEd();return}
+  {const used=allTplDays().some(({L})=>L.some(it=>it.type==='gym:'+st.id)),ex=st.ex.filter(LB),ov=st.ov||{},rest=S.lib.filter(m=>!st.ex.includes(m.id));$('fsTitle').textContent=st.name;const pm=new Set(),sm=new Set();ex.forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
+  $('fsBody').innerHTML=`${window.MF&&pm.size?`<div class="sefig">${MF.svg([...pm],[...sm],{crop:false,labels:true,gap:16})}<div class="mleg"><span><i class="pr"></i>${esc(MF.names([...pm]).join(', '))}</span>${sm.size?`<span><i class="se"></i>${esc(MF.names([...sm]).join(', '))}</span>`:''}</div></div>`:''}<div class="card">
+    <div class="addrow" style="margin:0 0 8px"><input type="text" id="set-${esc(st.id)}-name" data-set="${esc(st.id)}" value="${esc(st.name)}" aria-label="Naam van de set" style="flex:1;font-weight:700"></div>
     ${used?`<p class="note" style="margin:0 0 6px">Gebruikt in je weekindeling.</p>`:''}
     <p class="note" style="margin:0 0 4px">Sets, herhalingen en kg hier invullen als ze in deze set anders zijn dan op de pagina Oefeningen; leeg laten = standaard.</p>
     ${ex.map((id,j)=>{const m=LB(id),o=ov[id]||{};return `<div class="it sr" data-set="${esc(st.id)}" data-j="${j}"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><b>${esc(m.n)}</b>
       <label class="m">Sets<input type="number" min="1" step="1" id="ov-${esc(st.id)}-${id}-sets" data-set="${esc(st.id)}" data-l="${id}" data-o="sets" value="${esc(o.sets)}" placeholder="${esc(m.sets)}"></label>
       <label class="m">Herh.<input type="text" id="ov-${esc(st.id)}-${id}-reps" data-set="${esc(st.id)}" data-l="${id}" data-o="reps" value="${esc(o.reps)}" placeholder="${esc(m.reps)}"></label>
       <label class="m">Kg<input type="number" min="0" step="0.5" inputmode="decimal" id="ov-${esc(st.id)}-${id}-kg" data-set="${esc(st.id)}" data-l="${id}" data-o="kg" value="${esc(o.kg)}" placeholder="${esc(m.kg)||'10'}"></label>
-      <span class="acts"><button type="button" class="ib" data-a="sup" data-set="${esc(st.id)}" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="sdown" data-set="${esc(st.id)}" data-j="${j}" ${j<ex.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="srm" data-set="${esc(st.id)}" data-l="${id}" aria-label="${esc(m.n)} uit set halen">×</button></span></div>`}).join('')||'<p class="note" style="margin:0">Nog geen oefeningen.</p>'}
-    ${rest.length?`<div class="addrow"><select id="setadd-${esc(st.id)}" aria-label="Oefening toevoegen aan ${esc(st.name)}">${rest.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="sadd" data-set="${esc(st.id)}">Toevoegen</button></div>`:''}
-    <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>`}).join('');
+      <span class="acts"><button type="button" class="ib del" data-a="srm" data-set="${esc(st.id)}" data-l="${id}" aria-label="${esc(m.n)} uit set halen">×</button></span></div>`}).join('')||'<p class="note" style="margin:0">Nog geen oefeningen.</p>'}
+    <div class="seadd">${rest.length?`<div class="addrow"><select id="setadd-${esc(st.id)}" aria-label="Oefening toevoegen aan ${esc(st.name)}">${rest.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="sadd" data-set="${esc(st.id)}">Toevoegen</button></div>`:''}<button type="button" class="ib" data-a="sbld" data-set="${esc(st.id)}">Kies op spier</button></div>
+    <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>
+    <div class="card"><button type="button" class="ib del" data-a="sdel" data-set="${esc(st.id)}">Set verwijderen</button></div>`}
+  $('fsEd').querySelector('.fs-body').scrollTop=sc
 }
 const THEMES=[
  {id:'auto',n:'Automatisch',d:'volgt je toestel',c:['#ffffff','#1f4fff','#0f1013']},
@@ -479,28 +512,34 @@ $('admWeek').addEventListener('click',e=>{const b=e.target.closest('button[data-
   if(b.dataset.a==='opt'){if(L[j].o)delete L[j].o;else L[j].o=1}
   if(b.dataset.a==='add'){const v=$('addType'+i).value;L.push({u:S.nu++,type:v})}
   save();renderWeekAdmin()});
-$('admLib').addEventListener('change',e=>{const t=e.target;if(!t.dataset.f)return;const m=LB(+t.dataset.l);if(!m)return;
+$('fsBody').addEventListener('change',e=>{if(edK?.type!=='ex')return;const t=e.target;if(!t.dataset.f)return;const m=LB(+t.dataset.l);if(!m)return;
   let v=t.value;if(t.dataset.f==='sets')v=Math.max(1,parseInt(v)||1);if(t.dataset.f==='n'&&!v.trim()){t.value=m.n;return}
-  m[t.dataset.f]=v;if(t.dataset.f==='n'&&window.MF&&!(m.pm||[]).length&&!(m.sm||[]).length){const g=MF.guess(v);m.pm=g.pm;m.sm=g.sm;snap();renderLibAdmin();return}snap()});
-$('admLib').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  m[t.dataset.f]=v;if(t.dataset.f==='n')$('fsTitle').textContent=v;if(t.dataset.f==='n'&&window.MF&&!(m.pm||[]).length&&!(m.sm||[]).length){const g=MF.guess(v);m.pm=g.pm;m.sm=g.sm;snap();renderLibAdmin();return}snap()});
+$('fsBody').addEventListener('click',e=>{if(edK?.type!=='ex')return;const b=e.target.closest('button[data-a]');if(!b)return;
   if(b.dataset.a==='lup')mv(S.lib,+b.dataset.j,-1);
   if(b.dataset.a==='ldown')mv(S.lib,+b.dataset.j,1);
   if(b.dataset.a==='ldel'){const id=+b.dataset.l,idx=S.lib.findIndex(x=>x.id===id);if(idx<0)return;
     const was=S.sets.flatMap(st=>{const pos=st.ex.indexOf(id);return pos>=0?[{set:st.id,pos}]:[]});
-    S.trash.unshift(Object.assign(clone(S.lib[idx]),{idx,was,at:dm(new Date())}));S.lib.splice(idx,1);S.sets.forEach(st=>st.ex=st.ex.filter(x=>x!==id))}
+    S.trash.unshift(Object.assign(clone(S.lib[idx]),{idx,was,at:dm(new Date())}));S.lib.splice(idx,1);S.sets.forEach(st=>st.ex=st.ex.filter(x=>x!==id));save();closeEd();renderLibAdmin();return}
   save();renderLibAdmin()});
 $('libTrash').addEventListener('click',e=>{const b=e.target.closest('button[data-a=lrest]');if(!b)return;const it=S.trash.find(x=>x.id===+b.dataset.l);if(it)restoreEx(it);save();renderLibAdmin()});
 $('newExBtn').addEventListener('click',()=>{const n=$('newExName').value.trim();if(!n){$('newExName').focus();return}
   S.lib.push({id:S.nl++,n,sets:3,reps:'12',mg:'',kg:'',step:5,...(window.MF?MF.guess(n):{pm:[],sm:[]})});$('newExName').value='';save();renderLibAdmin();
-  const last=document.querySelector('#admLib .lr:last-child input');if(last)last.focus()});
+  openEd('ex',S.lib[S.lib.length-1].id)});
 $('newExName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newExBtn').click()});
-$('admSets').addEventListener('change',e=>{const t=e.target,st=setById(t.dataset.set);if(!st)return;
+$('fsBody').addEventListener('change',e=>{if(edK?.type!=='set')return;const t=e.target,st=setById(t.dataset.set);if(!st)return;
   if(t.dataset.o){const id=+t.dataset.l;st.ov=st.ov||{};const o=st.ov[id]=st.ov[id]||{};if(t.value==='')delete o[t.dataset.o];else o[t.dataset.o]=t.dataset.o==='sets'?Math.max(1,parseInt(t.value)||1):t.value;if(!Object.keys(o).length)delete st.ov[id];snap();return}
-  if(t.id===`set-${st.id}-name`){const v=t.value.trim();if(v)st.name=v;else t.value=st.name;save()}});
-$('admSets').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.set,st=setById(id);if(!st)return;const a=b.dataset.a;
+  if(t.id===`set-${st.id}-name`){const v=t.value.trim();if(v)st.name=v;else t.value=st.name;save();$('fsTitle').textContent=st.name}});
+$('admSets').addEventListener('click',e=>{const b=e.target.closest('[data-a=sedit]');if(b)openEd('set',b.dataset.set)});
+$('admLib').addEventListener('click',e=>{const b=e.target.closest('[data-a=ledit]');if(b)openEd('ex',+b.dataset.l)});
+$('admActs').addEventListener('click',e=>{const b=e.target.closest('[data-a=aedit]');if(b)openEd('act',b.dataset.act)});
+$('fsClose').addEventListener('click',closeEd);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fsEd').hidden&&$('bldModal').hidden&&$('musModal').hidden)closeEd()});
+$('fsBody').addEventListener('click',e=>{if(edK?.type!=='set')return;const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.set,st=setById(id);if(!st)return;const a=b.dataset.a;
+  if(a==='sbld'){openBld('setadd',{set:id});return}
   if(a==='sdel'){const idx=S.sets.indexOf(st),days=[];
     allTplDays().forEach(({t,L,d})=>{for(let j=L.length-1;j>=0;j--)if(L[j].type==='gym:'+id){days.push({tp:t.id,d,j,it:L[j]});L.splice(j,1)}});
-    S.trashSets.unshift(Object.assign(clone(st),{idx,days:days.reverse(),at:dm(new Date())}));S.sets.splice(idx,1);save();renderSetsAdmin();return}
+    S.trashSets.unshift(Object.assign(clone(st),{idx,days:days.reverse(),at:dm(new Date())}));S.sets.splice(idx,1);save();closeSetEd();renderSetsAdmin();return}
   st.ex=st.ex.filter(LB);
   if(a==='sup')mv(st.ex,+b.dataset.j,-1);
   if(a==='sdown')mv(st.ex,+b.dataset.j,1);
@@ -512,11 +551,12 @@ $('setTrash').addEventListener('click',e=>{const b=e.target.closest('button[data
   (t.days||[]).forEach(x=>{const L=(tplById(x.tp)||S.tpls[0]).days[x.d];if(!L.some(y=>y.u===x.it.u))L.splice(Math.min(x.j,L.length),0,x.it)});
   S.trashSets=S.trashSets.filter(x=>x!==t);save();renderSetsAdmin()});
 enableDrag($('admWeek'),'.wi',r=>r.dataset.d,(row,from,to)=>{moveTo(tplA().days[+row.dataset.d],from,to);save();renderWeekAdmin()});
-enableDrag($('admLib'),'.lr:not(.h)',()=>1,(row,from,to)=>{moveTo(S.lib,from,to);save();renderLibAdmin()});
-enableDrag($('admActs'),'.card.act',()=>1,(row,from,to)=>{moveTo(S.acts,from,to);save();renderActsAdmin()});
-enableDrag($('admSets'),'.sr',r=>r.dataset.set,(row,from,to)=>{const st=setById(row.dataset.set);if(!st)return;st.ex=st.ex.filter(LB);moveTo(st.ex,from,to);save();renderSetsAdmin()});
+enableDrag($('admLib'),'.exc',()=>1,(row,from,to)=>{moveTo(S.lib,from,to);save();renderLibAdmin()});
+enableDrag($('admActs'),'.actc',()=>1,(row,from,to)=>{moveTo(S.acts,from,to);save();renderActsAdmin()});
+enableDrag($('admSets'),'.setc',()=>1,(row,from,to)=>{moveTo(S.sets,from,to);save();renderSetsAdmin()});
+enableDrag($('fsBody'),'.sr',r=>r.dataset.set,(row,from,to)=>{const st=setById(row.dataset.set);if(!st)return;st.ex=st.ex.filter(LB);moveTo(st.ex,from,to);save();renderSetsAdmin()});
 $('newSetBtn').addEventListener('click',()=>{const n=$('newSetName').value.trim();if(!n){$('newSetName').focus();return}
-  S.sets.push({id:'s'+Date.now().toString(36),name:n,ex:[]});$('newSetName').value='';save();renderSetsAdmin()});
+  const sid2='s'+Date.now().toString(36);S.sets.push({id:sid2,name:n,ex:[]});$('newSetName').value='';save();renderSetsAdmin();openEd('set',sid2)});
 $('newSetName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newSetBtn').click()});
 let rc=0;$('resetCfg').addEventListener('click',e=>{if(!rc){rc=1;e.target.textContent='Zeker? Tik nogmaals';return}
   rc=0;S.lib=clone(DEF_LIB);S.sets=clone(DEF_SETS);S.acts=clone(DEF_ACTS);S.tplSel=null;save();e.target.textContent='Hersteld';setTimeout(()=>e.target.textContent='Standaard herstellen',1500);renderSetsAdmin()});
@@ -545,21 +585,30 @@ function planEditor(a){const P=a.plan,id=esc(a.id),days=Object.keys(P.slots||{})
       <td><button type="button" class="ib pnb${nt?' on':''}" data-a="pnote" data-act="${id}" data-w="${w}" aria-label="Notitie week ${w+1}" title="Notitie">✎</button></td></tr>`;
     if(nt||op)h+=`<tr class="pnote"><td colspan="${days.length+2}"><input type="text" data-act="${id}" data-note="${w}" value="${esc(nt||'')}" placeholder="Notitie voor week ${w+1}, bv. tempoloop of wedstrijd"></td></tr>`}
   return h+`</tbody></table></div></div>`}
-function renderActsAdmin(){
+function renderActEd(){const a=actById(edK.id);if(!a)return closeEd();const sc=$('fsEd').querySelector('.fs-body').scrollTop;$('fsTitle').textContent=a.n;
   const F=[['s','Beschrijving','Bv. rustig praattempo','input'],['rs','Herstelweek-variant','Bv. kort en rustig','input'],['d','Uitleg','Oefeningen, tempo, tips…','textarea']];
-  $('admActs').innerHTML=S.acts.map((a,j)=>{const id=esc(a.id),shown=F.filter(f=>a[f[0]]||actOpen.has(a.id+':'+f[0])),hidden=F.filter(f=>!shown.includes(f));
-    return `<div class="card act" data-j="${j}">
-    <div class="addrow" style="margin:0"><input type="text" id="act-${id}-n" data-act="${id}" data-f="n" value="${esc(a.n)}" aria-label="Naam" style="flex:1;font-weight:700">
-      <span class="acts"><button type="button" class="dh" aria-label="${esc(a.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="aup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="adown" data-j="${j}" ${j<S.acts.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="adel" data-act="${id}" aria-label="${esc(a.n)} verwijderen">×</button></span></div>
+  const id=esc(a.id),shown=F.filter(f=>a[f[0]]||actOpen.has(a.id+':'+f[0])),hidden=F.filter(f=>!shown.includes(f));
+  $('fsBody').innerHTML=`<div class="card act">
+    <label class="fl">Naam<input type="text" id="act-${id}-n" data-act="${id}" data-f="n" value="${esc(a.n)}" style="font-weight:700"></label>
     ${shown.map(f=>`<div class="flw"><button type="button" class="ib rmf" data-a="rmf" data-act="${id}" data-f2="${f[0]}" aria-label="${f[1]} verwijderen" title="Veld verwijderen">×</button><label class="fl">${f[1]}${f[3]==='textarea'?`<textarea id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" rows="3" placeholder="${f[2]}">${esc(a[f[0]])}</textarea>`:`<input type="text" id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" value="${esc(a[f[0]])}" placeholder="${f[2]}">`}</label></div>`).join('')}
     <div class="addf">${hidden.map(f=>`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="${f[0]}">+ ${f[1]}</button>`).join('')}
       <label class="chk planchk"><input type="checkbox" data-act="${id}" data-p="on" ${a.plan?.on?'checked':''}>Schema over weken</label></div>
     ${a.plan?.on?planEditor(a):''}
-  </div>`}).join('');
+  </div>
+  <div class="card"><button type="button" class="ib del" data-a="adel" data-act="${id}">Activiteit verwijderen</button></div>`;
+  $('fsEd').querySelector('.fs-body').scrollTop=sc}
+function renderActsAdmin(){
+  const F=[['s','Beschrijving','Bv. rustig praattempo','input'],['rs','Herstelweek-variant','Bv. kort en rustig','input'],['d','Uitleg','Oefeningen, tempo, tips…','textarea']];
+  $('admActs').innerHTML=S.acts.map((a,j)=>`<div class="card actc" data-j="${j}"><button type="button" class="dh" aria-label="${esc(a.n)} verslepen" title="Verslepen">${DRAG_ICON}</button>
+    <button type="button" class="setopen" data-a="aedit" data-act="${esc(a.id)}" aria-label="${esc(a.n)} bewerken">
+      <span class="acticon" aria-hidden="true">${esc((a.n||'?').trim().charAt(0).toUpperCase())}</span>
+      <span class="setm"><b>${esc(a.n)}</b>${a.s?`<small>${esc(a.s)}</small>`:''}${a.plan?.on?`<span class="setnames">Schema over ${esc(a.plan.weeks||12)} weken</span>`:''}</span>
+      <span class="setedit" aria-hidden="true">${PEN}</span></button></div>`).join('');
+  if(edK?.type==='act')renderActEd();
   $('actTrashCard').hidden=!S.trashActs.length;
   $('actTrash').innerHTML=S.trashActs.map(a=>`<div class="it"><b>${esc(a.n)}</b><span class="note">${a.at?'verwijderd op '+esc(a.at):''}</span><button type="button" class="ib pri" data-a="arest" data-act="${esc(a.id)}">Terugzetten</button></div>`).join('');
 }
-$('admActs').addEventListener('change',e=>{const t=e.target,a=actById(t.dataset.act);if(!a)return;
+$('fsBody').addEventListener('change',e=>{if(edK?.type!=='act')return;const t=e.target,a=actById(t.dataset.act);if(!a)return;
   if(t.dataset.p||t.dataset.slot!==undefined||t.dataset.ov||t.dataset.note!==undefined){a.plan=a.plan||{on:false,unit:'km',rw:70,weeks:12,slots:{},ov:{},notes:{}};const P=a.plan;P.slots=P.slots||{};P.ov=P.ov||{};P.notes=P.notes||{};
     if(t.dataset.p==='on')P.on=t.checked;
     else if(t.dataset.p)P[t.dataset.p]=t.value;
@@ -568,20 +617,20 @@ $('admActs').addEventListener('change',e=>{const t=e.target,a=actById(t.dataset.
     else{if(t.value.trim())P.notes[t.dataset.note]=t.value.trim();else delete P.notes[t.dataset.note]}
     save();if(!t.dataset.ov&&t.dataset.note===undefined)renderActsAdmin();else if(t.dataset.ov)t.classList.toggle('ov',t.value!=='');return}
   if(!t.dataset.f)return;
-  if(t.dataset.f==='n'&&!t.value.trim()){t.value=a.n;return}a[t.dataset.f]=t.dataset.f==='n'?t.value.trim():t.value;save()});
-$('admActs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  if(t.dataset.f==='n'&&!t.value.trim()){t.value=a.n;return}a[t.dataset.f]=t.dataset.f==='n'?t.value.trim():t.value;if(t.dataset.f==='n')$('fsTitle').textContent=a.n;save()});
+$('fsBody').addEventListener('click',e=>{if(edK?.type!=='act')return;const b=e.target.closest('button[data-a]');if(!b)return;
   if(b.dataset.a==='rmf'){const a=actById(b.dataset.act);if(a){a[b.dataset.f2]='';actOpen.delete(a.id+':'+b.dataset.f2);save();renderActsAdmin()}return}
   if(b.dataset.a==='addf'){actOpen.add(b.dataset.act+':'+b.dataset.f2);renderActsAdmin();$(`act-${b.dataset.act}-${b.dataset.f2}`)?.focus();return}
   if(b.dataset.a==='pday'){const a=actById(b.dataset.act),P=a.plan,i=b.dataset.i;if(P.slots[i])delete P.slots[i];else{const prev=Object.values(P.slots)[0];P.slots[i]={start:prev?.start??(P.unit==='min'?30:5),step:prev?.step??(P.unit==='min'?5:0.5),max:prev?.max??''}}save();renderActsAdmin();return}
   if(b.dataset.a==='pnote'){const k=b.dataset.act+':n'+b.dataset.w;if(actOpen.has(k))actOpen.delete(k);else actOpen.add(k);renderActsAdmin();document.querySelector(`[data-act="${b.dataset.act}"][data-note="${b.dataset.w}"]`)?.focus();return}
   if(b.dataset.a==='aup')mv(S.acts,+b.dataset.j,-1);
   if(b.dataset.a==='adown')mv(S.acts,+b.dataset.j,1);
-  if(b.dataset.a==='adel'){const idx=S.acts.findIndex(x=>x.id===b.dataset.act);if(idx<0)return;S.trashActs.unshift(Object.assign(clone(S.acts[idx]),{idx,at:dm(new Date())}));S.acts.splice(idx,1)}
+  if(b.dataset.a==='adel'){const idx=S.acts.findIndex(x=>x.id===b.dataset.act);if(idx<0)return;S.trashActs.unshift(Object.assign(clone(S.acts[idx]),{idx,at:dm(new Date())}));S.acts.splice(idx,1);save();closeEd();renderActsAdmin();return}
   save();renderActsAdmin()});
 $('actTrash').addEventListener('click',e=>{const b=e.target.closest('button[data-a=arest]');if(!b)return;const t=S.trashActs.find(x=>x.id===b.dataset.act);if(!t)return;
   const a=clone(t);delete a.idx;delete a.at;S.acts.splice(Math.min(t.idx??S.acts.length,S.acts.length),0,a);S.trashActs=S.trashActs.filter(x=>x!==t);save();renderActsAdmin()});
 $('newActBtn').addEventListener('click',()=>{const n=$('newActName').value.trim();if(!n){$('newActName').focus();return}
-  const id='a'+Date.now().toString(36);S.acts.push({id,n,s:'',rs:'',d:''});$('newActName').value='';save();renderActsAdmin();$(`act-${id}-s`)?.focus()});
+  const id='a'+Date.now().toString(36);S.acts.push({id,n,s:'',rs:'',d:''});$('newActName').value='';save();renderActsAdmin();openEd('act',id)});
 $('newActName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newActBtn').click()});
 
 // ---------- Back-up ----------
@@ -830,9 +879,9 @@ function bldAuto(){const C=bldCands(),pick=new Set();
     const best=C.filter(c=>!pick.has(c.k)&&c.pm.includes(g)).sort((a,b)=>(b.lib-a.lib)||b.sc-a.sc)[0]||C.find(c=>!pick.has(c.k)&&c.sm.includes(g));if(best)pick.add(best.k)});
   bld.pick=pick}
 function bldName(){const n=MF.names(bld.sel);if(!n.length)return '';const a=n.length>3?[...n.slice(0,3),'meer']:n;const t=a.length>1?a.slice(0,-1).join(', ')+' en '+a[a.length-1]:a[0];return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()}
-function openBld(mode,ctx){const t=ctx?findT(ctx.w,ctx.i,ctx.tid):null;bld={mode,ctx,sel:[],pick:new Set(),name:'',nameSet:false,have:t?exOf(t):[]};
+function openBld(mode,ctx){const t=ctx&&ctx.tid!==undefined?findT(ctx.w,ctx.i,ctx.tid):null,ss=mode==='setadd'?setById(ctx.set):null;bld={mode,ctx,sel:[],pick:new Set(),name:'',nameSet:false,have:t?exOf(t):ss?ss.ex.slice():[]};
   $('bldTitle').textContent=mode==='set'?'Set samenstellen':'Oefeningen kiezen op spier';$('bldModal').hidden=false;document.body.classList.add('modal-open');drawBld();$('bldClose').focus()}
-function closeBld(){$('bldModal').hidden=true;bld=null;if(!wo&&$('exModal').hidden)document.body.classList.remove('modal-open');if(wo)renderWo(true)}
+function closeBld(){$('bldModal').hidden=true;bld=null;if(!wo&&$('exModal').hidden&&$('fsEd').hidden)document.body.classList.remove('modal-open');if(wo)renderWo(true)}
 function drawBld(keepScroll){const b=$('bldBody'),st=b.scrollTop,sel=bld.sel,C=bldCands();
   $('bldFig').innerHTML=MF.svg(sel,[],{crop:false,both:true,pick:true,labels:true,gap:18,title:'Tik op een spier om ze aan of uit te zetten'});
   $('bldChips').innerHTML=(bld.all?MF.groups:MF.groups.filter(g=>sel.includes(g.k))).map(g=>`<button type="button" class="chip" data-g="${g.k}" aria-pressed="${sel.includes(g.k)}">${esc(g.n)}${!bld.all?' <span aria-hidden="true">×</span>':''}</button>`).join('')
@@ -860,6 +909,7 @@ $('bldOk').addEventListener('click',()=>{if(!bld||!bld.pick.size)return;const C=
     S.lib.push({id,n:x.n,sets:3,reps:'12',mg:MF.names(x.pm).join(', '),kg:'',tip:x.tip||'',step:x.pm.some(g=>['biceps','triceps','schouders','onderarmen','achterschouders'].includes(g))?2.5:5,pm:x.pm.slice(),sm:x.sm.slice()});ids.push(id)});
   if(bld.mode==='set'){const name=(bld.name||'').trim()||bldName()||'Nieuwe set',id='s'+Date.now().toString(36);S.sets.push({id,name,ex:ids,ov:{}});save();closeBld();renderSetsAdmin();renderLibAdmin?.();
     setTimeout(()=>{const el=$(`set-${id}-name`);if(el){el.closest('.card').scrollIntoView({block:'start',behavior:'smooth'});el.closest('.card').classList.add('flash')}},60);return}
+  if(bld.mode==='setadd'){const st=setById(bld.ctx.set);if(st)ids.forEach(id=>{if(!st.ex.includes(id))st.ex.push(id)});save();closeBld();renderSetsAdmin();renderLibAdmin?.();return}
   const {w,i,tid}=bld.ctx,t=findT(w,i,tid);if(t){const k=t.key;ids.forEach(id=>{if((S.rm[k]||[]).includes(id)){S.rm[k]=S.rm[k].filter(x=>x!==id);if(!S.rm[k].length)delete S.rm[k]}
     else if(!(t.ex||[]).includes(id)){(S.addEx[k]=S.addEx[k]||[]);if(!S.addEx[k].includes(id))S.addEx[k].push(id)}})}
   save();closeBld();render()});
@@ -879,7 +929,7 @@ function drawMus(){const m=LB(mfCtx.id),pm=m.pm||[],sm=(m.sm||[]).filter(k=>!pm.
   $('musFig').classList.toggle('ed',mfCtx.edit);$('musEdit').hidden=!mfCtx.edit;$('musEditBtn').hidden=mfCtx.edit;$('musAuto').hidden=!mfCtx.edit;
   if(mfCtx.edit)$('musEdit').innerHTML=MF.groups.map(g=>{const v=pm.includes(g.k)?'p':sm.includes(g.k)?'s':'';
     return `<div class="mrow"><span>${esc(g.n)}</span><div class="seg" role="group" aria-label="${esc(g.n)}">${[['','Niet'],['p','Hoofd'],['s','Helpt']].map(([x,l])=>`<button type="button" data-g="${g.k}" data-v="${x}" aria-pressed="${v===x}" class="${x}">${l}</button>`).join('')}</div></div>`}).join('')}
-function closeMus(){$('musModal').hidden=true;if(!wo)document.body.classList.remove('modal-open');mfCtx=null;render();if(wo)renderWo(true)}
+function closeMus(){$('musModal').hidden=true;if(!wo&&$('fsEd').hidden)document.body.classList.remove('modal-open');mfCtx=null;render();if(wo)renderWo(true)}
 $('musEdit').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||!mfCtx)return;const m=LB(mfCtx.id),k=b.dataset.g;
   m.pm=(m.pm||[]).filter(x=>x!==k);m.sm=(m.sm||[]).filter(x=>x!==k);if(b.dataset.v==='p')m.pm.push(k);if(b.dataset.v==='s')m.sm.push(k);save();drawMus()});
 $('musEditBtn').addEventListener('click',()=>{if(mfCtx){mfCtx.edit=true;drawMus()}});

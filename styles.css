@@ -599,3 +599,38 @@ body.wo-open{overflow:hidden}
 @media(max-width:560px){.bldcta{flex-direction:column;align-items:stretch}}
 .chip.more{border-style:dashed;color:var(--blue)}
 .chip span{margin-left:2px;opacity:.85}
+
+/* ---------- Sets: compacte lijst + bewerken op volledig scherm ---------- */
+.card.setc{display:flex;align-items:center;gap:6px;padding:10px 10px 10px 6px;margin-bottom:10px}
+.setc .dh{flex:none}
+.setopen{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left;color:var(--ink);min-height:0;cursor:pointer}
+.setfig{width:64px;flex:none}.setfig .mf{max-height:70px;width:auto;margin:0 auto}
+.setm{flex:1;min-width:0;display:grid;gap:2px}.setm b{font-size:16px}.setm small{color:var(--mute);font-size:13px}
+.setnames{font-size:13px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.setedit{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);color:var(--blue);background:var(--bg)}
+.setopen:hover .setedit{border-color:var(--blue)}
+.fsed{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.fsed[hidden]{display:none}
+.fs-top{display:grid;grid-template-columns:96px 1fr 96px;align-items:center;gap:8px;padding:8px max(14px,calc(50% - 360px));border-bottom:1px solid var(--line)}
+.fs-top h2{margin:0;text-align:center;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-done{justify-self:end;min-height:42px;padding:0 14px;border-radius:21px;border:0;background:var(--blue);color:#fff;font-weight:800;display:flex;align-items:center;gap:6px}
+.fs-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.fs-in{max-width:720px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+.sefig{margin:0 0 10px}.sefig .mf{max-height:min(30vh,260px);width:auto;max-width:100%;margin:0 auto}
+.seadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.seadd .addrow{flex:1 1 260px;margin:0}
+.card.exc,.card.actc{display:flex;align-items:center;gap:6px;padding:10px 10px 10px 6px;margin-bottom:10px}
+.setfig.sm{width:52px}.setfig.sm .mf{max-height:62px}
+.acticon{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;background:color-mix(in srgb,var(--blue) 14%,var(--bg));color:var(--blue)}
+.fs-in.adm{padding-top:14px}
+.fs-in .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.secta{display:flex;justify-content:center;margin:4px 0 12px}
+.fform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fform .fl{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.fform .fl.wide{grid-column:1/-1}
+.fform input,.fform textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:500;color:var(--ink)}
+.fform textarea{min-height:64px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg)}
+.fs-in .card.act .fl{display:grid;gap:4px}
+.fs-in .sr{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"h n x" "f f f";align-items:center;gap:6px 8px;padding:10px 6px;border-top:1px solid var(--line)}
+.fs-in .sr>.dh{grid-area:h}.fs-in .sr>b{grid-area:n;font-size:15px}.fs-in .sr>.acts{grid-area:x}
+.fs-in .sr>label.m{width:auto}
+.fs-in .sr{grid-template-columns:auto repeat(3,minmax(0,1fr)) auto;grid-template-areas:"h n n n x" ". a b c ."}
+.fs-in .sr>label.m:nth-of-type(1){grid-area:a}.fs-in .sr>label.m:nth-of-type(2){grid-area:b}.fs-in .sr>label.m:nth-of-type(3){grid-area:c}
