@@ -676,9 +676,11 @@ let rtCtx=null;
 const usedKg=(t,e)=>{const v=S.kg[t.key]?.[e];return v!==undefined&&v!==''?+v:+defKg(t,e)};
 const stepOf=e=>+LB(e)?.step||5;
 const newKg=(t,e,r)=>{const k=usedKg(t,e);if(k===null||!r||r==='m')return k;return Math.max(0,k+(r==='e'?1:-1)*stepOf(e))};
-const effRate=(t,e)=>S.rate[t.key]?.[e]||prevRate(t.key,e)?.[0]||'m';
+const effRate=(t,e)=>S.rate[t.key]?.[e]||'m';
 const fk=v=>v===null||v===undefined||v===''?'–':String(v).replace('.',',')+' kg';
-function openRate(w,i,tid){const t=findT(w,i,tid);if(!t||!isDone(t,w))return;rtCtx={w,i,tid};drawRate();
+function openRate(w,i,tid){const t=findT(w,i,tid);if(!t||!isDone(t,w))return;rtCtx={w,i,tid};
+  // niets aangeduid: op het einde middelmatig aanduiden
+  const R1=S.rate[t.key]=S.rate[t.key]||{};exOf(t).forEach(e=>{if(!R1[e])R1[e]='m'});save();drawRate();
   $('rateModal').hidden=false;document.body.classList.add('modal-open');$('rateClose').focus()}
 function drawRate(){const {w,i,tid}=rtCtx,t=findT(w,i,tid),R0=S.rate[t.key]||{};
   $('rateTitle').textContent=`${t.t}: hoe ging het?`;
@@ -686,7 +688,7 @@ function drawRate(){const {w,i,tid}=rtCtx,t=findT(w,i,tid),R0=S.rate[t.key]||{};
   $('rateFig').innerHTML=window.MF&&pm.size?`${MF.svg([...pm],[...sm],{crop:false,labels:true,title:'Getrainde spieren'})}<div class="mleg"><span><i class="pr"></i>${esc(MF.names([...pm]).join(', '))}</span>${sm.size?`<span><i class="se"></i>${esc(MF.names([...sm]).join(', '))}</span>`:''}</div>`:'';
   $('rateList').innerHTML=exOf(t).map(e=>{const m=LB(e),r=R0[e],pv=prevRate(t.key,e)?.[0],k=usedKg(t,e),nk=newKg(t,e,effRate(t,e));
     return `<div class="rrow"><div class="rn"><b>${esc(m.n)}</b><small>${k===null?'Geen gewicht ingevuld':fk(k)}${k!==null&&nk!==k?` → <strong>${fk(nk)}</strong>`:''}</small></div>
-      <div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-e="${e}" data-v="${v}" aria-pressed="${r===v}"${!r&&pv===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>${!r?`<small class="rdef">Niet aangeduid: ${pv?'zoals vorige keer ('+RT[pv][0].toLowerCase()+')':'middelmatig'}</small>`:''}</div>`}).join('');
+      <div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-e="${e}" data-v="${v}" aria-pressed="${r===v}"${!r&&pv===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div></div>`}).join('');
   const ch=exOf(t).filter(e=>{const k=usedKg(t,e);return k!==null&&newKg(t,e,effRate(t,e))!==k}).length;
   $('rateSum').textContent=ch?`${ch} oefening${ch>1?'en':''} krijg${ch>1?'en':'t'} een ander gewicht.`:'Duid aan hoe elke oefening ging: eenvoudig gaat een stap omhoog, zwaar een stap omlaag.';
   $('rateApply').disabled=!ch}
@@ -733,7 +735,7 @@ function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps|
     </div>
     <div class="wo-sets" style="--n:${n}">${sets}</div>
     <div class="wo-rate${c===n?' on':''}"><p>${c===n?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${c<n?'disabled':''} aria-pressed="${r===v}"${!r&&pr&&pr[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
-    <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():pr?`Vorige keer${pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. Duid je niets aan, dan geldt dat opnieuw.`:'Duid je niets aan, dan geldt middelmatig.'}</p></div>
+    <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():(pr?`Vorige keer${pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. `:'')+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>
     <button type="button" class="wo-rm" data-wo="rm" data-e="${e}">Vandaag overslaan</button>
   </div></section>`}
 function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el=$('wo');if(!ex.length)return closeWo();wo.j=Math.max(0,Math.min(wo.j,ex.length-1));
