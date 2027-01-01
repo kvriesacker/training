@@ -49,7 +49,7 @@ const KEY='training-v1';
 let S={checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const fix=()=>{
-  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.addEx=S.addEx||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
+  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
   if(!Array.isArray(S.lib))S.lib=clone(DEF_LIB);
   if(!Array.isArray(S.sets))S.sets=clone(DEF_SETS);
   if(!Array.isArray(S.acts))S.acts=clone(DEF_ACTS);
@@ -96,7 +96,7 @@ function build(type,w){
   if(type.startsWith('gym:')){const st=setById(type.slice(4));if(!st)return null;return {g:1,ex:st.ex.slice(),ov:st.ov||{},t:fitName(st.name),s:gs}}
   if(!type.startsWith('a:'))return null;
   const A=actById(type.slice(2));if(!A)return null;
-  return {t:A.n,s:isRw(w)&&A.rs?A.rs:A.s,d:note(A.d)};
+  return {t:A.n,s:isRw(w)&&A.rs?A.rs:A.s,d:note(A.d),act:A.id};
 }
 function tasksFor(w,i){
   const dk=`w${w}d${i}`,out=[];
@@ -104,8 +104,21 @@ function tasksFor(w,i){
     out.push(Object.assign(b,{o:it.o,u:it.u,tid:'t'+it.u,id:`${dk}t${it.u}`,key:b.g?(it.legacy?dk:`${dk}u${it.u}`):dk}))});
   (S.extra[dk]||[]).forEach(x=>{const b=build(x.type,w);if(!b)return;
     out.push(Object.assign(b,{extra:1,n:x.n,tid:'x'+x.n,id:`${dk}x${x.n}`,key:`${dk}x${x.n}`}))});
+  // Activiteiten met een schema over weken: doel tonen en ontbrekende dagen automatisch toevoegen
+  if(S.weeks[w])S.acts.forEach(a=>{const v=planVal(a,w,i);if(v==null||v<=0)return;const tg=planTxt(a,w,i,v);
+    const ex=out.filter(t=>t.act===a.id);
+    if(ex.length)ex.forEach(t=>t.s=tg+(t.s?' · '+t.s:''));
+    else if(!(S.skipPlan[dk]||[]).includes(a.id))out.push({t:a.n,s:tg+((isRw(w)&&a.rs?a.rs:a.s)?' · '+(isRw(w)&&a.rs?a.rs:a.s):''),d:note(a.d),act:a.id,pl:1,tid:'p'+a.id,id:`${dk}p${a.id}`,key:dk})});
   return out;
 }
+// ---------- Schema over weken ----------
+function planRw(w){if(S.weeks[w])return isRw(w);const n=rwN();if(!n)return false;const L=lastRw(S.weeks.length);return w>L&&(w-L)%n===0}
+function planVal(a,w,i,noOv){const P=a.plan;if(!P||!P.on)return null;const sl=P.slots?.[i];if(!sl)return null;
+  const o=noOv?undefined:P.ov?.[w+'-'+i];if(o!==undefined&&o!=='')return +o;if(w>=(+P.weeks||12)&&w>=S.weeks.length)return null;
+  let k=0;for(let x=0;x<w;x++)if(!planRw(x))k++;
+  let v=(+sl.start||0)+(+sl.step||0)*k;if(+sl.max)v=Math.min(v,+sl.max);if(planRw(w))v=v*(P.rw===undefined||P.rw===''?70:+P.rw)/100;
+  const r=P.unit==='min'?1:.5;return Math.max(0,Math.round(v/r)*r)}
+const planTxt=(a,w,i,v)=>`${String(v).replace('.',',')} ${a.plan.unit||'km'}`+(a.plan.notes?.[w]?` · ${a.plan.notes[w]}`:'');
 const exOf=t=>[...(t.ex||[]),...(S.addEx?.[t.key]||[]).filter(e=>!(t.ex||[]).includes(e))].filter(e=>LB(e)&&!(S.rm[t.key]||[]).includes(e));
 const sid=(key,e,k)=>`${key}g${e}s${k}`;
 function gymCount(t,w){let c=0,n=0;exOf(t).forEach(e=>{for(let k=0;k<setsFor(w,e,t);k++){n++;if(S.checks[sid(t.key,e,k)])c++}});return [c,n]}
@@ -163,8 +176,8 @@ function dayDone(w,i){const T=tasksFor(w,i),req=T.filter(t=>!t.o&&!t.extra);retu
 function isHidden(w,i){const t=new Date();t.setHours(0,0,0,0);return !!S.skip[`w${w}d${i}`]||(dayDate(w,i)<t&&dayDone(w,i))}
 let openAdd=null;
 function taskHTML(t,w,i){
-  const rm=t.extra?`<button type="button" class="rmtask" data-dk="w${w}d${i}" data-n="${t.n}" aria-label="${esc(t.t)} verwijderen">×</button>`:`<button type="button" class="rmtask rmplan" data-u="${t.u}" aria-label="${esc(t.t)} uit deze week verwijderen">×</button>`;
-  const tag=t.extra?'<span class="opt" style="color:var(--blue)">toegevoegd</span>':t.o?'<span class="opt">optioneel</span>':'';
+  const rm=t.pl?`<button type="button" class="rmtask rmpl" data-act="${esc(t.act)}" aria-label="${esc(t.t)} verwijderen">×</button>`:t.extra?`<button type="button" class="rmtask" data-dk="w${w}d${i}" data-n="${t.n}" aria-label="${esc(t.t)} verwijderen">×</button>`:`<button type="button" class="rmtask rmplan" data-u="${t.u}" aria-label="${esc(t.t)} uit deze week verwijderen">×</button>`;
+  const tag=t.pl?'<span class="opt" style="color:var(--blue)">schema</span>':t.extra?'<span class="opt" style="color:var(--blue)">toegevoegd</span>':t.o?'<span class="opt">optioneel</span>':'';
   if(t.g){const [a,b]=gymCount(t,w);return `<div class="task gym${b&&a===b?' done':''}" data-tid="${t.tid}">
     <div class="row ghead"><button type="button" class="gtog" data-key="${t.key}" aria-expanded="${openG.has(t.key)}"><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>${esc(t.t)}${tag}</b><small><span class="cnt">${a}/${b} sets</span>${t.s?' · '+esc(t.s):''} · ${exOf(t).length} oefeningen</small></span></button>${rm}</div>
     <div class="gymex"${openG.has(t.key)?'':' hidden'}>${exOf(t).some(e=>LB(e)?.tip)?`<button type="button" class="tiptog" aria-pressed="${!!S.showTips}">${S.showTips?'Tips verbergen':'Tips tonen'}</button>`:''}${gymHTML(t,w)}</div></div>`}
@@ -391,12 +404,13 @@ onDays('click',e=>{
     b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.rate[s][ex]===x.dataset.v));return}
   if(b.classList.contains('addbtn')){openAdd=openAdd===b.dataset.k?null:b.dataset.k;render();return}
   if(b.dataset.type){const k=b.dataset.k;(S.extra[k]=S.extra[k]||[]).push({n:S.nx++,type:b.dataset.type});openAdd=null;save();render();return}
+  if(b.classList.contains('rmpl')){const [w,i]=ctx(b),k=`w${w}d${i}`,id=b.dataset.act;(S.skipPlan[k]=S.skipPlan[k]||[]).push(id);(S.rmTasks[k]=S.rmTasks[k]||[]).push({kind:'pl',id});save();render();return}
   if(b.classList.contains('rmplan')){const [w,i]=ctx(b),u=+b.dataset.u,L=S.weeks[w].days[i],idx=L.findIndex(x=>x.u===u);if(idx<0)return;
     (S.rmTasks[`w${w}d${i}`]=S.rmTasks[`w${w}d${i}`]||[]).push({kind:'plan',idx,it:L[idx]});L.splice(idx,1);save();render();return}
   if(b.classList.contains('rmtask')){const k=b.dataset.dk,n=+b.dataset.n,L=S.extra[k]||[],idx=L.findIndex(x=>x.n===n);if(idx<0)return;
     (S.rmTasks[k]=S.rmTasks[k]||[]).push({kind:'extra',idx,it:L[idx]});L.splice(idx,1);save();render();return}
   if(b.classList.contains('restask')){const [w,i]=ctx(b),k=`w${w}d${i}`;
-    (S.rmTasks[k]||[]).slice().reverse().forEach(r=>{const L=r.kind==='plan'?S.weeks[w].days[i]:(S.extra[k]=S.extra[k]||[]);const id=r.kind==='plan'?'u':'n';if(!L.some(x=>x[id]===r.it[id]))L.splice(Math.min(r.idx,L.length),0,r.it)});
+    (S.rmTasks[k]||[]).slice().reverse().forEach(r=>{if(r.kind==='pl'){S.skipPlan[k]=(S.skipPlan[k]||[]).filter(x=>x!==r.id);return}const L=r.kind==='plan'?S.weeks[w].days[i]:(S.extra[k]=S.extra[k]||[]);const id=r.kind==='plan'?'u':'n';if(!L.some(x=>x[id]===r.it[id]))L.splice(Math.min(r.idx,L.length),0,r.it)});
     delete S.rmTasks[k];save();render();return}
   if(b.classList.contains('rmex')){e.preventDefault();const k=b.dataset.key,ex=+b.dataset.e;(S.rm[k]=S.rm[k]||[]).push(ex);save();render();return}
   if(b.classList.contains('addex')){const [w,i]=ctx(b);openExModal(w,i,b.closest('.task').dataset.tid);return}
@@ -408,13 +422,13 @@ $('wkPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick();$('wkPick').scrollIntoView?.({block:'nearest'})});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!delArm){delArm=true;rwArm=false;renderSchema();return}
-  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.skipPlan])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   S.weeks[w]=null;while(S.weeks.length&&!S.weeks[S.weeks.length-1])S.weeks.pop();
   S.week=S.weeks.length?Math.min(w,S.weeks.length-1):null;openAdd=null;save();render()});
 $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!rwArm){rwArm=true;delArm=false;renderSchema();return}
   rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=tplDays(T);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
-  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.skipPlan])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
 $('toggleHidden').addEventListener('click',()=>{S.showHidden=!S.showHidden;save();render()});
@@ -490,20 +504,56 @@ let rc=0;$('resetCfg').addEventListener('click',e=>{if(!rc){rc=1;e.target.textCo
 
 
 // ---------- Activiteiten ----------
+const actOpen=new Set(),DS=['Ma','Di','Wo','Do','Vr','Za','Zo'];
+function planEditor(a){const P=a.plan,id=esc(a.id),days=Object.keys(P.slots||{}).map(Number).sort();
+  const nW=Math.max(+P.weeks||12,S.weeks.length),u=P.unit||'km';
+  let h=`<div class="plan">
+    <div class="prow"><label class="m">Eenheid<select data-act="${id}" data-p="unit"><option value="km" ${u==='km'?'selected':''}>km</option><option value="min" ${u==='min'?'selected':''}>minuten</option></select></label>
+      <label class="m">Herstelweek<span class="iu"><input type="number" min="0" max="100" step="5" data-act="${id}" data-p="rw" value="${esc(P.rw??70)}"><em>%</em></span></label>
+      <label class="m">Aantal weken<input type="number" min="1" max="52" step="1" data-act="${id}" data-p="weeks" value="${esc(P.weeks||12)}"></label></div>
+    <div class="pdays" role="group" aria-label="Dagen">${DS.map((d,i)=>`<button type="button" class="pday" data-a="pday" data-act="${id}" data-i="${i}" aria-pressed="${!!P.slots?.[i]}">${d}</button>`).join('')}</div>`;
+  if(!days.length)return h+`<p class="note" style="margin:8px 0 0">Kies op welke dagen je deze activiteit doet.</p></div>`;
+  h+=days.map(i=>{const sl=P.slots[i];return `<div class="prow slot"><b>${DAYS[i]}</b>
+      <label class="m">Start<span class="iu"><input type="number" min="0" step="0.5" inputmode="decimal" data-act="${id}" data-slot="${i}" data-k="start" value="${esc(sl.start)}"><em>${u}</em></span></label>
+      <label class="m">Per week +<span class="iu"><input type="number" step="0.5" inputmode="decimal" data-act="${id}" data-slot="${i}" data-k="step" value="${esc(sl.step)}"><em>${u}</em></span></label>
+      <label class="m">Maximum<span class="iu"><input type="number" min="0" step="0.5" inputmode="decimal" data-act="${id}" data-slot="${i}" data-k="max" value="${esc(sl.max)}" placeholder="–"><em>${u}</em></span></label></div>`}).join('');
+  h+=`<p class="note" style="margin:10px 0 4px">Per week: grijze getallen komen uit de formule. Vul een vak in om die week zelf te bepalen; maak het leeg om terug de formule te volgen.</p>
+    <div class="scroll"><table class="ptab"><thead><tr><th>Week</th>${days.map(i=>`<th>${DS[i]}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  for(let w=0;w<nW;w++){const rw=planRw(w),nt=P.notes?.[w],op=actOpen.has(a.id+':n'+w);
+    h+=`<tr class="${rw?'rw':''}"><td><b>${w+1}</b> <small>${dm(dayDate(w,0))}${rw?' · herstel':''}</small></td>${days.map(i=>{const o=P.ov?.[w+'-'+i],has=o!==undefined&&o!=='';
+      const calc=planVal(a,w,i,true);
+      return `<td><input type="number" min="0" step="0.5" inputmode="decimal" class="${has?'ov':''}" data-act="${id}" data-ov="${w}-${i}" value="${has?esc(o):''}" placeholder="${calc??''}" aria-label="Week ${w+1} ${DAYS[i]}"></td>`}).join('')}
+      <td><button type="button" class="ib pnb${nt?' on':''}" data-a="pnote" data-act="${id}" data-w="${w}" aria-label="Notitie week ${w+1}" title="Notitie">✎</button></td></tr>`;
+    if(nt||op)h+=`<tr class="pnote"><td colspan="${days.length+2}"><input type="text" data-act="${id}" data-note="${w}" value="${esc(nt||'')}" placeholder="Notitie voor week ${w+1}, bv. tempoloop of wedstrijd"></td></tr>`}
+  return h+`</tbody></table></div></div>`}
 function renderActsAdmin(){
-  $('admActs').innerHTML=S.acts.map((a,j)=>`<div class="card act" data-j="${j}">
-    <div class="addrow" style="margin:0"><input type="text" id="act-${esc(a.id)}-n" data-act="${esc(a.id)}" data-f="n" value="${esc(a.n)}" aria-label="Naam" style="flex:1;font-weight:700">
-      <span class="acts"><button type="button" class="dh" aria-label="${esc(a.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="aup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="adown" data-j="${j}" ${j<S.acts.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="adel" data-act="${esc(a.id)}" aria-label="${esc(a.n)} verwijderen">×</button></span></div>
-    <label class="fl">Beschrijving<input type="text" id="act-${esc(a.id)}-s" data-act="${esc(a.id)}" data-f="s" value="${esc(a.s)}" placeholder="Bv. 30 min rustig, hartslag 125–140"></label>
-    <label class="fl">In een herstelweek<input type="text" id="act-${esc(a.id)}-rs" data-act="${esc(a.id)}" data-f="rs" value="${esc(a.rs)}" placeholder="Leeg = zelfde beschrijving"></label>
-    <label class="fl">Uitleg (optioneel, klapt open in het schema)<textarea id="act-${esc(a.id)}-d" data-act="${esc(a.id)}" data-f="d" rows="3" placeholder="Oefeningen, tempo, tips…">${esc(a.d)}</textarea></label>
-  </div>`).join('');
+  const F=[['s','Beschrijving','Bv. rustig praattempo','input'],['rs','Herstelweek-variant','Bv. kort en rustig','input'],['d','Uitleg','Oefeningen, tempo, tips…','textarea']];
+  $('admActs').innerHTML=S.acts.map((a,j)=>{const id=esc(a.id),shown=F.filter(f=>a[f[0]]||actOpen.has(a.id+':'+f[0])),hidden=F.filter(f=>!shown.includes(f));
+    return `<div class="card act" data-j="${j}">
+    <div class="addrow" style="margin:0"><input type="text" id="act-${id}-n" data-act="${id}" data-f="n" value="${esc(a.n)}" aria-label="Naam" style="flex:1;font-weight:700">
+      <span class="acts"><button type="button" class="dh" aria-label="${esc(a.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="aup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="adown" data-j="${j}" ${j<S.acts.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="adel" data-act="${id}" aria-label="${esc(a.n)} verwijderen">×</button></span></div>
+    ${shown.map(f=>`<label class="fl">${f[1]}${f[3]==='textarea'?`<textarea id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" rows="3" placeholder="${f[2]}">${esc(a[f[0]])}</textarea>`:`<input type="text" id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" value="${esc(a[f[0]])}" placeholder="${f[2]}">`}</label>`).join('')}
+    <div class="addf">${hidden.map(f=>`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="${f[0]}">+ ${f[1]}</button>`).join('')}
+      <label class="chk planchk"><input type="checkbox" data-act="${id}" data-p="on" ${a.plan?.on?'checked':''}>Schema over weken</label></div>
+    ${a.plan?.on?planEditor(a):''}
+  </div>`}).join('');
   $('actTrashCard').hidden=!S.trashActs.length;
   $('actTrash').innerHTML=S.trashActs.map(a=>`<div class="it"><b>${esc(a.n)}</b><span class="note">${a.at?'verwijderd op '+esc(a.at):''}</span><button type="button" class="ib pri" data-a="arest" data-act="${esc(a.id)}">Terugzetten</button></div>`).join('');
 }
-$('admActs').addEventListener('change',e=>{const t=e.target,a=actById(t.dataset.act);if(!a||!t.dataset.f)return;
+$('admActs').addEventListener('change',e=>{const t=e.target,a=actById(t.dataset.act);if(!a)return;
+  if(t.dataset.p||t.dataset.slot!==undefined||t.dataset.ov||t.dataset.note!==undefined){a.plan=a.plan||{on:false,unit:'km',rw:70,weeks:12,slots:{},ov:{},notes:{}};const P=a.plan;P.slots=P.slots||{};P.ov=P.ov||{};P.notes=P.notes||{};
+    if(t.dataset.p==='on')P.on=t.checked;
+    else if(t.dataset.p)P[t.dataset.p]=t.value;
+    else if(t.dataset.slot!==undefined){(P.slots[t.dataset.slot]=P.slots[t.dataset.slot]||{})[t.dataset.k]=t.value}
+    else if(t.dataset.ov){if(t.value==='')delete P.ov[t.dataset.ov];else P.ov[t.dataset.ov]=t.value}
+    else{if(t.value.trim())P.notes[t.dataset.note]=t.value.trim();else delete P.notes[t.dataset.note]}
+    save();if(!t.dataset.ov&&t.dataset.note===undefined)renderActsAdmin();else if(t.dataset.ov)t.classList.toggle('ov',t.value!=='');return}
+  if(!t.dataset.f)return;
   if(t.dataset.f==='n'&&!t.value.trim()){t.value=a.n;return}a[t.dataset.f]=t.dataset.f==='n'?t.value.trim():t.value;save()});
 $('admActs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  if(b.dataset.a==='addf'){actOpen.add(b.dataset.act+':'+b.dataset.f2);renderActsAdmin();$(`act-${b.dataset.act}-${b.dataset.f2}`)?.focus();return}
+  if(b.dataset.a==='pday'){const a=actById(b.dataset.act),P=a.plan,i=b.dataset.i;if(P.slots[i])delete P.slots[i];else{const prev=Object.values(P.slots)[0];P.slots[i]={start:prev?.start??(P.unit==='min'?30:5),step:prev?.step??(P.unit==='min'?5:0.5),max:prev?.max??''}}save();renderActsAdmin();return}
+  if(b.dataset.a==='pnote'){const k=b.dataset.act+':n'+b.dataset.w;if(actOpen.has(k))actOpen.delete(k);else actOpen.add(k);renderActsAdmin();document.querySelector(`[data-act="${b.dataset.act}"][data-note="${b.dataset.w}"]`)?.focus();return}
   if(b.dataset.a==='aup')mv(S.acts,+b.dataset.j,-1);
   if(b.dataset.a==='adown')mv(S.acts,+b.dataset.j,1);
   if(b.dataset.a==='adel'){const idx=S.acts.findIndex(x=>x.id===b.dataset.act);if(idx<0)return;S.trashActs.unshift(Object.assign(clone(S.acts[idx]),{idx,at:dm(new Date())}));S.acts.splice(idx,1)}

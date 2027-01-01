@@ -396,3 +396,31 @@ html,body,button,a,label,input,select,textarea{touch-action:manipulation}
 @keyframes inR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
 #today.sl{animation:inL .22s ease-out}
 #today.sr{animation:inR .22s ease-out}
+
+/* Activiteiten: optionele velden en schema over weken */
+.addf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:2px dashed var(--line);background:transparent;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer}
+.planchk{margin-left:auto;font-weight:700}
+.plan{margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.prow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.prow label.m{display:grid;gap:2px;font-size:12px;color:var(--mute);font-weight:700}
+.prow input,.prow select{font:inherit;font-size:16px;min-height:40px;padding:4px 8px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:6em}
+.prow select{width:auto}
+.iu{display:flex;align-items:center;gap:4px}.iu em{font-style:normal;font-size:13px;color:var(--mute)}
+.prow.slot{padding-top:10px;margin-top:10px;border-top:1px solid var(--line)}
+.prow.slot>b{flex-basis:100%;font-size:15px}
+.pdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.pday{min-height:40px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
+.pday[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ptab{border-collapse:collapse;width:100%;font-size:14px}
+.ptab th,.ptab td{padding:4px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ptab td small{color:var(--mute)}
+.ptab tr.rw td:first-child small{color:var(--or);font-weight:700}
+.ptab input{width:4.6em;font:inherit;font-size:16px;min-height:38px;padding:2px 6px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.ptab input.ov{border-color:var(--or);font-weight:700}
+.ptab input::placeholder{color:var(--mute);opacity:.8}
+.ptab .pnb{min-width:36px;min-height:36px;padding:0;font-size:15px;color:var(--mute)}
+.ptab .pnb.on{color:var(--or);border-color:var(--or)}
+.ptab tr.pnote td{padding-top:0}
+.ptab tr.pnote input{width:100%;font-size:15px}
+.ptab td:first-child{white-space:normal;min-width:4.2em}.ptab td small{display:block;font-size:12px}.ptab input{width:4.2em}.ptab th,.ptab td{padding:4px 3px}
