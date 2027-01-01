@@ -43,3 +43,6 @@ Pas bij elke wijziging `VERSION` in `sw.js` aan, zodat geïnstalleerde apps de n
 
 ## Focusmodus fitness
 Op de dag staat bij een fitnesstraining een knop Start training. Die opent een volledig scherm met één oefening tegelijk: genummerde bolletjes bovenaan om te springen, een lijst via de titel, vegen of Vorige/Volgende, gewicht met − en +, grote setknoppen, een rusttimer van 60 seconden en na de laatste set de beoordeling. Na het afronden volgt het overzicht met spierfiguur.
+
+## Set samenstellen op spieren
+Op de pagina Sets (knop Samenstellen) en in de popup Oefeningen toevoegen (knop Kies op spier) duid je spieren aan door op de figuur te tikken of via Alle spiergroepen. De app stelt oefeningen voor: eerst uit je eigen lijst, aangevuld met bekende toestellen en oefeningen (gemarkeerd als nieuw) die bij het bewaren ook bij je oefeningen komen.

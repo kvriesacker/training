@@ -126,6 +126,7 @@
 <section class="adm wrap" data-page="sets">
   <h2>Sets</h2>
   <p>Een set is een groep oefeningen met een naam, zoals Fitness kort of Fitness lang. Je gebruikt sets in je weekindeling en met de + bij een dag.</p>
+  <div class="card bldcta"><div><b>Set samenstellen op spieren</b><p class="note">Duid aan welke spieren je wilt trainen en kies uit de voorgestelde oefeningen.</p></div><button type="button" class="ib pri" id="bldOpen">Samenstellen</button></div>
   <div id="admSets"></div>
   <div class="card" id="setTrashCard"><h3>Verwijderde sets</h3><div id="setTrash"></div></div>
   <div class="card"><h3>Nieuwe set</h3><div class="addrow"><input type="text" id="newSetName" placeholder="Bv. Fitness bovenlichaam" aria-label="Naam nieuwe set"><button type="button" class="ib pri" id="newSetBtn">Set maken</button></div></div>
@@ -135,7 +136,7 @@
 <div class="modal" id="exModal" hidden role="dialog" aria-modal="true" aria-labelledby="exModalTitle">
   <div class="mbox">
     <div class="mhead"><h3 id="exModalTitle">Oefeningen toevoegen</h3><button type="button" class="ib" id="exModalClose" aria-label="Sluiten">×</button></div>
-    <p class="note" style="margin:0 0 8px">Vink aan wat je vandaag extra wilt doen.</p>
+    <div class="exmtop"><p class="note" style="margin:0">Vink aan wat je vandaag extra wilt doen.</p><button type="button" class="ib" id="exModalMus">Kies op spier</button></div>
     <div class="mlist" id="exModalList"></div>
     <div class="mfoot"><button type="button" class="ib" id="exModalCancel">Annuleren</button><button type="button" class="ib pri" id="exModalAdd" disabled>Toevoegen</button></div>
   </div>
@@ -150,6 +151,18 @@
   </div>
 </div>
 <div class="wo" id="wo" hidden role="dialog" aria-modal="true" aria-label="Training"></div>
+<div class="modal" id="bldModal" hidden role="dialog" aria-modal="true" aria-labelledby="bldTitle">
+  <div class="mbox bldbox">
+    <div class="mhead"><h3 id="bldTitle">Set samenstellen</h3><button type="button" class="ib" id="bldClose" aria-label="Sluiten">×</button></div>
+    <div class="mlist" id="bldBody">
+      <p class="note" style="margin:0 0 4px">Tik op de spieren die je wilt trainen. Liever een lijst? Tik dan op Alle spiergroepen.</p>
+      <div class="bldfig" id="bldFig"></div>
+      <div class="chips" id="bldChips" role="group" aria-label="Spiergroepen"></div>
+      <div id="bldSug"></div>
+    </div>
+    <div class="mfoot"><button type="button" class="ib" id="bldCancel">Annuleren</button><button type="button" class="ib pri" id="bldOk" disabled>Set maken</button></div>
+  </div>
+</div>
 <div class="modal" id="musModal" hidden role="dialog" aria-modal="true" aria-labelledby="musTitle">
   <div class="mbox">
     <div class="mhead"><h3 id="musTitle">Spieren</h3><button type="button" class="ib" id="musClose" aria-label="Sluiten">×</button></div>

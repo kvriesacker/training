@@ -816,6 +816,59 @@ addEventListener('keydown',e=>{if(!wo||!$('musModal').hidden||!$('exModal').hidd
   $('wo').addEventListener('touchcancel',()=>{tb=null;if(lock){lock=null;snapBack()}});
 }
 
+// ---------- Set samenstellen op spieren ----------
+let bld=null;
+const lc=x=>String(x||'').trim().toLowerCase();
+function bldCands(){const sel=bld.sel,have=bld.have||[],out=[];
+  const score=(pm,sm)=>sel.reduce((a,g)=>a+((pm||[]).includes(g)?3:(sm||[]).includes(g)?1:0),0);
+  S.lib.forEach(m=>{if(have.includes(m.id))return;const sc=score(m.pm,m.sm);if(sc)out.push({k:'l'+m.id,n:m.n,pm:m.pm||[],sm:m.sm||[],sc,lib:true})});
+  const names=new Set(S.lib.map(m=>lc(m.n)));
+  MF.CAT.forEach((c,i)=>{if(names.has(lc(c.n)))return;const sc=score(c.pm,c.sm);if(sc)out.push({k:'c'+i,n:c.n,pm:c.pm,sm:c.sm,sc,lib:false})});
+  return out.sort((a,b)=>b.sc-a.sc||(b.lib-a.lib)||a.n.localeCompare(b.n))}
+function bldAuto(){const C=bldCands(),pick=new Set();
+  bld.sel.forEach(g=>{const cov=[...pick].some(k=>{const c=C.find(x=>x.k===k);return c&&c.pm.includes(g)});if(cov)return;
+    const best=C.filter(c=>!pick.has(c.k)&&c.pm.includes(g)).sort((a,b)=>(b.lib-a.lib)||b.sc-a.sc)[0]||C.find(c=>!pick.has(c.k)&&c.sm.includes(g));if(best)pick.add(best.k)});
+  bld.pick=pick}
+function bldName(){const n=MF.names(bld.sel);if(!n.length)return '';const a=n.length>3?[...n.slice(0,3),'meer']:n;const t=a.length>1?a.slice(0,-1).join(', ')+' en '+a[a.length-1]:a[0];return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()}
+function openBld(mode,ctx){const t=ctx?findT(ctx.w,ctx.i,ctx.tid):null;bld={mode,ctx,sel:[],pick:new Set(),name:'',nameSet:false,have:t?exOf(t):[]};
+  $('bldTitle').textContent=mode==='set'?'Set samenstellen':'Oefeningen kiezen op spier';$('bldModal').hidden=false;document.body.classList.add('modal-open');drawBld();$('bldClose').focus()}
+function closeBld(){$('bldModal').hidden=true;bld=null;if(!wo&&$('exModal').hidden)document.body.classList.remove('modal-open');if(wo)renderWo(true)}
+function drawBld(keepScroll){const b=$('bldBody'),st=b.scrollTop,sel=bld.sel,C=bldCands();
+  $('bldFig').innerHTML=MF.svg(sel,[],{crop:false,both:true,pick:true,labels:true,gap:18,title:'Tik op een spier om ze aan of uit te zetten'});
+  $('bldChips').innerHTML=(bld.all?MF.groups:MF.groups.filter(g=>sel.includes(g.k))).map(g=>`<button type="button" class="chip" data-g="${g.k}" aria-pressed="${sel.includes(g.k)}">${esc(g.n)}${!bld.all?' <span aria-hidden="true">×</span>':''}</button>`).join('')
+    +`<button type="button" class="chip more" data-all="1" aria-expanded="${!!bld.all}">${bld.all?'Lijst verbergen':'Alle spiergroepen'}</button>`;
+  if(!sel.length){$('bldSug').innerHTML='<p class="bldempty">Nog geen spieren gekozen.</p>';$('bldOk').disabled=true;$('bldOk').textContent=bld.mode==='set'?'Set maken':'Toevoegen';return}
+  const chosen=C.filter(c=>bld.pick.has(c.k)),cov=new Set();chosen.forEach(c=>{c.pm.forEach(g=>cov.add(g));c.sm.forEach(g=>cov.add(g))});const miss=sel.filter(g=>!cov.has(g));
+  if(!bld.nameSet)bld.name=bldName();
+  $('bldSug').innerHTML=`<h4 class="bldh">Voorgestelde oefeningen</h4>
+    <p class="bldcov ${miss.length?'miss':'ok'}">${chosen.length?(miss.length?'Nog niet aan bod: '+esc(MF.names(miss).join(', ')):'Alle gekozen spieren komen aan bod.'):'Vink oefeningen aan.'}</p>
+    <div class="bldlist">${[...C.filter(c=>bld.pick.has(c.k)),...C.filter(c=>!bld.pick.has(c.k))].map(c=>{const hit=sel.filter(g=>c.pm.includes(g)),hs=sel.filter(g=>!c.pm.includes(g)&&c.sm.includes(g));return `<label class="bldit${bld.pick.has(c.k)?' on':''}"><input type="checkbox" data-k="${c.k}" ${bld.pick.has(c.k)?'checked':''}>
+      <span class="bldt"><b>${esc(c.n)}${c.lib?'':' <em class="new">nieuw</em>'}</b><small>${hit.length?'Hoofd: '+esc(MF.names(hit).join(', ')):''}${hit.length&&hs.length?' · ':''}${hs.length?'helpt: '+esc(MF.names(hs).join(', ')):''}</small></span>
+      <span class="bldmini" aria-hidden="true">${MF.svg(c.pm,c.sm,{gap:6})}</span></label>`}).join('')||'<p class="note">Geen oefeningen gevonden voor deze spieren.</p>'}</div>
+    ${C.some(c=>!c.lib&&bld.pick.has(c.k))?'<p class="note" style="margin:6px 0 0">Oefeningen met "nieuw" komen ook bij je oefeningen, met 3 × 12 en zonder startgewicht.</p>':''}
+    ${bld.mode==='set'?`<label class="bldname"><span>Naam van de set</span><input type="text" id="bldName" value="${esc(bld.name)}"></label>`:''}`;
+  const n=bld.pick.size;$('bldOk').disabled=!n;$('bldOk').textContent=bld.mode==='set'?(n?`Set maken (${n})`:'Set maken'):(n?`Toevoegen (${n})`:'Toevoegen');
+  if(keepScroll)b.scrollTop=st}
+function bldToggle(g){const i=bld.sel.indexOf(g);if(i<0)bld.sel.push(g);else bld.sel.splice(i,1);bldAuto();drawBld(true)}
+$('bldFig').addEventListener('click',e=>{const p=e.target.closest('[data-g]');if(p&&bld)bldToggle(p.dataset.g)});
+$('bldChips').addEventListener('click',e=>{if(!bld)return;if(e.target.closest('[data-all]')){bld.all=!bld.all;drawBld(true);return}const p=e.target.closest('[data-g]');if(p)bldToggle(p.dataset.g)});
+$('bldSug').addEventListener('change',e=>{if(!bld)return;const t=e.target;if(t.id==='bldName'){bld.name=t.value;bld.nameSet=!!t.value.trim();return}
+  if(t.dataset.k){if(t.checked)bld.pick.add(t.dataset.k);else bld.pick.delete(t.dataset.k);drawBld(true)}});
+$('bldSug').addEventListener('input',e=>{if(bld&&e.target.id==='bldName'){bld.name=e.target.value;bld.nameSet=!!e.target.value.trim()}});
+$('bldOk').addEventListener('click',()=>{if(!bld||!bld.pick.size)return;const C=bldCands(),ids=[];
+  C.filter(c=>bld.pick.has(c.k)).forEach(c=>{if(c.lib){ids.push(+c.k.slice(1));return}const x=MF.CAT[+c.k.slice(1)],id=S.nl++;
+    S.lib.push({id,n:x.n,sets:3,reps:'12',mg:MF.names(x.pm).join(', '),kg:'',tip:x.tip||'',step:x.pm.some(g=>['biceps','triceps','schouders','onderarmen','achterschouders'].includes(g))?2.5:5,pm:x.pm.slice(),sm:x.sm.slice()});ids.push(id)});
+  if(bld.mode==='set'){const name=(bld.name||'').trim()||bldName()||'Nieuwe set',id='s'+Date.now().toString(36);S.sets.push({id,name,ex:ids,ov:{}});save();closeBld();renderSetsAdmin();renderLibAdmin?.();
+    setTimeout(()=>{const el=$(`set-${id}-name`);if(el){el.closest('.card').scrollIntoView({block:'start',behavior:'smooth'});el.closest('.card').classList.add('flash')}},60);return}
+  const {w,i,tid}=bld.ctx,t=findT(w,i,tid);if(t){const k=t.key;ids.forEach(id=>{if((S.rm[k]||[]).includes(id)){S.rm[k]=S.rm[k].filter(x=>x!==id);if(!S.rm[k].length)delete S.rm[k]}
+    else if(!(t.ex||[]).includes(id)){(S.addEx[k]=S.addEx[k]||[]);if(!S.addEx[k].includes(id))S.addEx[k].push(id)}})}
+  save();closeBld();render()});
+$('bldClose').addEventListener('click',closeBld);$('bldCancel').addEventListener('click',closeBld);
+$('bldModal').addEventListener('click',e=>{if(e.target===$('bldModal'))closeBld()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bldModal').hidden)closeBld()});
+$('bldOpen').addEventListener('click',()=>openBld('set'));
+$('exModalMus').addEventListener('click',()=>{if(!exCtx)return;const c=exCtx;closeExModal();document.body.classList.add('modal-open');openBld('add',c)});
+
 // ---------- Spieren per oefening ----------
 let mfCtx=null;
 function openMus(id,edit){const m=LB(id);if(!m||!window.MF)return;mfCtx={id,edit:!!edit};drawMus();$('musModal').hidden=false;document.body.classList.add('modal-open');$('musClose').focus()}
