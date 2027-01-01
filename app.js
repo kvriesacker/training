@@ -247,12 +247,12 @@ function renderSchema(){
   $('resetWeek').hidden=w<0;$('delWeek').hidden=w<0;document.querySelector('.prog').hidden=w<0;$('miss').hidden=w<0;
   if(w<0){$('bar').style.width='0%';$('pct').textContent='';$('wkLabel').textContent='Nog geen weken';$('wkTitle').textContent='Nog geen weken';$('wkAccent').textContent='Tik op "+ Week" om je eerste week te maken.';$('days').innerHTML='';$('hidbar').hidden=true;renderGymRef();return}
   const empty=!S.weeks[w];$('delWeek').hidden=empty;$('resetWeek').hidden=empty;
-  if(empty){$('rwTog').hidden=true;$('bar').style.width='0%';$('pct').textContent='';$('wkLabel').textContent=wkRange(w);$('wkTitle').textContent=`Week ${w+1} · ${wkRange(w)}`;$('wkAccent').textContent='Deze week is niet aangemaakt.';$('hidbar').hidden=true;$('resetWeekNote').hidden=true;
+  if(empty){$('rwTog').hidden=true;$('bar').style.width='0%';$('pct').textContent='';$('wkLabel').textContent=wkRange(w);$('wkTitle').textContent=`Week · ${wkRange(w)}`;$('wkAccent').textContent='Deze week is niet aangemaakt.';$('hidbar').hidden=true;$('resetWeekNote').hidden=true;
     $('days').innerHTML=`<div class="day" style="grid-column:1/-1"><p style="margin:0 0 10px">Deze week bestaat nog niet of werd verwijderd.</p><button type="button" class="mkwk" id="makeWeek">Deze week aanmaken</button></div>`;renderGymRef();return}
   const [c,n]=weekStats(w), p=n?Math.round(c/n*100):0;
   $('bar').style.width=p+'%'; $('pct').textContent=p+'%';
   $('wkLabel').textContent='Voortgang';
-  $('wkTitle').textContent=`Week ${w+1} · ${wkRange(w)}${isRw(w)?' · herstelweek':''}`; $('wkAccent').textContent=[tplById(S.weeks[w].tpl)?'Indeling: '+tplById(S.weeks[w].tpl).name:'',isRw(w)?'lichtere week':''].filter(Boolean).join(' · ');
+  $('wkTitle').textContent=`Week · ${wkRange(w)}${isRw(w)?' · herstelweek':''}`; $('wkAccent').textContent=[tplById(S.weeks[w].tpl)?'Indeling: '+tplById(S.weeks[w].tpl).name:'',isRw(w)?'lichtere week':''].filter(Boolean).join(' · ');
   const today=new Date(); today.setHours(0,0,0,0);
   $('hidbar').hidden=true;let nh=0;
   $('toggleHidden').textContent=S.showHidden?`Afgewerkte en overgeslagen dagen verbergen (${nh})`:`Verborgen dagen tonen (${nh})`;
