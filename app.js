@@ -198,7 +198,8 @@ function taskHTML(t,w,i){
     <div class="row ghead"><div class="gh"><b>${esc(t.t)}${tag}</b><small><span class="cnt">${a}/${b} sets</span>${t.s?' · '+esc(t.s):''} · ${ex.length} oefeningen</small></div>${rm}</div>
     <div class="gsum">${fig}<div class="gmid"><p class="gnames">${ex.map(e=>esc(LB(e).n)).join(' · ')||'Nog geen oefeningen'}</p><div class="gprog" aria-hidden="true"><i style="width:${p}%"></i></div></div></div>
     ${ex.length?`<button type="button" class="wostart${a?' cont':''}" data-tid="${t.tid}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${b&&a===b?'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'}</svg>${b&&a===b?'Training bekijken':a?'Verder gaan':'Start training'}</button>`:''}
-    <div class="glinks">${(S.rm[t.key]||[]).length?`<button type="button" class="restore" data-key="${t.key}">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}${S.lib.some(m=>!ex.includes(m.id))?`<button type="button" class="restore addex" data-key="${t.key}">+ Oefeningen toevoegen</button>`:''}</div></div>`}
+    ${!ex.length?`<div class="glinks">${(S.rm[t.key]||[]).length?`<button type="button" class="restore" data-key="${t.key}">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}<button type="button" class="restore addex" data-key="${t.key}">+ Oefeningen toevoegen</button></div>`:''}
+    </div>`}
   const on=!!S.checks[t.id];
   return `<div class="task${on?' done':''}" data-tid="${t.tid}">
     <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${t.act?`<span class="tic">${icSvg(actIc(actById(t.act)),18)}</span>`:''}${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${t.d||''}</div>`;
@@ -233,7 +234,6 @@ function dayCard(w,i,focus){
       ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d):`<div class="restmini wk">${REST_MINI}<span><b>Rustdag</b><small>${esc(REST2[(d.getDate()+d.getMonth())%REST2.length])}</small></span></div>`)}
       ${(S.rmTasks[k]||[]).length&&!sk?`<button type="button" class="restore restask">Verwijderde trainingen terugzetten (${S.rmTasks[k].length})</button>`:''}
       ${T.length||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
-      ${T.length&&!sk?`<button type="button" class="dayall${dayAllDone(w,i)?' on':''}" data-k="${k}">${dayAllDone(w,i)?'Alles uitvinken':'Hele training afvinken'}</button>`:''}
     </article>`;
 }
 function renderSchema(){
@@ -867,7 +867,7 @@ function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el
       <button type="button" class="wo-next${all||last?' fin':''}" data-wo="${last||all?'fin':'next'}">${last||all?(all?'Training afronden':'Afsluiten'):'Volgende'}<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${last||all?'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'}</svg></button>
     </div>
     <div class="wo-list" ${listOpen?'':'hidden'}><div class="wo-lbox"><b class="wo-lh">Oefeningen</b>${ex.map((e,j)=>{const [c,n]=exSetsDone(t,e);return `<button type="button" data-wo="go" data-j="${j}" class="${j===wo.j?'cur':''}${c===n?' done':''}"><span class="wo-li">${c===n?'✓':j+1}</span><span><b>${esc(LB(e).n)}</b><small>${c}/${n} sets · ${esc(fk(woKg(t,e)))}</small></span></button>`}).join('')}
-      ${S.lib.some(m=>!ex.includes(m.id))?`<button type="button" class="wo-add" data-wo="add">+ Oefeningen toevoegen</button>`:''}</div></div>`;
+      ${S.lib.some(m=>!ex.includes(m.id))?`<button type="button" class="wo-add" data-wo="add">+ Oefeningen toevoegen</button>`:''}${(S.rm[t.key]||[]).length?`<button type="button" class="wo-add" data-wo="rmback">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}</div></div>`;
   {const sg=el.querySelector('.wo-seg'),cb=sg?.querySelector('[aria-selected=true]');if(cb&&sg.scrollWidth>sg.clientWidth)sg.scrollLeft=cb.offsetLeft-sg.clientWidth/2+cb.offsetWidth/2}
   {const v=el.querySelector('.wo-view');if(v)v.scrollLeft=0}
   if(keep)el.querySelectorAll('.wo-s').forEach((x,k)=>{if(sc[k])x.scrollTop=sc[k]});
@@ -896,6 +896,7 @@ function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.d
   if(a==='list'){const L=$('wo').querySelector('.wo-list');L.hidden=!L.hidden;b.setAttribute('aria-expanded',!L.hidden);return}
   if(a==='add'){openExModal(wo.w,wo.i,wo.tid);return}
   if(a==='rest')return stopRest();
+  if(a==='rmback'){delete S.rm[t.key];save();renderWo(true);return}
   if(a==='set'){if(b.disabled)return;const k0=+b.dataset.k,id=sid(t.key,ex,k0),on=!S.checks[id],n0=setsFor(wo.w,ex,t);
     if(on){for(let k=0;k<=k0;k++)S.checks[sid(t.key,ex,k)]=1}else{for(let k=k0;k<n0;k++)delete S.checks[sid(t.key,ex,k)];if(S.rate[t.key])delete S.rate[t.key][ex]}snap();
     const [c,n]=exSetsDone(t,ex);if(on&&!isDone(t,wo.w))startRest();else if(!on||isDone(t,wo.w))stopRest();renderWo(true);
