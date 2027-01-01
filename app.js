@@ -281,7 +281,7 @@ function updReset(){const w=curW();if(w<0||!S.weeks[w])return;
   $('resetWeekNote').textContent=used?'Opnieuw opbouwen of verwijderen kan niet meer: je bent al met deze week bezig.':'';
   $('resetWeekNote').hidden=!$('resetWeekNote').textContent;
 }
-function renderGymRef(){
+function renderGymRef(){if(!$('gym'))return;
   $('gym').innerHTML=S.sets.map(st=>{const ex=st.ex.filter(LB),pm=new Set(),sm=new Set();ex.forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
     return `<details class="gref"><summary><span class="setfig sm" aria-hidden="true">${window.MF&&pm.size?MF.svg([...pm],[...sm],{crop:false,gap:6}):''}</span><span class="setm"><b>${esc(st.name)}</b><small>${ex.length} oefeningen</small></span><span class="grc" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
       <ul class="grl">${ex.map(id=>{const m=LB(id),o=st.ov?.[id]||{},kg=o.kg!==undefined&&o.kg!==''?o.kg:m.kg;return `<li><b>${esc(m.n)}</b><span>${esc(o.sets||m.sets)} × ${esc(o.reps||m.reps)}${kg!==''&&kg!=null?' · '+esc(fk(kg)):''}</span><small>${esc(window.MF&&(m.pm||[]).length?MF.names(m.pm).join(', '):m.mg||'')}</small></li>`}).join('')}</ul></details>`}).join('');
