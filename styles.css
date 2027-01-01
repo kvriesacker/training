@@ -737,3 +737,11 @@ body.wo-open{overflow:hidden}
   .modal .mfoot .ib{flex:1}
   .cfbox h3{padding-top:6px}
 }
+
+/* ---------- Training toevoegen ---------- */
+.tabox{width:min(560px,100%)}
+.tah{margin:10px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.taopt{display:flex;width:100%;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:0;margin-bottom:8px;padding:10px 12px;cursor:pointer;border-radius:14px}
+.taopt:hover{border-color:var(--blue)}
+.taopt .setm{flex:1;min-width:0}
+.taopt .setedit{background:var(--blue);color:#fff;border-color:var(--blue)}

@@ -226,6 +226,17 @@ function weekDayRow(w,i){const today=new Date();today.setHours(0,0,0,0);const d=
     <span class="wdd"><b>${esc(DAYS[i].slice(0,2))}</b><small>${d.getDate()} ${esc(MON[d.getMonth()])}</small></span>
     <span class="wdl">${sk?'<span class="tag sk">Overgeslagen</span>':''}${isT?'<span class="tag">Vandaag</span>':''}${T.length?items:`<span class="wdrest">${MOON_ICON}Rustdag</span>`}</span>
     <span class="wdc" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`}
+// ---------- Popup: training toevoegen aan een dag ----------
+let taK=null;
+function figOf(ids){const pm=new Set(),sm=new Set();ids.forEach(e=>{const m=LB(e);if(!m)return;(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));return window.MF&&pm.size?MF.svg([...pm],[...sm],{crop:false,gap:6}):''}
+function openTa(k){taK=k;const m=/^w(\d+)d(\d+)$/.exec(k),w=+m[1],i=+m[2],d=dayDate(w,i);
+  $('taSub').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}. Tik op wat je wilt toevoegen.`;
+  const sets=[{id:'all',name:'Alle toestellen',ex:libIds()},...S.sets.map(st=>({id:st.id,name:st.name,ex:st.ex.filter(LB)}))];
+  $('taList').innerHTML=`<h4 class="tah">Fitness</h4>${sets.map(st=>`<button type="button" class="card taopt" data-type="gym:${esc(st.id)}"><span class="setfig sm" aria-hidden="true">${figOf(st.ex)}</span><span class="setm"><b>${esc(st.id==='all'?'Fitness: alle toestellen':fitName(st.name))}</b><small>${st.ex.length} oefening${st.ex.length===1?'':'en'}</small><span class="setnames">${st.ex.slice(0,6).map(e=>esc(LB(e).n)).join(' · ')}${st.ex.length>6?' …':''}</span></span><span class="setedit" aria-hidden="true">${PLUS}</span></button>`).join('')}
+    <h4 class="tah">Activiteiten</h4>${S.acts.map(a=>`<button type="button" class="card taopt" data-type="a:${esc(a.id)}"><span class="acticon" aria-hidden="true">${icSvg(actIc(a),26)}</span><span class="setm"><b>${esc(a.n)}</b>${a.s?`<small>${esc(a.s)}</small>`:''}</span><span class="setedit" aria-hidden="true">${PLUS}</span></button>`).join('')||'<p class="note">Nog geen activiteiten.</p>'}`;
+  $('taModal').hidden=false;document.body.classList.add('modal-open');$('taList').scrollTop=0;setTimeout(()=>$('taList').querySelector('button')?.focus(),30)}
+function closeTa(){$('taModal').hidden=true;taK=null;if($('fsEd').hidden&&!wo)document.body.classList.remove('modal-open')}
+const PLUS='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function dayCard(w,i,focus){
     const today=new Date();today.setHours(0,0,0,0);const opts=typeOptions(),T=tasksFor(w,i);const d=dayDate(w,i), isT=+d===+today, k=`w${w}d${i}`, sk=!!S.skip[k], dn=!sk&&dayDone(w,i), op=openAdd===k;
     return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
@@ -267,6 +278,10 @@ function renderSchema(){
   const isr=isRw(w);$('rwChk').checked=isr;$('rwTog').classList.toggle('on',isr);$('rwTxt').textContent=isr?'Staat aan: 2 sets per toestel en lichtere activiteiten.':'2 sets per toestel en lichtere activiteiten.';
   renderGymRef();
 }
+$('taList').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(!b||!taK)return;const k=taK;(S.extra[k]=S.extra[k]||[]).push({n:S.nx++,type:b.dataset.type});openAdd=null;save();closeTa();render()});
+$('taClose').addEventListener('click',closeTa);$('taCancel').addEventListener('click',closeTa);
+$('taModal').addEventListener('click',e=>{if(e.target===$('taModal'))closeTa()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('taModal').hidden)closeTa()});
 // ---------- Bevestigen ----------
 let cfFn=null;
 function askConfirm(o,fn){cfFn=fn;$('cfTitle').textContent=o.title;$('cfBody').innerHTML=o.body;const b=$('cfOk');b.textContent=o.ok||'Bevestigen';b.classList.toggle('dng',!!o.danger);$('cfModal').hidden=false;document.body.classList.add('modal-open');$('cfCancel').focus()}
@@ -506,7 +521,7 @@ onDays('click',e=>{
   if(b.closest('.rate')){const s=b.dataset.s,ex=+b.dataset.e,v=b.dataset.v;S.rate[s]=S.rate[s]||{};
     if(S.rate[s][ex]===v)delete S.rate[s][ex];else S.rate[s][ex]=v;snap();
     b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.rate[s][ex]===x.dataset.v));return}
-  if(b.classList.contains('addbtn')){openAdd=openAdd===b.dataset.k?null:b.dataset.k;render();return}
+  if(b.classList.contains('addbtn')){openTa(b.dataset.k);return}
   if(b.dataset.type){const k=b.dataset.k;(S.extra[k]=S.extra[k]||[]).push({n:S.nx++,type:b.dataset.type});openAdd=null;save();render();return}
   if(b.classList.contains('rmpl')){const [w,i]=ctx(b),k=`w${w}d${i}`,id=b.dataset.act;(S.skipPlan[k]=S.skipPlan[k]||[]).push(id);(S.rmTasks[k]=S.rmTasks[k]||[]).push({kind:'pl',id});save();render();return}
   if(b.classList.contains('rmplan')){const [w,i]=ctx(b),u=+b.dataset.u,L=S.weeks[w].days[i],idx=L.findIndex(x=>x.u===u);if(idx<0)return;
