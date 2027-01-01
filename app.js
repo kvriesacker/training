@@ -700,7 +700,16 @@ $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
 let wipe=0;$('wipeBtn').addEventListener('click',e=>{if(!wipe){wipe=1;e.target.textContent='Zeker? Alles wordt gewist. Tik nogmaals';return}
   try{localStorage.removeItem(KEY)}catch(err){}location.hash='';location.reload()});
 
-if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  // Nieuwe versie: zoeken bij openen en terugkomen in de app, en automatisch herladen zodra ze klaar is
+  const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const chk=()=>reg.update().catch(()=>{});chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(chk,30*60*1000)}).catch(()=>{}));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||reloaded)return;
+    const busy=wo||!$('fsEd').hidden||[...document.querySelectorAll('.modal')].some(m=>!m.hidden)||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
+    if(busy){const once=()=>{if(!reloaded&&document.visibilityState==='hidden'){reloaded=true;location.reload()}};document.addEventListener('visibilitychange',once);return}
+    reloaded=true;location.reload()});
+}
 
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 // ---------- Vandaag ----------
