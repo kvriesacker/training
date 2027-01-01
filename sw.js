@@ -1,5 +1,5 @@
 // Service worker: werkt offline. Verhoog VERSION bij elke wijziging aan de app-bestanden.
-const VERSION = 'training-v56';
+const VERSION = 'training-v57';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'muscles.js', 'manifest.webmanifest',
   'sync.js', 'firebase-config.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
   const same = new URL(req.url).origin === location.origin;
   // Eigen bestanden altijd bij de server nakijken (geen verouderde kopie uit de browsercache)
   e.respondWith(
-    fetch(same ? new Request(req, {cache: 'no-cache'}) : req).then(res => {
+    (same ? fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}) : fetch(req)).then(res => {
       if (res.ok && (new URL(req.url).origin === location.origin || req.url.startsWith('https://fonts.'))) {
         const copy = res.clone();
         caches.open(VERSION).then(c => c.put(req, copy));

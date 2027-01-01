@@ -699,7 +699,7 @@ $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
 let wipe=0;$('wipeBtn').addEventListener('click',e=>{if(!wipe){wipe=1;e.target.textContent='Zeker? Alles wordt gewist. Tik nogmaals';return}
   try{localStorage.removeItem(KEY)}catch(err){}location.hash='';location.reload()});
 
-if('serviceWorker' in navigator&&location.protocol==='https:'){
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   // Nieuwe versie: zoeken bij openen en terugkomen in de app, en automatisch herladen zodra ze klaar is
   const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
