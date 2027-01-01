@@ -344,7 +344,7 @@ const tplEdit={};
 const tplHasContent=T=>T.days.some(L=>L.length)||(T.rest||[]).some(Boolean);
 const isEditing=T=>tplEdit[T.id]??!tplHasContent(T);
 function tplStrip(T){return `<span class="wkstrip" aria-hidden="true">${DAYS.map((dn,i)=>{const L=T.days[i],rd=!!T.rest?.[i];
-  return `<span class="wkd${rd?' rd':L.length?' on':''}"><i>${esc(dn.slice(0,2))}</i><span>${rd?MOON_ICON:L.length?L.slice(0,3).map(it=>`<em class="${it.o?'o':''}${it.type.startsWith('gym')?' g':''}"></em>`).join(''):''}</span></span>`}).join('')}</span>`}
+  return `<span class="wkd${rd?' rd':L.length?' on':''}"><i>${esc(dn.slice(0,2))}</i><span>${rd?MOON_ICON:L.length?L.slice(0,2).map(it=>`<em class="wic${it.o?' o':''}${it.type.startsWith('gym')?' g':''}" title="${esc(typeName(it.type))}">${icSvg(it.type.startsWith('gym')?'gym':actIc(actById(it.type.slice(2))),14)}</em>`).join('')+(L.length>2?`<em class="wmore">+${L.length-2}</em>`:''):''}</span></span>`}).join('')}</span>`}
 function renderWeekAdmin(){
   $('tplList').innerHTML=S.tpls.map(T=>{const nTr=T.days.reduce((a,L,i)=>a+(T.rest?.[i]?0:L.length),0),nR=(T.rest||[]).filter(Boolean).length;
     return `<div class="card tplc"><button type="button" class="setopen" data-a="tedit" data-t="${esc(T.id)}" aria-label="${esc(T.name)} bewerken">
