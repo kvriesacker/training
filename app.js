@@ -75,6 +75,8 @@ const snap=()=>{save();if(document.querySelector('[data-page=weken].on'))updRese
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LB=id=>S.lib.find(x=>x.id===id);
 const OV=(t,e)=>t?.ov?.[e]||{};
+// Standaardgewicht: eigen gewicht in de set, anders het startgewicht van de oefening, anders 10 kg
+const defKg=(t,e)=>{const o=OV(t,e).kg;if(o!==undefined&&o!=='')return o;const k=LB(e)?.kg;return k!==undefined&&k!==''&&k!==null?k:10};
 const baseSets=(e,t)=>+OV(t,e).sets||+LB(e)?.sets||3;
 const setsFor=(w,e,t)=>isRw(w)?Math.min(2,baseSets(e,t)):baseSets(e,t);
 const setById=id=>S.sets.find(x=>x.id===id);
@@ -135,7 +137,7 @@ function gymHTML(t,w){
     const n=setsFor(w,e,t), cur=S.kg[sess]?.[e], pv=prevKg(sess,e,t), reps=OV(t,e).reps||m.reps;
     let boxes='';for(let k=0;k<n;k++){const id=sid(sess,e,k);boxes+=`<label class="sb"><input type="checkbox" class="set" id="${id}" ${S.checks[id]?'checked':''} aria-label="${esc(m.n)} set ${k+1}"><span>${k+1}</span></label>`}
     const has=pv!=null&&pv!=='';
-    const kg=`<span class="kg"><input type="number" inputmode="decimal" step="0.5" min="0" class="kgin" id="kg-${sess}-${e}" data-s="${sess}" data-e="${e}" value="${cur!==undefined?esc(cur):''}" placeholder="${has?esc(pv):''}" aria-label="Gewicht ${esc(m.n)} in kg"><em>kg</em><button type="button" class="prev" data-s="${sess}" data-e="${e}" ${has?'':'disabled'}>${has?'Vorige '+esc(pv):'Geen vorige'}</button></span>`;
+    const kg=`<span class="kg"><input type="number" inputmode="decimal" step="0.5" min="0" class="kgin" id="kg-${sess}-${e}" data-s="${sess}" data-e="${e}" value="${esc(cur!==undefined&&cur!==''?cur:defKg(t,e))}" aria-label="Gewicht ${esc(m.n)} in kg"><em>kg</em></span>`;
     const pr=prevRate(sess,e), r=S.rate[sess]?.[e];
     const last=pr?`<div class="last">Vorige keer${pr[1]?' ('+esc(pr[1])+' kg)':''}: <i class="${pr[0]}">${RT[pr[0]][0]}</i> · ${RT[pr[0]][1]}</div>`:'';
     const rate=`<div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-s="${sess}" data-e="${e}" data-v="${v}" aria-pressed="${r===v}">${RT[v][0]}</button>`).join('')}</div>`;
@@ -311,7 +313,7 @@ function renderLibAdmin(){
     <label class="m"><span>Sets</span><input type="number" min="1" step="1" id="lib-${m.id}-sets" data-l="${m.id}" data-f="sets" value="${esc(m.sets)}" aria-label="Sets ${esc(m.n)}"></label>
     <label class="m"><span>Herhalingen</span><input type="text" id="lib-${m.id}-reps" data-l="${m.id}" data-f="reps" value="${esc(m.reps)}" aria-label="Herhalingen ${esc(m.n)}"></label>
     <label class="m"><span>Spiergroep</span><input type="text" id="lib-${m.id}-mg" data-l="${m.id}" data-f="mg" value="${esc(m.mg)}" aria-label="Spiergroep ${esc(m.n)}"></label>
-    <label class="m"><span>Start kg</span><input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" aria-label="Startgewicht ${esc(m.n)}"></label>
+    <label class="m"><span>Start kg</span><input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" placeholder="10" aria-label="Startgewicht ${esc(m.n)}"></label>
     <label class="m"><span>Stap kg</span><input type="number" min="0.5" step="0.5" inputmode="decimal" id="lib-${m.id}-step" data-l="${m.id}" data-f="step" value="${esc(m.step)}" aria-label="Ophogen per stap ${esc(m.n)}"></label>
     <label class="m tipf"><span>Tip</span><input type="text" id="lib-${m.id}-tip" data-l="${m.id}" data-f="tip" value="${esc(m.tip)}" placeholder="Tip of instelling (optioneel)" aria-label="Tip ${esc(m.n)}"></label>
     <span class="acts"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><button type="button" class="ib" data-a="lup" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="ldown" data-j="${j}" ${j<L.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="ldel" data-l="${m.id}" aria-label="${esc(m.n)} verwijderen">×</button></span></div>`).join('');
@@ -327,7 +329,7 @@ function renderSetsAdmin(){
     ${ex.map((id,j)=>{const m=LB(id),o=ov[id]||{};return `<div class="it sr" data-set="${esc(st.id)}" data-j="${j}"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><b>${esc(m.n)}</b>
       <label class="m">Sets<input type="number" min="1" step="1" id="ov-${esc(st.id)}-${id}-sets" data-set="${esc(st.id)}" data-l="${id}" data-o="sets" value="${esc(o.sets)}" placeholder="${esc(m.sets)}"></label>
       <label class="m">Herh.<input type="text" id="ov-${esc(st.id)}-${id}-reps" data-set="${esc(st.id)}" data-l="${id}" data-o="reps" value="${esc(o.reps)}" placeholder="${esc(m.reps)}"></label>
-      <label class="m">Kg<input type="number" min="0" step="0.5" inputmode="decimal" id="ov-${esc(st.id)}-${id}-kg" data-set="${esc(st.id)}" data-l="${id}" data-o="kg" value="${esc(o.kg)}" placeholder="${esc(m.kg)||'–'}"></label>
+      <label class="m">Kg<input type="number" min="0" step="0.5" inputmode="decimal" id="ov-${esc(st.id)}-${id}-kg" data-set="${esc(st.id)}" data-l="${id}" data-o="kg" value="${esc(o.kg)}" placeholder="${esc(m.kg)||'10'}"></label>
       <span class="acts"><button type="button" class="ib" data-a="sup" data-set="${esc(st.id)}" data-j="${j}" ${j?'':'disabled'} aria-label="Omhoog">↑</button><button type="button" class="ib" data-a="sdown" data-set="${esc(st.id)}" data-j="${j}" ${j<ex.length-1?'':'disabled'} aria-label="Omlaag">↓</button><button type="button" class="ib del" data-a="srm" data-set="${esc(st.id)}" data-l="${id}" aria-label="${esc(m.n)} uit set halen">×</button></span></div>`}).join('')||'<p class="note" style="margin:0">Nog geen oefeningen.</p>'}
     ${rest.length?`<div class="addrow"><select id="setadd-${esc(st.id)}" aria-label="Oefening toevoegen aan ${esc(st.name)}">${rest.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="sadd" data-set="${esc(st.id)}">Toevoegen</button></div>`:''}
     <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>`}).join('');
@@ -646,7 +648,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('exModal').hidden)closeEx
 
 // ---------- Na een fitnesstraining: hoe ging het? ----------
 let rtCtx=null;
-const usedKg=(t,e)=>{const v=S.kg[t.key]?.[e];return v!==undefined&&v!==''?+v:(prevKg(t.key,e,t)===null?null:+prevKg(t.key,e,t))};
+const usedKg=(t,e)=>{const v=S.kg[t.key]?.[e];return v!==undefined&&v!==''?+v:+defKg(t,e)};
 const stepOf=e=>+LB(e)?.step||5;
 const newKg=(t,e,r)=>{const k=usedKg(t,e);if(k===null||!r||r==='m')return k;return Math.max(0,k+(r==='e'?1:-1)*stepOf(e))};
 const fk=v=>v===null||v===undefined||v===''?'–':String(v).replace('.',',')+' kg';
