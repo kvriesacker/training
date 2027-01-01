@@ -653,3 +653,13 @@ body.wo-open{overflow:hidden}
 .tplnmf{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.tplnmf input{width:100%;box-sizing:border-box;color:var(--ink)}
 .wkd{border-radius:8px}
 .tplc .setopen{width:100%}.wkd{min-height:40px}
+
+/* ---------- Icoontjes activiteiten ---------- */
+.acticon .aic{display:block}
+.tic{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;margin-right:8px;vertical-align:-6px;background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue)}
+.task.done .tic{opacity:.6}
+.icpick{margin-top:12px}.iclab{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}.iclab small{font-weight:500}
+.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
+.icb{height:48px;min-height:0;padding:0;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center}
+.icb[aria-checked=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.linkb{border:0;background:none;color:var(--blue);font-size:13px;text-decoration:underline;min-height:36px;padding:0;margin-top:4px}

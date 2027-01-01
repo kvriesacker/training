@@ -192,7 +192,7 @@ function taskHTML(t,w,i){
     <div class="glinks">${(S.rm[t.key]||[]).length?`<button type="button" class="restore" data-key="${t.key}">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}${S.lib.some(m=>!ex.includes(m.id))?`<button type="button" class="restore addex" data-key="${t.key}">+ Oefeningen toevoegen</button>`:''}</div></div>`}
   const on=!!S.checks[t.id];
   return `<div class="task${on?' done':''}" data-tid="${t.tid}">
-    <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${t.d||''}</div>`;
+    <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${t.act?`<span class="tic">${icSvg(actIc(actById(t.act)),18)}</span>`:''}${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${t.d||''}</div>`;
 }
 const dayTasks=(w,i)=>tasksFor(w,i).filter(t=>!t.o);
 const dayAllDone=(w,i)=>{const T=dayTasks(w,i);return T.length>0&&T.every(t=>isDone(t,w))};
@@ -282,6 +282,29 @@ function enableDrag(container,rowSel,group,onMove){
     if(to<0||to>=rows.length)return;onMove(row,from,to);container.querySelectorAll(rowSel).forEach(r=>{if(group(r)===group(row)&&+r.dataset.j===to)r.querySelector('.dh')?.focus()})});
 }
 const moveTo=(a,from,to)=>{const [x]=a.splice(from,1);a.splice(to,0,x)};
+// ---------- Icoontjes voor activiteiten (eigen tekeningen, 24×24, lijnstijl) ----------
+const AI={
+ run:['Lopen','<circle cx="14.5" cy="4.5" r="2"/><path d="M13.5 8 11 13.5l3.5 2.5-1 5M11 13.5 8 16.5H5M7.5 10.5 10.5 8h3l2.5 3 2.5.5"/>'],
+ walk:['Wandelen','<circle cx="12.5" cy="4.5" r="2"/><path d="M12 8l-1.5 6 2.5 2.5.8 4.5M10.5 14 8 20.5M10.8 9 8 12.5M12.3 8.6l2.7 3 2.5.6"/>'],
+ bike:['Fietsen','<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7h6L18 16M9.5 9 12 16H6M15.5 9l-1-2.5H12.5M8 6.5h3"/>'],
+ spin:['Spinning','<circle cx="16.5" cy="14" r="4"/><path d="M5 21h14M9 21l2.5-9.5M8.5 11.5h5M11.5 11.5l5 2.5M15 7h3l1.2 3"/>'],
+ badminton:['Badminton','<circle cx="12" cy="18.5" r="2.5"/><path d="M10 17 6.5 5.5M14 17l3.5-11.5M12 16V4.5M6.5 5.5c3.5-1.8 7.5-1.8 11 0M8.3 11c2.4-.8 5-.8 7.4 0"/>'],
+ tennis:['Tennis of padel','<circle cx="12" cy="12" r="8.5"/><path d="M5.5 6.5c3 2.8 3 8.2 0 11M18.5 6.5c-3 2.8-3 8.2 0 11"/>'],
+ swim:['Zwemmen','<circle cx="17" cy="7.5" r="2"/><path d="M4 13l5-4 3.5 2.5 3-1.2M2.5 17c1.6 1.2 3.4 1.2 5 0s3.4-1.2 5 0 3.4 1.2 5 0 3.4-1.2 5 0M2.5 21c1.6 1.2 3.4 1.2 5 0s3.4-1.2 5 0 3.4 1.2 5 0 3.4-1.2 5 0"/>'],
+ hike:['Wandelen in de bergen','<path d="M2.5 20 9 9l4 6.5 2.5-3.5 6 8z"/><path d="M7.2 12.2 9 13.5l1.6-1.5"/>'],
+ stretch:['Mobiliteit of stretchen','<circle cx="12" cy="4.5" r="2"/><path d="M12 8v6.5M6.5 3.5 12 9l5.5-5.5M12 14.5 8 21M12 14.5l4 6.5"/>'],
+ yoga:['Yoga of pilates','<circle cx="12" cy="4.5" r="2"/><path d="M12 8v5.5M5.5 11l6.5 2.5 6.5-2.5M4.5 19c2.5-3 4.8-4.2 7.5-4.2s5 1.2 7.5 4.2M8 19h8"/>'],
+ core:['Oefeningen thuis','<circle cx="5" cy="10" r="2"/><path d="M7 11.5l12.5 3M9.5 12l-1 4.5M19.5 14.5v3M3 20h18"/>'],
+ cardio:['Cardio','<path d="M12 20s-7-4.3-8.8-8.8A4.6 4.6 0 0 1 12 7.5a4.6 4.6 0 0 1 8.8 3.7C19 15.7 12 20 12 20z"/><path d="M5 12.5h3.2l1.8-2.8 2.2 5 1.8-2.2H19"/>'],
+ gym:['Kracht','<path d="M6.5 7.5v9M17.5 7.5v9M3.5 10v4M20.5 10v4M6.5 12h11"/>'],
+ football:['Voetbal','<circle cx="12" cy="12" r="8.5"/><path d="M12 8.2l3.2 2.3-1.2 3.8h-4l-1.2-3.8zM12 8.2V3.5M15.2 10.5l4.3-1.6M14 14.3l2.7 3.9M10 14.3l-2.7 3.9M8.8 10.5 4.5 8.9"/>'],
+ row:['Roeien','<path d="M2.5 16.5h19l-2 3.5h-15z"/><circle cx="11" cy="6" r="2"/><path d="M11 8.5l-.8 5.5M10.5 11l6-1.8M16.5 9.2l4.5-3.7"/>'],
+ other:['Andere','<path d="M12 3c1 3.8 5.5 5.3 5.5 10.2a5.5 5.5 0 0 1-11 0c0-2.8 1.8-4 2.2-6 .9 1 1.7 1.9 2.6 2.2.3-2-.3-4.3.7-6.4z"/>']
+};
+const AI_RE=[[/spin/i,'spin'],[/badminton/i,'badminton'],[/tennis|padel|squash|pingpong|tafeltennis/i,'tennis'],[/zwem|swim/i,'swim'],[/berg|hike|hiking|trek/i,'hike'],[/wandel|walk|stap/i,'walk'],[/loop|lopen|run|jog/i,'run'],[/fiets|bike|wielren|mtb|cycl/i,'bike'],
+ [/mobili|stretch|rek/i,'stretch'],[/yoga|pilates/i,'yoga'],[/thuis|core|buik|plank|abs/i,'core'],[/cardio|hiit|interval/i,'cardio'],[/roei|row/i,'row'],[/voetbal|football|soccer|futsal/i,'football'],[/fitness|kracht|gym|gewicht/i,'gym']];
+const actIc=a=>a&&AI[a.ic]?a.ic:(AI_RE.find(([re])=>re.test(a?.n||''))||[0,'other'])[1];
+const icSvg=(k,sz=22)=>`<svg class="aic" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${(AI[k]||AI.other)[1]}</svg>`;
 const MOON_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>';
 const REST_MINI='<svg viewBox="0 0 120 56" width="96" height="45" aria-hidden="true"><circle cx="92" cy="18" r="11" fill="#ffb400"/><circle cx="97" cy="14" r="10" fill="var(--card)"/><path d="M0 56 Q30 30 60 44 T120 38 V56Z" fill="var(--blue)" opacity=".2"/><path d="M0 56 Q36 40 72 49 T120 47 V56Z" fill="var(--blue)" opacity=".38"/><text x="28" y="24" font-size="14" font-weight="800" fill="var(--blue)" opacity=".7">z</text><text x="39" y="15" font-size="10" font-weight="800" fill="var(--blue)" opacity=".5">z</text></svg>';
 const tplDays=T=>T.days.map((L,i)=>T.rest?.[i]?[]:clone(L));
@@ -588,6 +611,8 @@ function renderActEd(){const a=actById(edK.id);if(!a)return closeEd();const sc=$
   const id=esc(a.id),shown=F.filter(f=>a[f[0]]||actOpen.has(a.id+':'+f[0])),hidden=F.filter(f=>!shown.includes(f));
   $('fsBody').innerHTML=`<div class="card act">
     <label class="fl">Naam<input type="text" id="act-${id}-n" data-act="${id}" data-f="n" value="${esc(a.n)}" style="font-weight:700"></label>
+    <div class="icpick"><span class="iclab">Icoon${a.ic?'':' <small>(automatisch gekozen op naam)</small>'}</span><div class="icgrid" role="radiogroup" aria-label="Icoon">${Object.keys(AI).map(k=>`<button type="button" class="icb" role="radio" data-a="aic" data-act="${id}" data-ic="${k}" aria-checked="${actIc(a)===k}" title="${AI[k][0]}" aria-label="${AI[k][0]}">${icSvg(k,24)}</button>`).join('')}</div>
+      ${a.ic?`<button type="button" class="linkb" data-a="aic" data-act="${id}" data-ic="">Weer automatisch kiezen</button>`:''}</div>
     ${shown.map(f=>`<div class="flw"><button type="button" class="ib rmf" data-a="rmf" data-act="${id}" data-f2="${f[0]}" aria-label="${f[1]} verwijderen" title="Veld verwijderen">×</button><label class="fl">${f[1]}${f[3]==='textarea'?`<textarea id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" rows="3" placeholder="${f[2]}">${esc(a[f[0]])}</textarea>`:`<input type="text" id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" value="${esc(a[f[0]])}" placeholder="${f[2]}">`}</label></div>`).join('')}
     <div class="addf">${hidden.map(f=>`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="${f[0]}">+ ${f[1]}</button>`).join('')}
       <label class="chk planchk"><input type="checkbox" data-act="${id}" data-p="on" ${a.plan?.on?'checked':''}>Schema over weken</label></div>
@@ -599,7 +624,7 @@ function renderActsAdmin(){
   const F=[['s','Beschrijving','Bv. rustig praattempo','input'],['rs','Herstelweek-variant','Bv. kort en rustig','input'],['d','Uitleg','Oefeningen, tempo, tips…','textarea']];
   $('admActs').innerHTML=S.acts.map((a,j)=>`<div class="card actc" data-j="${j}"><button type="button" class="dh" aria-label="${esc(a.n)} verslepen" title="Verslepen">${DRAG_ICON}</button>
     <button type="button" class="setopen" data-a="aedit" data-act="${esc(a.id)}" aria-label="${esc(a.n)} bewerken">
-      <span class="acticon" aria-hidden="true">${esc((a.n||'?').trim().charAt(0).toUpperCase())}</span>
+      <span class="acticon" aria-hidden="true">${icSvg(actIc(a),26)}</span>
       <span class="setm"><b>${esc(a.n)}</b>${a.s?`<small>${esc(a.s)}</small>`:''}${a.plan?.on?`<span class="setnames">Schema over ${esc(a.plan.weeks||12)} weken</span>`:''}</span>
       <span class="setedit" aria-hidden="true">${PEN}</span></button></div>`).join('');
   if(edK?.type==='act')renderActEd();
@@ -615,8 +640,9 @@ $('fsBody').addEventListener('change',e=>{if(edK?.type!=='act')return;const t=e.
     else{if(t.value.trim())P.notes[t.dataset.note]=t.value.trim();else delete P.notes[t.dataset.note]}
     save();if(!t.dataset.ov&&t.dataset.note===undefined)renderActsAdmin();else if(t.dataset.ov)t.classList.toggle('ov',t.value!=='');return}
   if(!t.dataset.f)return;
-  if(t.dataset.f==='n'&&!t.value.trim()){t.value=a.n;return}a[t.dataset.f]=t.dataset.f==='n'?t.value.trim():t.value;if(t.dataset.f==='n')$('fsTitle').textContent=a.n;save()});
+  if(t.dataset.f==='n'&&!t.value.trim()){t.value=a.n;return}a[t.dataset.f]=t.dataset.f==='n'?t.value.trim():t.value;if(t.dataset.f==='n'){$('fsTitle').textContent=a.n;save();renderActsAdmin();return}save()});
 $('fsBody').addEventListener('click',e=>{if(edK?.type!=='act')return;const b=e.target.closest('button[data-a]');if(!b)return;
+  if(b.dataset.a==='aic'){const a=actById(b.dataset.act);if(a){if(b.dataset.ic)a.ic=b.dataset.ic;else delete a.ic;save();renderActsAdmin()}return}
   if(b.dataset.a==='rmf'){const a=actById(b.dataset.act);if(a){a[b.dataset.f2]='';actOpen.delete(a.id+':'+b.dataset.f2);save();renderActsAdmin()}return}
   if(b.dataset.a==='addf'){actOpen.add(b.dataset.act+':'+b.dataset.f2);renderActsAdmin();$(`act-${b.dataset.act}-${b.dataset.f2}`)?.focus();return}
   if(b.dataset.a==='pday'){const a=actById(b.dataset.act),P=a.plan,i=b.dataset.i;if(P.slots[i])delete P.slots[i];else{const prev=Object.values(P.slots)[0];P.slots[i]={start:prev?.start??(P.unit==='min'?30:5),step:prev?.step??(P.unit==='min'?5:0.5),max:prev?.max??''}}save();renderActsAdmin();return}
