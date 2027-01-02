@@ -1096,8 +1096,20 @@ function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps|
     <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():(pr?`Vorige keer${pr[2]?' met '+esc(pr[2]):pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. `:'')+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>
     <button type="button" class="wo-rm" data-wo="rm" data-e="${e}">Vandaag overslaan</button>
   </div></section>`}
+// ---------- Lijst bovenaan: wisselen van oefening en zien welke lichaamsdelen klaar zijn ----------
+const REG=[['benen','Benen',['quadriceps','hamstrings','billen','abductoren','adductoren','kuiten','scheen']],['borst','Borst',['borst']],['rug','Rug',['rug','bovenrug','onderrug','nek']],['schouders','Schouders',['schouders','achterschouders']],['armen','Armen',['biceps','triceps','onderarmen']],['buik','Buik',['buik','schuin']]];
+// telt op de hoofdspieren; een oefening kan bij meer dan één lichaamsdeel horen
+const regOf=e=>{const pm=LB(e)?.pm||[],r=REG.filter(x=>x[2].some(k=>pm.includes(k))).map(x=>x[0]);return r.length?r:['rest']};
+function woListHTML(t){const ex=exOf(t),I=ex.map((e,j)=>{const [c,n]=exSetsDone(t,e);return {e,j,c,n,ok:c===n,r:regOf(e)}});
+  const G=[...REG.map(x=>[x[0],x[1]]),['rest','Andere']].map(([k,n])=>{const L=I.filter(x=>x.r.includes(k));return {k,n,t:L.length,d:L.filter(x=>x.ok).length}}).filter(g=>g.t);
+  if(wo.reg&&!G.some(g=>g.k===wo.reg))wo.reg=null;const a=G.find(g=>g.k===wo.reg),V=a?I.filter(x=>x.r.includes(a.k)):I;
+  return `<div class="wo-lt"><b class="wo-lh">Oefeningen</b>${G.length>1||G[0]?.k!=='rest'?`<div class="wo-rgs" role="group" aria-label="Lichaamsdelen">${G.map(g=>`<button type="button" class="wo-rg${g.d===g.t?' done':g.d?' part':''}" data-wo="reg" data-r="${g.k}" aria-pressed="${g.k===wo.reg}" aria-label="${g.n}, ${g.d} van ${g.t} klaar">${g.n}<span>${g.d===g.t?'✓':`${g.d}/${g.t}`}</span></button>`).join('')}</div>`:''}
+    ${a?`<p class="wo-rs${a.d===a.t?' ok':''}" role="status">${a.n}: ${a.d===a.t?'alles afgewerkt':`nog ${a.t-a.d} van ${a.t} te doen`}</p>`:''}</div>
+    ${V.map(x=>{const m=LB(x.e);return `<button type="button" data-wo="go" data-j="${x.j}" class="wo-lr${x.j===wo.j?' cur':''}${x.ok?' done':''}"><span class="wo-li">${x.ok?'✓':x.j+1}</span><span class="wo-lf" aria-hidden="true">${window.MF&&(m.pm||[]).length?MF.svg(m.pm,[],{gap:6}):''}</span><span class="wo-lx"><b>${esc(m.n)}</b><small>${x.c}/${x.n} sets · ${esc(woKgT(t,x.e))}</small></span></button>`}).join('')}
+    ${a?`<button type="button" class="wo-add" data-wo="reg" data-r="${a.k}">Alle oefeningen tonen</button>`:`${S.lib.some(m=>!ex.includes(m.id))?'<button type="button" class="wo-add" data-wo="add">+ Oefeningen toevoegen</button>':''}${(S.rm[t.key]||[]).length?`<button type="button" class="wo-add" data-wo="rmback">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}`}`}
+function woList(on){const L=$('wo').querySelector('.wo-list');if(!L)return;L.hidden=!on;if(on){wo.reg=null;const B=L.querySelector('.wo-lbox');B.innerHTML=woListHTML(woT());const c=B.querySelector('.cur');if(c&&c.offsetTop+c.offsetHeight>B.clientHeight)B.scrollTop=c.offsetTop-B.clientHeight/2}$('wo').querySelector('.wo-title')?.setAttribute('aria-expanded',!!on)}
 function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el=$('wo');if(!ex.length)return closeWo();wo.j=Math.max(0,Math.min(wo.j,ex.length-1));
-  const sc=keep?[...el.querySelectorAll('.wo-s')].map(x=>x.scrollTop):[];const listOpen=el.querySelector('.wo-list')&&!el.querySelector('.wo-list').hidden;
+  const sc=keep?[...el.querySelectorAll('.wo-s')].map(x=>x.scrollTop):[];const listOpen=el.querySelector('.wo-list')&&!el.querySelector('.wo-list').hidden,lsc=listOpen?el.querySelector('.wo-lbox').scrollTop:0;
   const [a,b]=gymCount(t,wo.w),all=b&&a===b,nx=nextOpen(t,wo.j),last=nx<0,cur=LB(ex[wo.j]);
   el.innerHTML=`<div class="wo-top">
       <button type="button" class="wo-x" data-wo="close" aria-label="Training sluiten"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
@@ -1111,8 +1123,8 @@ function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el
       <div class="wo-rest" id="woRest" hidden></div>
       <button type="button" class="wo-next${all||last?' fin':''}" data-wo="${last||all?'fin':'next'}">${last||all?(all?'Training afronden':'Afsluiten'):'Volgende'}<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${last||all?'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'}</svg></button>
     </div>
-    <div class="wo-list" ${listOpen?'':'hidden'}><div class="wo-lbox"><b class="wo-lh">Oefeningen</b>${ex.map((e,j)=>{const [c,n]=exSetsDone(t,e);return `<button type="button" data-wo="go" data-j="${j}" class="${j===wo.j?'cur':''}${c===n?' done':''}"><span class="wo-li">${c===n?'✓':j+1}</span><span><b>${esc(LB(e).n)}</b><small>${c}/${n} sets · ${esc(woKgT(t,e))}</small></span></button>`}).join('')}
-      ${S.lib.some(m=>!ex.includes(m.id))?`<button type="button" class="wo-add" data-wo="add">+ Oefeningen toevoegen</button>`:''}${(S.rm[t.key]||[]).length?`<button type="button" class="wo-add" data-wo="rmback">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}</div></div>`;
+    <div class="wo-list" ${listOpen?'':'hidden'}><div class="wo-lbox">${listOpen?woListHTML(t):''}</div></div>`;
+  if(listOpen)el.querySelector('.wo-lbox').scrollTop=lsc;
   {const sg=el.querySelector('.wo-seg'),cb=sg?.querySelector('[aria-selected=true]');if(cb&&sg.scrollWidth>sg.clientWidth)sg.scrollLeft=cb.offsetLeft-sg.clientWidth/2+cb.offsetWidth/2}
   {const v=el.querySelector('.wo-view');if(v)v.scrollLeft=0}
   if(keep)el.querySelectorAll('.wo-s').forEach((x,k)=>{if(sc[k])x.scrollTop=sc[k]});
@@ -1131,14 +1143,17 @@ function drawRest(){const el=$('woRest');if(!el)return;if(!wo||!wo.rest){el.hidd
   if(left<=0){el.hidden=false;el.className='wo-rest go';el.innerHTML='Volgende set!';if(woRestT){clearInterval(woRestT);woRestT=null;try{navigator.vibrate?.([120,80,120])}catch(_){}setTimeout(()=>{if(wo&&!woRestT){wo.rest=null;drawRest()}},2500)}return}
   el.hidden=false;el.className='wo-rest';el.innerHTML=`<button type="button" data-wo="rest" aria-label="Rust overslaan"><span class="rl">Rust</span><b>${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</b></button>`}
 let woTapAt=0,woTapXY=[0,0];
+// naast de lijst tikken sluit ze
+$('wo').addEventListener('click',e=>{if(wo&&e.target.classList.contains('wo-list'))woList(false)});
 $('wo').addEventListener('click',e=>{const b=e.target.closest('[data-wo]');if(!b||!wo)return;if(Date.now()-woTapAt<700&&Math.hypot(e.clientX-woTapXY[0],e.clientY-woTapXY[1])<30){e.preventDefault();return}woAct(b)});
 function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.dataset.e;
   if(a==='close')return closeWo();
   if(a==='fin')return closeWo(true);
   if(a==='next'){const k=nextOpen(t,wo.j);return woGo(k<0?wo.j+1:k)}
   if(a==='prev')return woGo(wo.j-1);
-  if(a==='go'){$('wo').querySelector('.wo-list').hidden=true;return woGo(+b.dataset.j,false)}
-  if(a==='list'){const L=$('wo').querySelector('.wo-list');L.hidden=!L.hidden;b.setAttribute('aria-expanded',!L.hidden);return}
+  if(a==='reg'){wo.reg=wo.reg===b.dataset.r?null:b.dataset.r;const B=$('wo').querySelector('.wo-lbox'),r=wo.reg;B.innerHTML=woListHTML(t);B.scrollTop=0;B.querySelector(`.wo-rg[data-r="${r||b.dataset.r}"]`)?.focus({preventScroll:true});return}
+  if(a==='go'){woList(false);return woGo(+b.dataset.j,false)}
+  if(a==='list')return woList($('wo').querySelector('.wo-list').hidden);
   if(a==='add'){openExModal(wo.w,wo.i,wo.tid);return}
   if(a==='rest')return stopRest();
   if(a==='rmback'){delete S.rm[t.key];save();renderWo(true);return}
@@ -1165,7 +1180,7 @@ $('wo').addEventListener('focusin',e=>{if(e.target.classList.contains('wo-psin')
 $('wo').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('wo-kgin')||!wo)return;setKg(woT().key,+t.dataset.e,t.value.replace(',','.'))});
 $('wo').addEventListener('keydown',e=>{if(e.key==='Enter'&&/wo-(kg|ps)in/.test(e.target.className))e.target.blur()});
 addEventListener('keydown',e=>{if(!wo||!$('musModal').hidden||!$('exModal').hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
-  if(e.key==='Escape'){const L=$('wo').querySelector('.wo-list');if(L&&!L.hidden){L.hidden=true;return}closeWo()}
+  if(e.key==='Escape'){const L=$('wo').querySelector('.wo-list');if(L&&!L.hidden){woList(false);return}closeWo()}
   if(e.key==='ArrowRight')woGo(wo.j+1);if(e.key==='ArrowLeft')woGo(wo.j-1)});
 {let x0=0,y0=0,dx=0,lock=null,t0=0,sw=false,tb=null,mv=0;const V=()=>$('wo').querySelector('.wo-view');
   // iOS laat soms een 'click' vallen (kleine vingerbeweging, nascrollen, scherm net herbouwd): knoppen reageren daarom op het loslaten

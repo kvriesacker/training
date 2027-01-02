@@ -550,7 +550,7 @@ body.wo-open{overflow:hidden}
 .wo-rest.go{font-weight:800;color:var(--or);font-size:15px}
 .wo-list{position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:calc(62px + env(safe-area-inset-top)) 12px 12px}
 .wo-list[hidden]{display:none}
-.wo-lbox{background:var(--bg);border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.3);width:min(480px,100%);max-height:70vh;overflow-y:auto;padding:8px}
+.wo-lbox{background:var(--bg);border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.3);width:min(480px,100%);max-height:100%;overflow-y:auto;padding:8px}
 .wo-lh{display:block;padding:8px 10px 6px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .wo-lbox>button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;border:0;background:none;border-radius:12px;padding:8px 10px;min-height:54px;color:var(--ink)}
 .wo-lbox>button.cur{background:var(--card)}
@@ -966,3 +966,11 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 .psh,.psr{grid-template-columns:52px minmax(0,1.2fr) minmax(0,1fr)}@media(max-width:400px){.psh,.psr{grid-template-columns:48px minmax(0,1.25fr) minmax(0,1fr);gap:8px}.psf{grid-template-columns:35px minmax(0,1fr) 35px}.psf input{font-size:18px}}
 .wo-xs{gap:0 6px;justify-content:space-between}.wo-xs button{padding:0 4px;font-size:14px;white-space:nowrap}.wo-xs button:disabled{color:var(--mute);opacity:.7;cursor:default}.wo-xs button[data-wo=xrm]{flex-basis:100%}
 @media(min-width:420px){.wo-xs{justify-content:center;gap:0 22px}.wo-xs button{font-size:15px}}
+/* lijst met oefeningen tijdens de training */
+.wo-lbox{position:relative;padding-top:0}.wo-lt{position:sticky;top:0;z-index:1;background:var(--bg);padding:8px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.wo-lt .wo-lh{padding:4px 8px 6px}
+.wo-rgs{display:flex;flex-wrap:wrap;gap:6px;padding:0 6px}.wo-rg{min-height:38px;padding:0 12px;border-radius:19px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.wo-rg span{font-weight:600;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.wo-rg.part{border-color:var(--blue)}.wo-rg.done{background:var(--done);border-color:var(--blue);color:var(--blue)}.wo-rg.done span{color:var(--blue);font-weight:800}
+.wo-rg[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.wo-rg[aria-pressed=true] span{color:inherit}.wo-rg:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.wo-rs{margin:8px 8px 0;font-size:14px;font-weight:600}.wo-rs.ok{color:light-dark(#1b7f45,#4cc27d)}
+.wo-lbox>button.wo-lr{min-height:64px;padding:5px 10px}.wo-lf{flex:none;width:62px;height:54px;display:grid;place-items:center;overflow:hidden}.wo-lf .mf{max-width:62px;max-height:54px;width:auto;height:54px}.wo-lx{min-width:0;flex:1}.wo-lx b{overflow-wrap:anywhere;line-height:1.25}
+.wo-lbox>button.wo-lr.cur.done .wo-li{color:#fff}
