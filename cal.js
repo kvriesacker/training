@@ -51,15 +51,17 @@ const block=s=>events(s).find(e=>e.block)||null;
 // op de kalenderpagina: ook weken zonder trainingen tonen, tenzij er al een vakantie op die dag staat
 function evP(s){const E=events(s),[w]=wkOf(s),x=w>=0&&S().weeks[w];if(!x?.off||E.some(e=>e.block))return E;const a=add(s,-wd(s));return [{src:'w',id:'w'+w,n:x.note||'Geen trainingen',a,b:add(a,6),block:true},...E]}
 // ---------- Blokjes voor andere pagina's ----------
-const evLine=e=>`<span class="calln${e.block?' blk':''}">${e.block?I.ban:`<i class="cdot"></i>`}<span>${e.h?`<b>${e.h}</b> `:''}${esc(e.n)}${e.a!==e.b?` <small>t.e.m. ${sh(e.b)}</small>`:''}</span>${e.src==='g'?GTAG:''}</span>`;
-function banner(d,rest){const s=ymd(d),b0=rest&&block(s),E=events(s).filter(e=>!(b0&&e.src===b0.src&&e.id===b0.id));return E.length?`<div class="calbn${E.some(e=>e.block)?' blk':''}">${E.slice(0,5).map(evLine).join('')}${E.length>5?`<small>en nog ${E.length-5}</small>`:''}</div>`:''}
+// meerdaagse afspraak met een uur: eerste dag het beginuur, laatste dag 'tot …'
+const evH=(e,s)=>!e.h?'':e.a===e.b||s===e.a?`<b>${e.h}</b> `:s===e.b&&e.e?`<b>tot ${e.e}</b> `:'';
+const evLine=(e,s)=>`<span class="calln${e.block?' blk':''}">${e.block?I.ban:`<i class="cdot"></i>`}<span>${evH(e,s)}${esc(e.n)}${e.a!==e.b&&s!==e.b?` <small>t.e.m. ${sh(e.b)}</small>`:''}</span>${e.src==='g'?GTAG:''}</span>`;
+function banner(d,rest){const s=ymd(d),b0=rest&&block(s),E=events(s).filter(e=>!(b0&&e.src===b0.src&&e.id===b0.id));return E.length?`<div class="calbn${E.some(e=>e.block)?' blk':''}">${E.slice(0,5).map(e=>evLine(e,s)).join('')}${E.length>5?`<small>en nog ${E.length-5}</small>`:''}</div>`:''}
 // samenvatting van een week, voor de popup Week toevoegen
 function weekSum(mon){const ds=[0,1,2,3,4,5,6].map(i=>add(ymd(mon),i)),B=[],seen=new Set(),inf=[];ds.forEach(s=>events(s).forEach(e=>{const k=e.src+e.id+e.a;if(seen.has(k))return;seen.add(k);if(e.block)B.push([e,ds.filter(x=>x>=e.a&&x<=e.b)]);else inf.push([e,s])}));
   const C=(S().clubs||[]).map(c=>[c,ds.filter(s=>{const x=closed(c,s);return x&&!x.wk})]).filter(x=>x[1].length);
   const days=ds.filter(s=>block(s)).length,sp=L=>L.length>1?`${sh(L[0])} – ${sh(L[L.length-1])}`:sh(L[0]);
   let h='';B.forEach(([e,L])=>h+=`<span class="calln blk">${I.ban}<span><b>${sp(L)}</b> ${esc(e.n)}</span>${e.src==='g'?GTAG:''}</span>`);
   C.forEach(([c,L])=>h+=`<span class="calln cl">${I.club}<span><b>${sp(L)}</b> ${esc(c.n)} dicht${closed(c,L[0]).t!=='gesloten'?': '+esc(closed(c,L[0]).t):''}</span></span>`);
-  const X=inf.slice(0,4).map(([e,s])=>`<span class="calln"><i class="cdot"></i><span><b>${sh(s)}${e.h?' '+e.h:''}</b> ${esc(e.n)}</span>${e.src==='g'?GTAG:''}</span>`).join('');
+  const X=inf.slice(0,4).map(([e,s])=>`<span class="calln"><i class="cdot"></i><span><b>${sh(s)}${e.h&&s===e.a?' '+e.h:''}</b> ${esc(e.n)}</span>${e.src==='g'?GTAG:''}</span>`).join('');
   return {html:(h||X)?`<div class="calbn${h?' blk':''}">${h}${X}${inf.length>4?`<small>en nog ${inf.length-4} in je kalender</small>`:''}</div>`:'',days,name:B[0]?.[0].n||''}}
 
 // ---------- Pagina Kalender ----------

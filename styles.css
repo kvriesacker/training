@@ -57,7 +57,6 @@ main{padding:24px 0 8px}
 .row label{cursor:pointer;padding-top:6px}
 .row b{display:block}
 .row small{display:block;color:var(--mute);font-size:14px}
-.task.done .row b{text-decoration:line-through;text-decoration-color:var(--or);text-decoration-thickness:2px}
 details{margin:6px 0 0 56px;font-size:15px}
 summary{cursor:pointer;color:var(--blue);font-weight:700;min-height:32px;display:flex;align-items:center}
 details ul{margin:6px 0;padding-left:18px}
@@ -279,7 +278,6 @@ main.today{padding-top:18px;padding-bottom:40px;max-width:680px}
 .gymex{margin:6px 0 4px 10px;padding-left:14px;border-left:4px solid var(--blue)}
 .gymex[hidden]{display:none}
 .task.gym.done .gymex{border-left-color:var(--or)}
-.task.gym.done .gtog b{text-decoration:line-through;text-decoration-color:var(--or);text-decoration-thickness:2px}
 .gtog .cnt{margin-left:0}
 
 /* Fitness: brede afvinkknoppen, gewicht op eigen regel */
@@ -1010,3 +1008,11 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 .tmr input::-webkit-calendar-picker-indicator{display:none}.it .tmi,.wi .tmi{color:var(--mute)!important}
 .tmr{gap:7px}.tmr input{width:98px;padding:6px 4px}@media(max-width:380px){.tmr input{width:90px;font-size:16px}.tmr b{font-size:13px}.tmr{gap:5px}}
 .logset .seg3 button{flex:1 1 auto;padding:0 6px}
+/* afgewerkte training: groen vlak met vinkje, niets doorstreept */
+:root{--ok:light-dark(#1b8a4b,#3fb873)}
+.task.done{background:color-mix(in srgb,var(--ok) 9%,var(--bg));border:1.5px solid color-mix(in srgb,var(--ok) 32%,var(--bg));border-radius:16px;padding:12px;margin-left:-6px;margin-right:-6px}.task.done+.task:not(.done){border-top-color:transparent}
+.dchk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;margin-right:8px;vertical-align:-5px}
+.task.gym.done .cnt{color:var(--ok)}.task.gym.done .gprog i{background:var(--ok)}.task.gym.done .wostart{min-height:46px;font-size:15px;background:var(--bg);border-color:color-mix(in srgb,var(--ok) 32%,var(--bg))}
+.actt.done .actpic{background:color-mix(in srgb,var(--ok) 16%,var(--bg));color:var(--ok)}.adone{color:var(--ok)}
+.gres{margin:0;font-size:14px;color:var(--mute)}.gres b{color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}.task.gym.done .gnames{-webkit-line-clamp:2}
+.alldone{background:color-mix(in srgb,var(--ok) 14%,var(--bg))}

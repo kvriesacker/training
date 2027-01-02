@@ -229,10 +229,10 @@ function renderPick(){const M=$('wkModal'),nw=pickAt??S.weeks.length;$('wkPick')
     +(off?'':OFFH);
   if(M.hidden){M.hidden=false;document.body.classList.add('modal-open');setTimeout(()=>$('wkmList').querySelector('button')?.focus(),30)}}
 function weekStats(w){
-  let n=0,c=0; for(let i=0;i<7;i++)tasksFor(w,i).forEach(t=>{if(t.o||t.extra)return;n++;if(isDone(t,w))c++});
+  let n=0,c=0; for(let i=0;i<7;i++)tasksFor(w,i).forEach(t=>{const d=isDone(t,w);if((t.o||t.extra)&&!d)return;n++;if(d)c++});
   return [c,n];
 }
-function dayDone(w,i){const T=tasksFor(w,i),req=T.filter(t=>!t.o&&!t.extra);return req.length?req.every(t=>isDone(t,w)):T.some(t=>isDone(t,w))}
+function dayDone(w,i){const T=tasksFor(w,i),req=T.filter(t=>!t.o);return req.length?req.every(t=>isDone(t,w)):T.some(t=>isDone(t,w))}
 function isHidden(w,i){const t=new Date();t.setHours(0,0,0,0);return !!S.skip[`w${w}d${i}`]||(dayDate(w,i)<t&&dayDone(w,i))}
 let openAdd=null;
 const PLAY_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',STOP_IC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>',PAUSE_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>',TICK_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -246,6 +246,12 @@ const tmN=x=>{const [h,m]=x.split(':').map(Number);return h*60+m},tmMin=v=>v&&v[
 // afspraak uit de kalender die op hetzelfde moment valt (dezelfde activiteit in je agenda telt niet mee)
 function tmClash(t,w,i){const a=actById(t.act),v=timeOf(a,i,t.id);if(!v)return '';const s=tmN(v[0]),e=s+(tmMin(v)||60),n=t.t.toLowerCase();
   const x=CAL.events(dayDate(w,i)).find(y=>{if(!y.h||y.a!==y.b||y.block)return false;const m=y.n.toLowerCase();if(m.includes(n)||n.includes(m))return false;const p=tmN(y.h),q=y.e?tmN(y.e):p+30;return p<e&&Math.max(q,p+1)>s});return x?`Valt samen met ${x.n} (${x.h}${x.e?' – '+x.e:''})`:''}
+// gedaan: groen vinkje voor de naam in plaats van doorstrepen
+const DCHK='<span class="dchk" role="img" aria-label="Gedaan"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+// wat een fitnesstraining opleverde: verplaatste kg en duur (als je ze tijdens het trainen aftikte)
+function gymRes(t){const h=S.hist[t.key];if(!h)return '';const rn=r=>{const x=String(r||'');if(/sec|min|"|”/i.test(x))return 0;const m=x.match(/\d+(?:[.,]\d+)?/g);if(!m)return 0;const v=m.slice(0,2).map(y=>+y.replace(',','.'));return /\d\s*[-–]\s*\d/.test(x)&&v.length>1?(v[0]+v[1])/2:v[0]};
+  let v=0;for(const e in h.x){const x=h.x[e];if(!x||(S.rm[t.key]||[]).includes(+e))continue;v+=x[3]?x[3].reduce((a,q)=>a+q[0]*rn(q[1]),0):x[0]*rn(x[1])*x[2]}
+  const d=h.a&&h.b?(h.b-h.a)/1000:0;return [v?`<b>${nf(v,0)}\u00a0kg</b> verplaatst`:'',d>=300&&d<=10800?`<b>${fDur(d).replace(/ /g,'\u00a0')}</b>`:''].filter(Boolean).join(' · ')}
 const taskBad=(t,w,i)=>{if(tStarted(t,w))return '';const y=CAL.whyClub(tType(t),dayDate(w,i));return y?`<small class="tbad">${CAL.I.ban}${esc(y)}</small>`:''};
 function taskHTML(t,w,i){
   const rm=t.pl?`<button type="button" class="rmtask rmpl" data-act="${esc(t.act)}" aria-label="${esc(t.t)} verwijderen">×</button>`:t.extra?`<button type="button" class="rmtask" data-dk="w${w}d${i}" data-n="${t.n}" aria-label="${esc(t.t)} verwijderen">×</button>`:`<button type="button" class="rmtask rmplan" data-u="${t.u}" aria-label="${esc(t.t)} uit deze week verwijderen">×</button>`;
@@ -254,16 +260,16 @@ function taskHTML(t,w,i){
     const pm=new Set(),sm=new Set();ex.forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
     const fig=window.MF&&pm.size?`<div class="gfig" aria-hidden="true">${MF.svg([...pm],[...sm],{crop:false,gap:8})}</div>`:'';
     return `<div class="task gym${b&&a===b?' done':''}" data-tid="${t.tid}">
-    <div class="row ghead"><div class="gh"><b>${esc(t.t)}${tag}</b><small><span class="cnt">${a}/${b} sets</span>${t.s?' · '+esc(t.s):''} · ${ex.length} oefeningen</small>${taskBad(t,w,i)}</div>${rm}</div>
-    <div class="gsum">${fig}<div class="gmid"><p class="gnames">${ex.map(e=>esc(LB(e).n)).join(' · ')||'Nog geen oefeningen'}</p><div class="gprog" aria-hidden="true"><i style="width:${p}%"></i></div></div></div>
-    ${ex.length?`<button type="button" class="wostart${a?' cont':''}" data-tid="${t.tid}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${b&&a===b?'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'}</svg>${b&&a===b?'Training bekijken':a?'Verder gaan':'Start training'}</button>`:''}
+    <div class="row ghead"><div class="gh"><b>${b&&a===b?DCHK:''}${esc(t.t)}${tag}</b><small><span class="cnt">${a}/${b} sets</span>${t.s?' · '+esc(t.s):''} · ${ex.length} oefeningen</small>${taskBad(t,w,i)}</div>${rm}</div>
+    <div class="gsum">${fig}<div class="gmid">${b&&a===b&&gymRes(t)?`<p class="gres">${gymRes(t)}</p>`:''}<p class="gnames">${ex.map(e=>esc(LB(e).n)).join(' · ')||'Nog geen oefeningen'}</p><div class="gprog" aria-hidden="true"><i style="width:${p}%"></i></div></div></div>
+    ${ex.length?`<button type="button" class="wostart${a?' cont':''}" data-tid="${t.tid}">${b&&a===b?'':PLAY_IC}${b&&a===b?'Training bekijken':a?'Verder gaan':'Start training'}</button>`:''}
     ${!ex.length?`<div class="glinks">${(S.rm[t.key]||[]).length?`<button type="button" class="restore" data-key="${t.key}">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}<button type="button" class="restore addex" data-key="${t.key}">+ Oefeningen toevoegen</button></div>`:''}
     </div>`}
   // activiteit: zelfde opbouw als fitness, met een timer en een knop om meteen af te vinken
   const on=!!S.checks[t.id],a=actById(t.act),P=prevLog(t.act,t.id),run=S.run?.id===t.id,club=CAL.clubBy(a?.club),parts=actParts(a),tv=timeOf(a,i,t.id),clash=on?'':tmClash(t,w,i);
   const inf=parts.length?`<p class="gnames">${parts.filter(x=>x[1]).map(x=>esc(x[0])).join(' · ')}</p>`:'',pv=P?`<p class="aprev"><span>Vorige keer</span><b>${esc(logText(a,P)||'gedaan')}</b></p>`:'',cl=club&&!taskBad(t,w,i)?`<p class="aclub">${CAL.I.club}${esc(club.n)}</p>`:'';
   return `<div class="task gym actt${on?' done':''}${run?' run':''}" data-tid="${t.tid}">
-    <div class="row ghead"><div class="gh"><b>${esc(t.t)}${tag}</b>${tv?`<button type="button" class="atime" data-actdo="time" aria-label="Uur aanpassen: ${esc(tmTxt(tv))}">${CLOCK}${esc(tmTxt(tv))}</button>`:''}${t.s?`<small>${esc(t.s)}</small>`:''}${!tv&&a?.tm&&!on?'<button type="button" class="linkb atadd" data-actdo="time">+ Uur</button>':''}${taskBad(t,w,i)}${clash?`<small class="tbad">${CAL.I.ban}${esc(clash)}</small>`:''}</div>${rm}</div>
+    <div class="row ghead"><div class="gh"><b>${on?DCHK:''}${esc(t.t)}${tag}</b>${tv?`<button type="button" class="atime" data-actdo="time" aria-label="Uur aanpassen: ${esc(tmTxt(tv))}">${CLOCK}${esc(tmTxt(tv))}</button>`:''}${t.s?`<small>${esc(t.s)}</small>`:''}${!tv&&a?.tm&&!on?'<button type="button" class="linkb atadd" data-actdo="time">+ Uur</button>':''}${taskBad(t,w,i)}${clash?`<small class="tbad">${CAL.I.ban}${esc(clash)}</small>`:''}</div>${rm}</div>
     <div class="gsum"><div class="gfig" aria-hidden="true"><span class="actpic">${icSvg(actIc(a),38)}</span></div><div class="gmid">${on?(logLine(t)||'<p class="adone">Gedaan</p>')+'<button type="button" class="linkb auntick" data-actdo="untick">Toch niet gedaan</button>':inf+pv+cl||'<p class="gnames">Start de timer, of vink meteen af als je klaar bent.</p>'}</div></div>
     ${!parts.length&&t.d&&!on?t.d:''}
     ${on&&!run?'':`<div class="abtns">${run?`<button type="button" class="wostart live" data-actdo="open"><i class="rec${S.run.t0?'':' off'}"></i><span data-runclock>${fClock(runSec())}</span><small>${S.run.t0?'Bezig':'Pauze'}</small></button><button type="button" class="wostart stop" data-actdo="stop">${STOP_IC}Stop</button>`
@@ -328,11 +334,11 @@ const PLUS='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v14M5 
 function dayCard(w,i,focus){
     const today=new Date();today.setHours(0,0,0,0);const opts=typeOptions(),T=tasksFor(w,i);const d=dayDate(w,i), isT=+d===+today, k=`w${w}d${i}`, sk=!!S.skip[k], dn=!sk&&dayDone(w,i), op=openAdd===k;
     return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
-      <h3>${focus?(T.length?'Je training':CAL.block(d)?'Vrij':'Rustdag'):DAYS[i]+` <span>${d.getDate()} ${MON[d.getMonth()]}</span>`}<button type="button" class="addbtn" data-k="${k}" aria-expanded="${op}" aria-label="Training toevoegen op ${DAYS[i]}">+</button></h3>${isT&&!focus?'<span class="tag">Vandaag</span> ':''}${sk?'<span class="tag sk">Overgeslagen</span>':dn?'<span class="tag ok">Afgewerkt</span>':''}
+      <h3>${focus?(T.length?'Je training':CAL.block(d)?'Vrij':'Rustdag'):DAYS[i]+` <span>${d.getDate()} ${MON[d.getMonth()]}</span>`}<button type="button" class="addbtn" data-k="${k}" aria-expanded="${op}" aria-label="Training toevoegen op ${DAYS[i]}">+</button></h3>${isT&&!focus?'<span class="tag">Vandaag</span> ':''}${sk?'<span class="tag sk">Overgeslagen</span>':dn&&!focus?'<span class="tag ok">Afgewerkt</span>':''}
       ${op?`<div class="picker"><b>Training toevoegen</b><div>${opts.map(([id,n])=>`<button type="button" data-k="${k}" data-type="${esc(id)}">${esc(n)}</button>`).join('')}</div></div>`:''}
       ${focus?CAL.banner(d,!T.length):''}${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d,w):`<div class="restmini wk">${REST_MINI}<span><b>Rustdag</b><small>${esc(REST2[(d.getDate()+d.getMonth())%REST2.length])}</small></span></div>`)}
       ${(S.rmTasks[k]||[]).length&&!sk?`<button type="button" class="restore restask">Verwijderde trainingen terugzetten (${S.rmTasks[k].length})</button>`:''}
-      ${T.length||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
+      ${(T.length&&!(focus&&dn))||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
     </article>`;
 }
 let wkSeen=null;
@@ -538,7 +544,7 @@ const fDist=(a,km)=>logK(a).u==='m'?nf(km*1000,0)+' m':nf(km,2)+' km';
 const fClock=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
 const fDur=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' u'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
 const fPace=(a,km,s)=>{if(!km||!s)return '';const p=logK(a).p;return p==='kmu'?nf(km/(s/3600),1)+' km/u':p==='100'?fClock(s/(km*10))+' /100 m':p==='500'?fClock(s/(km*2))+' /500 m':fClock(s/km)+' /km'};
-const logText=(a,L)=>[L.km?fDist(a,L.km):'',L.s?(L.km?fClock(L.s):fDur(L.s)):'',fPace(a,L.km,L.s),L.hr?L.hr+' bpm':''].filter(Boolean).join(' · ');
+const logText=(a,L)=>[L.km?fDist(a,L.km):'',L.s?(L.km?fClock(L.s):fDur(L.s)):'',fPace(a,L.km,L.s),L.hr?L.hr+' bpm':''].filter(Boolean).map(x=>x.replace(/ /g,'\u00a0')).join(' · ');
 const icSvg=(k,sz=22)=>`<svg class="aic" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${(AI[k]||AI.other)[1]}</svg>`;
 const OFF_ART='<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="46" cy="16" r="8" fill="#ffb400"/><path d="M4 56c10-6 22-6 32 0s22 6 28 0v8H4z" fill="var(--blue)" opacity=".25"/><path d="M22 54c1-12 2-22 6-31" fill="none" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/><path d="M28 23c-6-5-14-5-19-1 6 0 11 1 15 4M28 23c-2-7-8-11-14-11 4 3 8 6 10 11M28 23c5-5 12-6 17-3-5 1-10 3-13 6M28 23c2-6 7-9 12-9-3 3-6 6-8 10" fill="#2f9e5b"/><rect x="38" y="40" width="16" height="12" rx="2" fill="var(--or)"/><path d="M43 40v-3h6v3" fill="none" stroke="var(--or)" stroke-width="2"/><path d="M42 44v6M50 44v6" stroke="#fff" stroke-width="1.6" opacity=".7"/></svg>';
 const MOON_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>';
@@ -990,7 +996,7 @@ function renderToday(){
   if(!ok){
     $('today').innerHTML=CAL.banner(d)+`<div class="day tdempty"><b>${w<0?'Deze dag ligt voor je startdatum.':'Deze week is nog niet aangemaakt.'}</b>${w>=0?`<p style="margin:6px 0 12px">Kies een weekindeling voor ${wkRange(w)}.</p><button type="button" class="mkwk" id="mkToday" data-w="${w}">Week aanmaken</button>`:`<p class="note" style="margin:6px 0 0">Pas je startdatum aan bij Instellingen.</p>`}</div>`;return}
   const T=tasksFor(w,i),done=T.length&&!S.skip[`w${w}d${i}`]&&dayDone(w,i);
-  $('today').innerHTML=(done?`<div class="alldone"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--or)"/><path d="M7 12.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Alles gedaan${dayOff===0?' voor vandaag':''}. Goed bezig!</b></div>`:'')+dayCard(w,i,true);
+  $('today').innerHTML=(done?`<div class="alldone"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="M7 12.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Alles gedaan${dayOff===0?' voor vandaag':''}. Goed bezig!</b></div>`:'')+dayCard(w,i,true);
 }
 // Wisselen van dag met een vloeiende schuifbeweging (vinger volgt, daarna in- en uitschuiven)
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
