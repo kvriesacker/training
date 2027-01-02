@@ -336,7 +336,7 @@ function dayCard(w,i,focus){
     return `<article class="day${isT?' today':''}${sk?' skipped':''}" data-w="${w}" data-i="${i}" ${isT&&!focus?'id="vandaag"':''}>
       <h3>${focus?(T.length?'Je training':CAL.block(d)?'Vrij':'Rustdag'):DAYS[i]+` <span>${d.getDate()} ${MON[d.getMonth()]}</span>`}<button type="button" class="addbtn" data-k="${k}" aria-expanded="${op}" aria-label="Training toevoegen op ${DAYS[i]}">+</button></h3>${isT&&!focus?'<span class="tag">Vandaag</span> ':''}${sk?'<span class="tag sk">Overgeslagen</span>':dn&&!focus?'<span class="tag ok">Afgewerkt</span>':''}
       ${op?`<div class="picker"><b>Training toevoegen</b><div>${opts.map(([id,n])=>`<button type="button" data-k="${k}" data-type="${esc(id)}">${esc(n)}</button>`).join('')}</div></div>`:''}
-      ${focus?CAL.banner(d,!T.length):''}${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d,w):`<div class="restmini wk">${REST_MINI}<span><b>Rustdag</b><small>${esc(REST2[(d.getDate()+d.getMonth())%REST2.length])}</small></span></div>`)}
+      ${T.length?T.map(t=>taskHTML(t,w,i)).join(''):(focus?restHTML(d,w):`<div class="restmini wk">${REST_MINI}<span><b>Rustdag</b><small>${esc(REST2[(d.getDate()+d.getMonth())%REST2.length])}</small></span></div>`)}
       ${(S.rmTasks[k]||[]).length&&!sk?`<button type="button" class="restore restask">Verwijderde trainingen terugzetten (${S.rmTasks[k].length})</button>`:''}
       ${(T.length&&!(focus&&dn))||sk?`<button type="button" class="skip" data-k="${k}">${sk?'Toch niet overgeslagen':'Dag overslaan'}</button>`:''}
     </article>`;
@@ -989,18 +989,18 @@ function renderToday(){
   const diff=Math.round((d-parseD(S.start))/864e5),w=diff>=0?Math.floor(diff/7):-1,i=(d.getDay()+6)%7;
   $('tdWhen').textContent=dayOff===0?'Vandaag':dayOff===-1?'Gisteren':dayOff===1?'Morgen':(dayOff<0?'Voorbije dag':'Komende dag');
   $('tdDate').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}`;
-  $('tdBack').hidden=dayOff===0;
+  $('tdBack').hidden=dayOff===0;$('agenda').innerHTML=CAL.agenda(d);
   const ok=w>=0&&!!S.weeks[w];
   $('tdWeek').textContent=w>=0?`Week ${w+1} · ${wkRange(w)}${ok&&S.weeks[w]?.off?' · '+(S.weeks[w].note||'verlof'):ok&&isRw(w)?' · herstelweek':''}`:'';
   const pr=$('tdProg');pr.hidden=!ok;if(ok){const [c,n]=weekStats(w);pr.firstChild.style.width=(n?Math.round(c/n*100):0)+'%';pr.title=`${c}/${n} trainingen deze week`}
   if(!ok){
-    $('today').innerHTML=CAL.banner(d)+`<div class="day tdempty"><b>${w<0?'Deze dag ligt voor je startdatum.':'Deze week is nog niet aangemaakt.'}</b>${w>=0?`<p style="margin:6px 0 12px">Kies een weekindeling voor ${wkRange(w)}.</p><button type="button" class="mkwk" id="mkToday" data-w="${w}">Week aanmaken</button>`:`<p class="note" style="margin:6px 0 0">Pas je startdatum aan bij Instellingen.</p>`}</div>`;return}
+    $('today').innerHTML=`<div class="day tdempty"><b>${w<0?'Deze dag ligt voor je startdatum.':'Deze week is nog niet aangemaakt.'}</b>${w>=0?`<p style="margin:6px 0 12px">Kies een weekindeling voor ${wkRange(w)}.</p><button type="button" class="mkwk" id="mkToday" data-w="${w}">Week aanmaken</button>`:`<p class="note" style="margin:6px 0 0">Pas je startdatum aan bij Instellingen.</p>`}</div>`;return}
   const T=tasksFor(w,i),done=T.length&&!S.skip[`w${w}d${i}`]&&dayDone(w,i);
   $('today').innerHTML=(done?`<div class="alldone"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="M7 12.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Alles gedaan${dayOff===0?' voor vandaag':''}. Goed bezig!</b></div>`:'')+dayCard(w,i,true);
 }
 // Wisselen van dag met een vloeiende schuifbeweging (vinger volgt, daarna in- en uitschuiven)
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-function slideTo(d,fromX){const el=$('today');if(RM.matches){dayOff+=d;openAdd=null;render();return}
+function slideTo(d,fromX){const el=$('tdSlide');if(RM.matches){dayOff+=d;openAdd=null;render();return}
   const W=el.offsetWidth||window.innerWidth;el.style.transition='transform .16s ease-in,opacity .16s ease-in';
   el.style.transform=`translateX(${d>0?-W:W}px)`;el.style.opacity='0';
   setTimeout(()=>{dayOff+=d;openAdd=null;render();el.style.transition='none';el.style.transform=`translateX(${d>0?W*.35:-W*.35}px)`;el.style.opacity='0';
@@ -1009,7 +1009,7 @@ function slideTo(d,fromX){const el=$('today');if(RM.matches){dayOff+=d;openAdd=n
 const shiftDay=d=>slideTo(d);
 $('tdPrev').addEventListener('click',()=>shiftDay(-1));
 $('tdNext').addEventListener('click',()=>shiftDay(1));
-{let sx=0,sy=0,st=0,mode=null;const main=document.querySelector('main.today'),el=$('today');
+{let sx=0,sy=0,st=0,mode=null;const main=document.querySelector('main.today'),el=$('tdSlide');
   main.addEventListener('touchstart',e=>{mode=e.touches.length===1&&!e.target.closest('input,textarea,select,.dh,.modal')?'?':null;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
   main.addEventListener('touchmove',e=>{if(!mode)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
     if(mode==='?'){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;mode=Math.abs(dx)>Math.abs(dy)*1.2?'h':null;if(mode!=='h')return;el.style.transition='none'}

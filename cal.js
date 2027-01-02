@@ -55,6 +55,16 @@ function evP(s){const E=events(s),[w]=wkOf(s),x=w>=0&&S().weeks[w];if(!x?.off||E
 const evH=(e,s)=>!e.h?'':e.a===e.b||s===e.a?`<b>${e.h}</b> `:s===e.b&&e.e?`<b>tot ${e.e}</b> `:'';
 const evLine=(e,s)=>`<span class="calln${e.block?' blk':''}">${e.block?I.ban:`<i class="cdot"></i>`}<span>${evH(e,s)}${esc(e.n)}${e.a!==e.b&&s!==e.b?` <small>t.e.m. ${sh(e.b)}</small>`:''}</span>${e.src==='g'?GTAG:''}</span>`;
 function banner(d,rest){const s=ymd(d),b0=rest&&block(s),E=events(s).filter(e=>!(b0&&e.src===b0.src&&e.id===b0.id));return E.length?`<div class="calbn${E.some(e=>e.block)?' blk':''}">${E.slice(0,5).map(e=>evLine(e,s)).join('')}${E.length>5?`<small>en nog ${E.length-5}</small>`:''}</div>`:''}
+// Agenda van één dag, bovenaan op Vandaag: eerst de hele dagen, dan op uur
+let agAll='';
+function agenda(d){const s=ymd(d),now=new Date(),today=s===ymd(now),nm=now.getHours()*60+now.getMinutes(),mn=x=>{const [h,m]=x.split(':').map(Number);return h*60+m};
+  const L=events(s).map(e=>{const first=s===e.a,last=s===e.b,multi=e.a!==e.b;let t='',u='',o=-1,end=1441;
+    if(e.h&&!multi){t=e.h;u=e.e&&e.e!==e.h?e.e:'';o=mn(e.h);end=e.e?mn(e.e):o+30}else if(e.h&&first){t=e.h;u='';o=mn(e.h)}else if(e.h&&last&&e.e){t='tot';u=e.e;o=0;end=mn(e.e)}
+    const sub=multi&&!last?`t.e.m. ${sh(e.b)}`:multi&&!e.h?'laatste dag':'';return {e,t,u,o,sub,past:today&&end<=nm,nu:today&&o>=0&&o<=nm&&nm<end&&!!e.h}}).sort((a,b)=>a.o-b.o||b.e.block-a.e.block||a.e.n.localeCompare(b.e.n));
+  if(!L.length)return '';const all=agAll===s||L.length<=5,V=all?L:L.slice(0,4);let hd=false;
+  return `<section class="agd" aria-label="Agenda"><div class="aghd"><b>${I.cal}Agenda</b><button type="button" data-agopen="${s}">Kalender<span aria-hidden="true">›</span></button></div>
+    <ul>${V.map(x=>{const day=x.o<0&&!hd;if(x.o<0)hd=true;return `<li class="${x.e.block?'blk':''}${x.past?' past':''}${x.nu?' nu':''}"><span class="agt">${x.t?`${x.t==='tot'?'<small>tot</small>':`<b>${x.t}</b>`}${x.u?(x.t==='tot'?`<b>${x.u}</b>`:`<small>${x.u}</small>`):''}`:day?'<small>Hele dag</small>':''}</span><i class="agl" aria-hidden="true"></i><span class="agn"><b>${esc(x.e.n)}</b>${[x.e.block?'je kan dan niet trainen':'',x.sub,x.nu?'nu bezig':''].filter(Boolean).map((y,k)=>k?y:y[0].toUpperCase()+y.slice(1)).join(' · ').replace(/^(.+)$/,'<small>$1</small>')}</span>${x.e.src==='g'?'<em class="agg">Google</em>':''}</li>`}).join('')}</ul>
+    ${!all||agAll===s&&L.length>5?`<button type="button" class="agm" data-agall="${s}">${all?'Minder tonen':`Nog ${L.length-4} tonen`}</button>`:''}</section>`}
 // samenvatting van een week, voor de popup Week toevoegen
 function weekSum(mon){const ds=[0,1,2,3,4,5,6].map(i=>add(ymd(mon),i)),B=[],seen=new Set(),inf=[];ds.forEach(s=>events(s).forEach(e=>{const k=e.src+e.id+e.a;if(seen.has(k))return;seen.add(k);if(e.block)B.push([e,ds.filter(x=>x>=e.a&&x<=e.b)]);else inf.push([e,s])}));
   const C=(S().clubs||[]).map(c=>[c,ds.filter(s=>{const x=closed(c,s);return x&&!x.wk})]).filter(x=>x[1].length);
@@ -117,6 +127,7 @@ function evLen(){const a=$('evA').value,b=$('evB').value;if(!a||!b)return;const 
 function closeEv(){$('evModal').hidden=true;ed=null;if($('fsEd').hidden)document.body.classList.remove('modal-open')}
 function wire(){
   const el=$('kal');
+  $('agenda').addEventListener('click',e=>{const b=e.target.closest('[data-agopen],[data-agall]');if(!b)return;if(b.dataset.agall){agAll=agAll===b.dataset.agall?'':b.dataset.agall;$('agenda').innerHTML=agenda(dt(b.dataset.agall));return}sel=b.dataset.agopen;cur=sel.slice(0,7)+'-01';location.hash='#kalender'});
   el.addEventListener('click',e=>{const b=e.target.closest('[data-day],[data-show],[data-add],[data-ev],[data-goday],[data-jump],[data-g]');if(!b)return;const D=b.dataset;
     if(D.day){sel=D.day;if(sel.slice(0,7)!==cur.slice(0,7)){cur=sel.slice(0,7)+'-01'}render();return}
     if(D.show){show[D.show]=show[D.show]?0:1;try{localStorage.setItem('training-calshow',JSON.stringify(show))}catch(x){}render();return}
@@ -204,6 +215,6 @@ function drawG(){const c=$('calG');if(!c)return;ready();const gc=S().gc||{},L=gc
     <div class="gcl">${L.map(x=>`<div class="gcr"><label class="calsw"><input type="checkbox" data-gon="${esc(x.id)}" ${x.on?'checked':''} ${busy?'disabled':''}><span class="sw" aria-hidden="true"></span><b>${esc(x.n)}</b></label>${x.on?`<select data-gm="${esc(x.id)}" aria-label="Wat betekenen afspraken uit ${esc(x.n)}?"><option value="auto" ${x.m==='auto'?'selected':''}>Enkel vakanties blokkeren</option><option value="all" ${x.m==='all'?'selected':''}>Alle hele dagen blokkeren</option><option value="info" ${x.m==='info'?'selected':''}>Enkel ter info</option></select>`:''}</div>`).join('')}</div>
     <div class="tplbtm" style="margin-top:12px"><button type="button" class="ib pri" data-g="sync" ${busy?'disabled':''}>Vernieuwen</button><button type="button" class="ib" data-g="off">Ontkoppelen</button></div>`}${help}`}
 
-const CAL=window.CAL={render,events:d=>events(ymd(d)),block:d=>block(ymd(d)),why:(t,d)=>why(t,ymd(d)),whyClub:(t,d)=>why(t,ymd(d),1),weekly,banner,weekSum,clubList,clubEd,clubSel,clubBy,clubInfo,I,ymd,_token:token,
+const CAL=window.CAL={render,events:d=>events(ymd(d)),block:d=>block(ymd(d)),why:(t,d)=>why(t,ymd(d)),whyClub:(t,d)=>why(t,ymd(d),1),weekly,banner,agenda,weekSum,clubList,clubEd,clubSel,clubBy,clubInfo,I,ymd,_token:token,
   init(){wire();clubEdWire()},select(d){sel=ymd(d);cur=sel.slice(0,7)+'-01'},holidays,closed,wipe(){try{localStorage.removeItem(GK())}catch(e){}}};
 })();
