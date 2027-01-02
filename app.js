@@ -162,6 +162,14 @@ const isDone=(t,w)=>t.g?(([a,b])=>b>0&&a===b)(gymCount(t,w)):!!S.checks[t.id];
 const ord=k=>{const m=/^w(\d+)d(\d+)(?:([xu])(\d+))?$/.exec(k);return m?((+m[1])*7+(+m[2]))*1e6+(m[3]==='u'?+m[4]:m[3]==='x'?5e5+(+m[4]):0):-1};
 function prevKg(key,e,t){let best=null,bo=-1;const o=ord(key);for(const k in S.kg){const v=S.kg[k]?.[e],ok=ord(k);if(v!==undefined&&v!==''&&ok<o&&ok>bo){bo=ok;best=v}}const o2=OV(t,e).kg,d=o2!==undefined&&o2!==''?o2:LB(e)?.kg;return best??(d===''||d==null?null:d)}
 const RT={e:['Eenvoudig','probeer een stap zwaarder'],m:['Middelmatig','hou dit gewicht'],z:['Zwaar','hou dit gewicht of neem een stap lichter']};
+// gewicht per set dat je in een vorige training echt gebruikte
+const pastKg=(k,e)=>{const x=S.hist?.[k]?.x?.[e];if(x)return x[3]?x[3].map(q=>+q[0]||0):[+x[0]||0];const P=S.ps?.[k]?.[e];if(Array.isArray(P)&&P.length)return P.map(q=>numOr(q[0],0));const g=S.kg[k]?.[e];return g!==undefined&&g!==''?[numOr(g,0)]:null};
+// last = je vorige keer; same = de laatste keer met precies het gewicht dat nu klaarstaat (enkel dan kleuren we licht)
+function rateRef(t,e,w){const o=ord(t.key),n=planSets(w,e,t),P=psOf(t,e),own=S.kg[t.key]?.[e],base=numOr(own!==undefined&&own!==''?own:defKg(t,e),0),now=Array.from({length:n},(_,k)=>P?numOr(psAt(P,k)[0],0):base);let last=null,lo=-1,same=null,so=-1;
+  for(const k in S.rate){const v=S.rate[k]?.[e],ok=ord(k);if(!v||ok>=o)continue;const L=pastKg(k,e);
+    if(ok>lo){lo=ok;last=[v,L?psKg(L.map(x=>[x])):'']}
+    if(ok>so&&L&&now.every((x,i)=>x===L[Math.min(i,L.length-1)])&&(P||L.every(x=>x===L[0]))){so=ok;same=[v,psKg(L.map(x=>[x]))]}}
+  return {last,same}}
 function prevRate(key,e){let best=null,bo=-1;const o=ord(key);for(const k in S.rate){const v=S.rate[k]?.[e],ok=ord(k);if(v&&ok<o&&ok>bo){bo=ok;const P=S.ps[k]?.[e];best=[v,S.kg[k]?.[e],Array.isArray(P)&&P.length?psKg(P):'']}}return best}
 
 function gymHTML(t,w){
@@ -1029,7 +1037,7 @@ function drawRate(){const {w,i,tid}=rtCtx,t=findT(w,i,tid),R0=S.rate[t.key]||{};
   $('rateTitle').textContent=`${t.t}: hoe ging het?`;
   const pm=new Set(),sm=new Set();exOf(t).forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
   $('rateFig').innerHTML=window.MF&&pm.size?`${MF.svg([...pm],[...sm],{crop:false,labels:true,title:'Getrainde spieren'})}<div class="mleg"><span><i class="pr"></i>${esc(MF.names([...pm]).join(', '))}</span>${sm.size?`<span><i class="se"></i>${esc(MF.names([...sm]).join(', '))}</span>`:''}</div>`:'';
-  $('rateList').innerHTML=exOf(t).map(e=>{const m=LB(e),r=R0[e],pv=prevRate(t.key,e)?.[0],k=kgUse(t,e,w),nk=newKgOf(k,e,effRate(t,e)),P=psUse(t,e,w),P2=P&&shift(P,t,e,effRate(t,e));
+  $('rateList').innerHTML=exOf(t).map(e=>{const m=LB(e),r=R0[e],pv=rateRef(t,e,w).same?.[0],k=kgUse(t,e,w),nk=newKgOf(k,e,effRate(t,e)),P=psUse(t,e,w),P2=P&&shift(P,t,e,effRate(t,e));
     return `<div class="rrow"><div class="rn"><b>${esc(m.n)}</b><small>${P?esc(psTxt(P))+(psKg(P2)!==psKg(P)?` → <strong>${esc(psKg(P2))}</strong>`:''):fk(k)+(nk!==k?` → <strong>${fk(nk)}</strong>`:'')}</small></div>
       <div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-e="${e}" data-v="${v}" aria-pressed="${r===v}"${!r&&pv===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div></div>`}).join('');
   // vergelijken met het huidige standaardgewicht (ook als je tijdens de training het gewicht aanpaste)
@@ -1071,8 +1079,14 @@ function openWo(w,i,tid){if(cleanRates())save();wo={w,i,tid,j:0,was:false};const
   $('wo').hidden=false;$('wo').classList.add('pills');document.body.classList.add('modal-open','wo-open');renderWo();$('wo').querySelector('.wo-x').focus()}
 function closeWo(fin){if(!wo)return;const {w,i,tid,was}=wo,t=woT();if(t)dropXs(t);stopRest();wo=null;$('wo').hidden=true;$('wo').innerHTML='';document.body.classList.remove('modal-open','wo-open');render();
   if(t&&!was&&isDone(t,w))setTimeout(()=>openRate(w,i,tid),200)}
+function rateHTML(t,e){const ok=rateOk(t,e),r=ok?S.rate[t.key]?.[e]:undefined,{last,same}=rateRef(t,e,wo.w),low=v=>RT[v][0].toLowerCase(),
+    ref=same?`Vorige keer met ${same[1]}: ${low(same[0])}. `:last?`${last[1]?`Dit gewicht is nieuw. Vorige keer met ${last[1]}`:'Vorige keer'}: ${low(last[0])}. `:'';
+  return `<div class="wo-rate${ok?' on':''}"><p>${ok?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(LB(e).n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${ok?'':'disabled'} aria-pressed="${r===v}"${!r&&same?.[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
+    <p class="wo-last">${r?'Aangeduid: '+low(r):esc(ref)+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>`}
+// gewicht gewijzigd: de lichte kleur van vorige keer meteen aanpassen
+function updRate(e){const el=$('wo').querySelector(`.wo-s[data-j="${exOf(woT()).indexOf(e)}"] .wo-rate`);if(el)el.outerHTML=rateHTML(woT(),e)}
 const pl2=n=>n+(n===1?' set':' sets');
-function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps||m.reps,pn=planSets(wo.w,e,t),x=n-pn,ok=c>=pn,PS=psOf(t,e),r=ok?S.rate[t.key]?.[e]:undefined,pr=prevRate(t.key,e);
+function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps||m.reps,pn=planSets(wo.w,e,t),x=n-pn,ok=c>=pn,PS=psOf(t,e);
   const pm=m.pm||[],sm=(m.sm||[]).filter(k=>!pm.includes(k));
   // vakje met − en + voor gewicht (f=0) of herhalingen (f=1) van één set
   const fld=(k,f,v,l)=>`<div class="psf" role="group" aria-label="${l} set ${k+1}"><button type="button" data-wo="psm" data-e="${e}" data-k="${k}" data-f="${f}" aria-label="Minder">−</button><input type="${f?'text':'number'}" inputmode="${f?'numeric':'decimal'}" ${f?'':'step="0.5" min="0"'} class="wo-psin" data-e="${e}" data-k="${k}" data-f="${f}" value="${esc(v)}" aria-label="${l} set ${k+1}"><button type="button" data-wo="psp" data-e="${e}" data-k="${k}" data-f="${f}" aria-label="Meer">+</button></div>`;
@@ -1092,8 +1106,7 @@ function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps|
     </div>
     <div class="wo-sets" style="--n:${n<6?n:Math.ceil(n/2)}">${sets}</div>`}
     <div class="wo-xs">${x<6?`<button type="button" data-wo="xadd" data-e="${e}">+ Extra set</button>`:''}<button type="button" data-wo="pst" data-e="${e}">${PS?'Alle sets gelijk':'Per set instellen'}</button><button type="button" data-wo="all" data-e="${e}" ${c===n?'disabled':''} aria-label="${c===n?'Alle sets zijn afgevinkt':'Alle sets van '+esc(m.n)+' afvinken'}">Alles afvinken</button>${x&&c<n?`<button type="button" data-wo="xrm" data-e="${e}">Extra set weghalen</button>`:''}</div>
-    <div class="wo-rate${ok?' on':''}"><p>${ok?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${ok?'':'disabled'} aria-pressed="${r===v}"${!r&&pr&&pr[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
-    <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():(pr?`Vorige keer${pr[2]?' met '+esc(pr[2]):pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. `:'')+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>
+    ${rateHTML(t,e)}
     <button type="button" class="wo-rm" data-wo="rm" data-e="${e}">Vandaag overslaan</button>
   </div></section>`}
 // ---------- Lijst bovenaan: wisselen van oefening en zien welke lichaamsdelen klaar zijn ----------
@@ -1162,7 +1175,7 @@ function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.d
   if(a==='pst'){const P=psOf(t,ex),K=S.ps[t.key]=S.ps[t.key]||{};wo.bak=wo.bak||{};
     if(P){wo.bak[ex]=clone(P);K[ex]=0;S.kg[t.key]=S.kg[t.key]||{};S.kg[t.key][ex]=String(psAt(P,0)[0])}
     else{const k=numOr(woKg(t,ex),0),o=wo.bak[ex];K[ex]=o&&numOr(o[0][0],0)===k?o:Array.from({length:setsFor(wo.w,ex,t)},()=>[k,repsOf(t,ex)])}snap();renderWo(true);return}
-  if(a==='psm'||a==='psp'){const f=+b.dataset.f,q=psCell(t,ex,+b.dataset.k),st=f?1:+LB(ex).step||5;q[f]=Math.max(f?1:0,Math.round((numOr(q[f],0)+(a==='psp'?st:-st))*100)/100);if(f)q[1]=String(q[1]);snap();const inp=b.parentNode.querySelector('input');if(inp)inp.value=q[f];return}
+  if(a==='psm'||a==='psp'){const f=+b.dataset.f,q=psCell(t,ex,+b.dataset.k),st=f?1:+LB(ex).step||5;q[f]=Math.max(f?1:0,Math.round((numOr(q[f],0)+(a==='psp'?st:-st))*100)/100);if(f)q[1]=String(q[1]);snap();const inp=b.parentNode.querySelector('input');if(inp)inp.value=q[f];if(!f)updRate(ex);return}
   if(a==='set'){if(b.disabled)return;psOwn(t,ex);const k0=+b.dataset.k,id=sid(t.key,ex,k0),on=!S.checks[id],n0=setsFor(wo.w,ex,t);
     if(on){for(let k=0;k<=k0;k++)S.checks[sid(t.key,ex,k)]=1}else{for(let k=k0;k<n0;k++)delete S.checks[sid(t.key,ex,k)];if(S.rate[t.key]&&!rateOk(t,ex))delete S.rate[t.key][ex]}snap();
     const [c,n]=exSetsDone(t,ex);if(on&&!isDone(t,wo.w))startRest();else if(!on||isDone(t,wo.w))stopRest();renderWo(true);
@@ -1171,14 +1184,14 @@ function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.d
   if(a==='rate'){if(!rateOk(t,ex))return;S.rate[t.key]=S.rate[t.key]||{};const v=b.dataset.v;if(S.rate[t.key][ex]===v)delete S.rate[t.key][ex];else S.rate[t.key][ex]=v;snap();renderWo(true);
     return}
   if(a==='kgm'||a==='kgp'){const st=+LB(ex).step||5,v=Math.max(0,Math.round(((parseFloat(String(woKg(t,ex)).replace(',','.'))||0)+(a==='kgp'?st:-st))*100)/100);setKg(t.key,ex,String(v));
-    const inp=b.parentNode.querySelector('input');if(inp)inp.value=v;return}
+    const inp=b.parentNode.querySelector('input');if(inp)inp.value=v;updRate(ex);return}
   if(a==='rm'){(S.rm[t.key]=S.rm[t.key]||[]).push(ex);save();renderWo();return}
 }
 // één vakje (gewicht of herhalingen) van één set; maakt de lijst lang genoeg
 function psCell(t,e,k){psOwn(t,e);const K=S.ps[t.key],P=K[e];while(P.length<=k)P.push(psAt(P,P.length).slice());return P[k]}
-$('wo').addEventListener('change',e=>{const i=e.target;if(!wo||!i.classList.contains('wo-psin'))return;const f=+i.dataset.f,q=psCell(woT(),+i.dataset.e,+i.dataset.k);if(f){const v=i.value.trim();if(v)q[1]=v}else q[0]=Math.max(0,numOr(i.value,numOr(q[0],0)));i.value=q[f];snap()});
+$('wo').addEventListener('change',e=>{const i=e.target;if(!wo||!i.classList.contains('wo-psin'))return;const f=+i.dataset.f,q=psCell(woT(),+i.dataset.e,+i.dataset.k);if(f){const v=i.value.trim();if(v)q[1]=v}else q[0]=Math.max(0,numOr(i.value,numOr(q[0],0)));i.value=q[f];snap();if(!f)updRate(+i.dataset.e)});
 $('wo').addEventListener('focusin',e=>{if(e.target.classList.contains('wo-psin'))setTimeout(()=>e.target.select?.(),0)});
-$('wo').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('wo-kgin')||!wo)return;setKg(woT().key,+t.dataset.e,t.value.replace(',','.'))});
+$('wo').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('wo-kgin')||!wo)return;setKg(woT().key,+t.dataset.e,t.value.replace(',','.'));updRate(+t.dataset.e)});
 $('wo').addEventListener('keydown',e=>{if(e.key==='Enter'&&/wo-(kg|ps)in/.test(e.target.className))e.target.blur()});
 addEventListener('keydown',e=>{if(!wo||!$('musModal').hidden||!$('exModal').hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
   if(e.key==='Escape'){const L=$('wo').querySelector('.wo-list');if(L&&!L.hidden){woList(false);return}closeWo()}
