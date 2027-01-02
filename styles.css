@@ -781,3 +781,13 @@ body.wo-open{overflow:hidden}
 .trb .ib{min-height:40px}
 .trdel{width:40px;padding:0;display:grid;place-items:center}
 @media(max-width:420px){.tropt .trb{width:100%;justify-content:flex-end}}
+
+/* Set-editor: knop Kies op spier */
+.musbtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:10px 14px;min-height:64px;border-radius:14px;border:1.5px solid color-mix(in srgb,#d63b2f 35%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,#d63b2f 9%,var(--card)),var(--card));color:var(--ink);text-align:left;cursor:pointer}
+.musbtn:hover{border-color:#d63b2f}
+.music{width:46px;flex:none}.music .mf{max-height:48px;width:auto;margin:0 auto}
+.musx{flex:1;min-width:0;display:grid;gap:2px}.musx b{font-size:15px}.musx small{font-size:12px;color:var(--mute)}
+.musar{color:#d63b2f;flex:none}
+.seadd{flex-direction:column;align-items:stretch}.seadd .addrow{flex:1 1 auto}
+@media(min-width:700px){.musbtn{width:auto;min-width:360px;align-self:flex-start}}
+.seadd .addrow{display:flex;gap:8px;align-items:center}.seadd .addrow select{flex:1;min-width:0;width:auto}.seadd .addrow .ib{flex:none}

@@ -481,7 +481,7 @@ function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-
       <label class="m">Herh.<input type="text" id="ov-${esc(st.id)}-${id}-reps" data-set="${esc(st.id)}" data-l="${id}" data-o="reps" value="${esc(o.reps)}" placeholder="${esc(m.reps)}"></label>
       <label class="m">Kg<input type="number" min="0" step="0.5" inputmode="decimal" id="ov-${esc(st.id)}-${id}-kg" data-set="${esc(st.id)}" data-l="${id}" data-o="kg" value="${esc(o.kg)}" placeholder="${esc(m.kg)||'10'}"></label>
       <span class="acts"><button type="button" class="ib del" data-a="srm" data-set="${esc(st.id)}" data-l="${id}" aria-label="${esc(m.n)} uit set halen">×</button></span></div>`}).join('')||'<p class="note" style="margin:0">Nog geen oefeningen.</p>'}
-    <div class="seadd">${rest.length?`<div class="addrow"><select id="setadd-${esc(st.id)}" aria-label="Oefening toevoegen aan ${esc(st.name)}">${rest.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="sadd" data-set="${esc(st.id)}">Toevoegen</button></div>`:''}<button type="button" class="ib" data-a="sbld" data-set="${esc(st.id)}">Kies op spier</button></div>
+    <div class="seadd">${rest.length?`<div class="addrow"><select id="setadd-${esc(st.id)}" aria-label="Oefening toevoegen aan ${esc(st.name)}">${rest.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="sadd" data-set="${esc(st.id)}">Toevoegen</button></div>`:''}</div><button type="button" class="musbtn" data-a="sbld" data-set="${esc(st.id)}"><span class="music" aria-hidden="true">${window.MF?MF.svg(['borst','quadriceps'],['schouders','buik'],{crop:false,gap:4}):''}</span><span class="musx"><b>Kies op spier</b><small>Duid spieren aan en krijg voorstellen van oefeningen</small></span><span class="musar" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
     <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>
     <div class="card"><button type="button" class="ib del" data-a="sdel" data-set="${esc(st.id)}">Set verwijderen</button></div>`}
   $('fsEd').querySelector('.fs-body').scrollTop=sc
@@ -1038,7 +1038,7 @@ $('bldOk').addEventListener('click',()=>{if(!bld||!bld.pick.size)return;const C=
 $('bldClose').addEventListener('click',closeBld);$('bldCancel').addEventListener('click',closeBld);
 $('bldModal').addEventListener('click',e=>{if(e.target===$('bldModal'))closeBld()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bldModal').hidden)closeBld()});
-$('bldOpen').addEventListener('click',()=>openBld('set'));
+$('bldOpen')?.addEventListener('click',()=>openBld('set'));
 $('exModalMus').addEventListener('click',()=>{if(!exCtx)return;const c=exCtx;closeExModal();document.body.classList.add('modal-open');openBld('add',c)});
 
 // ---------- Spieren per oefening ----------
