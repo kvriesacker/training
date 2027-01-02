@@ -45,7 +45,7 @@ function mondayOf(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
 const $=id=>document.getElementById(id);
-// Testdata (tijdelijk): een aparte kopie, zodat je eigen gegevens onaangeroerd blijven
+// Testmodus: een aparte kopie met testgegevens; je eigen gegevens (werkmodus) staan in 'training-v1' en blijven onaangeroerd
 const demo=(()=>{try{return localStorage.getItem('training-demo-on')==='1'&&!!JSON.parse(localStorage.getItem('training-demo')||'null')}catch(e){return false}})();
 const KEY=demo?'training-demo':'training-v1';
 let S={checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))};
@@ -697,7 +697,7 @@ onDays('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('prev')){if(b.disabled)return;const [w,i]=ctx(b),t=findT(w,i,b.closest('.task').dataset.tid),s=b.dataset.s,ex=+b.dataset.e,v=prevKg(s,ex,t),inp=$(`kg-${s}-${ex}`);if(inp){inp.value=v;setKg(s,ex,String(v))}return}
   if(b.classList.contains('skip')){const k=b.dataset.k;if(S.skip[k])delete S.skip[k];else S.skip[k]=1;save();render();return}
-  if(b.classList.contains('wostart')){const [w,i]=ctx(b);openWo(w,i,b.dataset.tid);return}
+  if(b.classList.contains('wostart')){const [w,i]=ctx(b);demoGuard(()=>openWo(w,i,b.dataset.tid));return}
   if(b.classList.contains('gtog')){const k=b.dataset.key,op=!openG.has(k);if(op)openG.add(k);else openG.delete(k);b.setAttribute('aria-expanded',op);b.closest('.task').querySelector('.gymex').hidden=!op;return}
   if(b.classList.contains('tiptog')){S.showTips=!S.showTips;save();render();return}
   if(b.classList.contains('dayall')){const [w,i]=ctx(b),on=!dayAllDone(w,i),g=dayTasks(w,i).find(t=>t.g&&!isDone(t,w));setDayAll(w,i,on);cleanRates();save();render();if(on&&g)setTimeout(()=>openRate(w,i,g.tid),250);return}
@@ -920,7 +920,7 @@ $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
   catch(err){$('bkMsg').textContent='Dit bestand is geen geldige back-up.'}
   e.target.value=''});
 let wipe=0;$('wipeBtn').addEventListener('click',e=>{if(!wipe){askConfirm({title:'Alles wissen?',body:'<p>Alle weken, instellingen, vinkjes en gewichten op dit toestel worden gewist. Dit kan niet ongedaan gemaakt worden.</p><p>Maak eerst een back-up als je twijfelt.</p>',ok:'Alles wissen',danger:true},()=>{wipe=1;e.target.click()});return}
-  try{localStorage.removeItem(KEY);CAL.wipe()}catch(err){}location.hash='';location.reload()});
+  try{localStorage.removeItem(KEY);CAL.wipe();['training-demo','training-gcal-demo'].forEach(k=>localStorage.removeItem(k))}catch(err){}location.hash='';location.reload()});
 
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   // Nieuwe versie: zoeken bij openen en terugkomen in de app, en automatisch herladen zodra ze klaar is
@@ -1117,7 +1117,7 @@ function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el
       <button type="button" class="wo-title" data-wo="list" aria-expanded="${!!listOpen}"><small>${esc(t.t)} · ${a}/${b} sets</small><b><span>${esc(cur.n)}</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></b></button>
       <span class="wo-pct" aria-hidden="true">${b?Math.round(a/b*100):0}%</span>
     </div>
-    <div class="wo-seg" role="tablist" aria-label="Oefeningen">${ex.map((e,j)=>{const [c,n]=exSetsDone(t,e);return `<button type="button" role="tab" data-wo="go" data-j="${j}" aria-selected="${j===wo.j}" aria-label="${esc(LB(e).n)}, ${c} van ${n} sets" class="${c===n?'done':c?'part':''}"><i style="--p:${n?c/n*100:0}%"></i><b>${c===n?'✓':j+1}</b></button>`}).join('')}</div>
+    ${demo?'<p class="wo-test">Testmodus: dit telt niet mee</p>':''}<div class="wo-seg" role="tablist" aria-label="Oefeningen">${ex.map((e,j)=>{const [c,n]=exSetsDone(t,e);return `<button type="button" role="tab" data-wo="go" data-j="${j}" aria-selected="${j===wo.j}" aria-label="${esc(LB(e).n)}, ${c} van ${n} sets" class="${c===n?'done':c?'part':''}"><i style="--p:${n?c/n*100:0}%"></i><b>${c===n?'✓':j+1}</b></button>`}).join('')}</div>
     <div class="wo-view"><div class="wo-track" style="transform:translateX(${-wo.j*100}%)">${ex.map((e,j)=>slideHTML(t,e,j)).join('')}</div></div>
     <div class="wo-bot">
       <button type="button" class="wo-nav" data-wo="prev" ${wo.j?'':'disabled'} aria-label="Vorige oefening"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -1278,15 +1278,31 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!
 window.TA={get S(){return S},dayDate,LB,actById,actIc,icSvg,AI,setById,esc,RT,DAYS,MON,ymd,dm,mondayOf,parseD,openLog,page,planVal,isRw,PEN,nf,fDist,fDur,fClock,fPace,logK,logMode,logText,tasksFor,save,askConfirm,askConf,isDone,renderEd,closeEd,edClub:()=>edK?.type==='club'?CAL.clubBy(edK.id):null,
   goDay(d){const t=new Date();t.setHours(0,0,0,0);dayOff=Math.round((d-t)/864e5);openAdd=null;location.hash='#vandaag';render()}};
 CAL.init();
-// ---------- Testdata tonen ----------
-document.body.classList.toggle('demo',demo);$('demoBar').hidden=!demo;$('demoChk').checked=demo;
-async function demoOn(){const m=$('demoMsg');m.textContent='Testdata maken…';try{if(!window.DEMO)await new Promise((ok,no)=>{const x=document.createElement('script');x.src='demo.js';x.onload=ok;x.onerror=no;document.head.append(x)});
-    const D=window.DEMO(S,{mondayOf,parseD,ymd,actIc});D._t=D._d=Date.now();localStorage.setItem('training-demo',JSON.stringify(D));const g=localStorage.getItem('training-gcal');if(g)localStorage.setItem('training-gcal-demo',g);localStorage.setItem('training-demo-on','1');location.reload()}
-  catch(e){console.error(e);['training-demo','training-gcal-demo','training-demo-on'].forEach(k=>localStorage.removeItem(k));$('demoChk').checked=false;m.textContent=navigator.onLine?'Testdata maken lukte niet. Er is niets gewijzigd.':'Je bent offline. Probeer het opnieuw als je verbinding hebt.'}}
-function demoOff(){const go=()=>{['training-demo','training-gcal-demo','training-demo-on'].forEach(k=>localStorage.removeItem(k));location.reload()};
-  askConfirm({title:'Testdata verwijderen?',body:`<p>De verzonnen trainingen verdwijnen en je eigen gegevens staan er weer zoals ze waren.</p>${S._t!==S._d?'<p>Wat je hebt aangevinkt of aangepast terwijl de testdata aanstond, verdwijnt ook.</p>':''}`,ok:'Verwijderen',danger:true},go,()=>{$('demoChk').checked=true})}
-$('demoChk').addEventListener('change',e=>{if(e.target.checked)demoOn();else{demoOff();$('demoChk').checked=true}});
-$('demoOffBtn').addEventListener('click',demoOff);
+// ---------- Werkmodus en testmodus ----------
+document.body.classList.toggle('demo',demo);$('demoBar').hidden=!demo;
+const LS=localStorage,loadDemo=()=>window.DEMO?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='demo.js';x.onload=ok;x.onerror=no;document.head.append(x)});
+if(demo)loadDemo().catch(()=>{});
+function renderMode(msg){$('modePick').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='test')===demo));$('modeNew').hidden=!demo;
+  $('modeMsg').textContent=msg||(demo?'Je werkt met testgegevens: 2,5 jaar verzonnen trainingen en een kopie van je eigen weken. Dit komt niet bij je eigen gegevens of in je account, tenzij je het meeneemt.':'Je werkt met je eigen trainingen. In testmodus kun je alles uitproberen met testgegevens. Wisselen wist niets.')}
+renderMode();
+async function toTest(){if(demo)return;
+  try{let ok=false;try{ok=!!JSON.parse(LS.getItem('training-demo')||'null')}catch(e){}
+    if(!ok){renderMode('Testgegevens maken…');await loadDemo();const D=window.DEMO(S,{mondayOf,parseD,ymd,actIc});D._t=Date.now();LS.setItem('training-demo',JSON.stringify(D));const g=LS.getItem('training-gcal');if(g)LS.setItem('training-gcal-demo',g)}
+    LS.setItem('training-demo-on','1');location.reload()}
+  catch(e){console.error(e);['training-demo','training-gcal-demo','training-demo-on'].forEach(k=>LS.removeItem(k));renderMode(navigator.onLine?'Testgegevens maken lukte niet. Er is niets gewijzigd.':'Je bent offline. Probeer het opnieuw als je verbinding hebt.')}}
+// terug naar je eigen gegevens; wat je in testmodus afvinkte op je eigen weken kun je meenemen
+async function demoFresh(){try{await loadDemo();const W=JSON.parse(LS.getItem('training-v1')||'null');return W?[W,window.DEMOX.fresh(S,W,tasksFor)]:[null,[]]}catch(e){console.error(e);return [null,[]]}}
+const freshList=L=>`<ul class="cfl">${L.slice(0,8).map(x=>{const d=dayDate(x.w,x.d);return `<li><b>${DAYS[x.d]} ${d.getDate()} ${MON[d.getMonth()]}</b> ${esc(x.n)}${x.sets?` <small>${x.sets} set${x.sets===1?'':'s'}</small>`:''}</li>`}).join('')}${L.length>8?`<li>en nog ${L.length-8}</li>`:''}</ul>`;
+async function toWork(){if(!demo)return;const go=()=>{store();LS.removeItem('training-demo-on');location.reload()},[W,L]=await demoFresh();if(!L.length)return go();
+  askConfirm({title:'Meenemen naar werkmodus?',body:`<p>Dit vinkte je af in testmodus:</p>${freshList(L)}<p>Was dit een echte training? Neem ze dan mee, zodat ze bij je eigen gegevens staat.</p>`,ok:'Meenemen',no:'Niet meenemen'},
+    ()=>{window.DEMOX.take(S,W,L);S.seen=S.seen||{};L.forEach(x=>S.seen[x.k]=x.c);W._t=Date.now();LS.setItem('training-v1',JSON.stringify(W));go()},()=>{S.seen=S.seen||{};L.forEach(x=>S.seen[x.k]=x.c);go()})}
+$('modePick').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)b.dataset.mode==='test'?toTest():toWork()});
+$('demoOffBtn').addEventListener('click',toWork);
+$('modeNew').addEventListener('click',async()=>{const [,L]=await demoFresh();askConfirm({title:'Testgegevens opnieuw maken?',body:`<p>Alles wat je in testmodus aanpaste of afvinkte, verdwijnt. Je eigen gegevens veranderen niet.</p>${L.length?`<p><b>Let op:</b> dit staat enkel in testmodus. Was het een echte training, ga dan eerst naar werkmodus en neem ze mee.</p>${freshList(L)}`:''}`,ok:'Opnieuw maken',danger:true},
+  ()=>{['training-demo','training-gcal-demo','training-demo-on'].forEach(k=>LS.removeItem(k));LS.setItem('training-demo-new','1');location.reload()})});
+if(!demo&&LS.getItem('training-demo-new')){LS.removeItem('training-demo-new');toTest()}
+// een training starten in testmodus: één keer per bezoek waarschuwen
+let demoOk=false;function demoGuard(fn){if(!demo||demoOk)return fn();askConfirm({title:'Je bent in testmodus',body:'<p>Wat je nu afvinkt, komt niet bij je eigen trainingen. Ga je echt trainen? Kies dan werkmodus.</p>',ok:'Naar werkmodus',no:'Toch testen'},toWork,()=>{demoOk=true;fn()})}
 import('./sync.js').catch(()=>{});
 const start=()=>{try{const h0=JSON.stringify(S.hist);recHist(false);if(JSON.stringify(S.hist)!==h0)store();let ch=false;['sets','lib','acts','tpls','clubs'].forEach(k=>{const n=S[k].length;S[k]=S[k].filter(o=>!o._new);if(S[k].length!==n)ch=true});if(!S.tpls.length)S.tpls=defTpls();if(ch)S.days=S.tpls[0].days;if(cleanRates()||ch)save()}catch(_){}applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
 start();

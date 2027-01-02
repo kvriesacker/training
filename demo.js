@@ -1,8 +1,8 @@
 // Testdata: maakt een kopie van je gegevens met ongeveer 2,5 jaar verzonnen trainingen ervoor.
 // Je eigen gegevens worden hier nooit gewijzigd; de kopie staat apart in 'training-demo'.
-// Weghalen kan later in één keer: dit bestand, de schakelaar bij Instellingen en alles met "demo" in app.js.
+// DEMOX zoekt wat je in testmodus op je eigen weken afvinkte en kan het meenemen naar je eigen gegevens.
 window.DEMO=function(R,H){
-  const N=130,DAY=864e5,S=JSON.parse(JSON.stringify(R));let r=20270102;const rnd=()=>(r=(r*16807)%2147483647)/2147483647,pick=L=>L[Math.floor(rnd()*L.length)],rr=(a,b)=>a+rnd()*(b-a),r1=x=>Math.round(x*10)/10;
+  const N=130,DAY=864e5,S=JSON.parse(JSON.stringify(R));delete S.seen;let r=20270102;const rnd=()=>(r=(r*16807)%2147483647)/2147483647,pick=L=>L[Math.floor(rnd()*L.length)],rr=(a,b)=>a+rnd()*(b-a),r1=x=>Math.round(x*10)/10;
   // 1. eigen weken opschuiven, zodat er plaats is voor de testweken
   const sh=o=>{const n={};for(const k in o||{})n[k.replace(/^w(\d+)/,(_,w)=>'w'+(+w+N))]=o[k];return n};
   ['checks','kg','rate','log','extra','rm','skip','rmTasks','addEx','xs','ps','skipPlan','hist','cfok'].forEach(k=>S[k]=sh(S[k]));
@@ -39,3 +39,26 @@ window.DEMO=function(R,H){
   if(!S.cal.length)S.cal.push({id:'demo1',n:'Weekend weg (test)',a:at(fr),b:at(fr+2),x:1,r:''},{id:'demo2',n:'Etentje (test)',a:at(fr-3),b:at(fr-3),x:0,r:''});
   if(!S.clubs.length){S.clubs.push({id:'democlub',n:'Sportclub (test)',wk:[0,0,0,0,0,0,1],hol:1,ex:[{id:'demox',n:'Zaal verhuurd',a:at(fr+4),b:at(fr+4),r:'',o:0}]});const b=S.acts.find(x=>x.id===A.bad);if(b&&!b.club)b.club='democlub'}
   delete S._synced;return S};
+window.DEMOX=(function(){const cl=o=>JSON.parse(JSON.stringify(o)),GY=/^(w(\d+)d(\d+)(?:[ux]\d+)?)g\d+s\d+$/,AC=/^w(\d+)d(\d+)([txp])(.+)$/;
+  // afgevinkt in testmodus (D), op je eigen weken, en nog niet bij je eigen gegevens (R)
+  function fresh(D,R,tasksFor){const z=D.z||0,M=new Map(),rk=k=>k.replace(/^w(\d+)/,(_,w)=>'w'+(w-z)),C=R.checks||{};
+    for(const id in D.checks||{}){let m=GY.exec(id),g=!!m;if(!m)m=AC.exec(id);if(!m)continue;const w=+(g?m[2]:m[1]),d=+(g?m[3]:m[2]);if(w<z)continue;const k=g?m[1]:id,x=M.get(k)||{k,g,w,d,c:0,nw:0};x.c++;if(!C[rk(id)])x.nw++;M.set(k,x)}
+    return [...M.values()].filter(x=>x.nw&&D.seen?.[x.k]!==x.c).map(x=>{const t=tasksFor(x.w,x.d).find(y=>x.g?y.g&&y.key===x.k:!y.g&&y.id===x.k);return t?{...x,n:t.t,sets:x.g?x.c:0}:null}).filter(Boolean).sort((a,b)=>a.w*7+a.d-b.w*7-b.d)}
+  function take(D,R,L){const z=D.z||0;['checks','kg','rate','ps','xs','addEx','rm','hist','log','extra','cfok','skip'].forEach(o=>R[o]=R[o]||{});R.weeks=R.weeks||[];R.nx=R.nx||1;
+    L.forEach(x=>{const dk=`w${x.w}d${x.d}`,rw=x.w-z,rdk=`w${rw}d${x.d}`,suf=x.k.slice(dk.length),kind=suf[0]||'',num=suf.slice(1);
+      while(R.weeks.length<rw)R.weeks.push(null);if(!R.weeks[rw])R.weeks[rw]=cl(D.weeks[x.w]);
+      let to=suf,it=null;const mv=D.mv=D.mv||{};
+      if(kind==='u'||kind==='t'){it=(D.weeks[x.w].days[x.d]||[]).find(y=>String(y.u)===num);if(it&&!(R.weeks[rw].days[x.d]||[]).some(y=>y.u===it.u&&y.type===it.type))to=null}
+      if(kind==='x'){it=(D.extra[dk]||[]).find(y=>String(y.n)===num);if(it&&!(R.extra[rdk]||[]).some(y=>y.n===it.n&&y.type===it.type))to=null}
+      if(to===null&&mv[x.k])to=mv[x.k].slice(rdk.length);if(to===null){const n=R.nx++;(R.extra[rdk]=R.extra[rdk]||[]).push({n,type:it.type});R.cfok[rdk+'x'+n]=1;to='x'+n}
+      // sets, activiteiten of oefeningen die enkel in testmodus bestaan
+      const ty=it?.type||'';if(/^gym:/.test(ty)&&ty!=='gym:all'){const s=D.sets.find(y=>'gym:'+y.id===ty);if(s&&R.sets&&!R.sets.some(y=>y.id===s.id))R.sets.push(cl(s))}if(/^a:/.test(ty)){const a=D.acts.find(y=>'a:'+y.id===ty);if(a&&R.acts&&!R.acts.some(y=>y.id===a.id))R.acts.push(cl(a))}
+      Object.keys(D.hist?.[x.k]?.x||{}).forEach(e=>{const m=D.lib.find(y=>String(y.id)===e);if(m&&R.lib&&!R.lib.some(y=>y.id===m.id))R.lib.push(cl(m))});
+      const nk=mv[x.k]=rdk+to;delete R.skip[rdk];
+      if(x.g){for(const id in D.checks)if(id.startsWith(x.k+'g'))R.checks[nk+id.slice(x.k.length)]=1;
+        // wat al bij je eigen gegevens staat, blijft; enkel wat ontbreekt komt erbij
+        ['kg','rate','ps','xs'].forEach(o=>{if(D[o]?.[x.k])R[o][nk]={...cl(D[o][x.k]),...R[o][nk]}});if(D.addEx?.[x.k])R.addEx[nk]=[...new Set([...(R.addEx[nk]||[]),...D.addEx[x.k]])];if(D.rm?.[x.k]&&!R.rm[nk])R.rm[nk]=cl(D.rm[x.k]);
+        const h=D.hist?.[x.k],q=R.hist[nk];if(h)R.hist[nk]=q?{...cl(h),...q,x:{...cl(h.x),...q.x}}:cl(h)}
+      else{R.checks[nk]=1;if(D.log?.[x.k]&&!R.log[nk])R.log[nk]=cl(D.log[x.k])}});
+    R.nl=Math.max(R.nl||0,D.nl||0);if(D.nm){R.nm=R.nm||{a:{},e:{}};R.nm.a={...D.nm.a,...R.nm.a};R.nm.e={...D.nm.e,...R.nm.e}}return R}
+  return {fresh,take}})();

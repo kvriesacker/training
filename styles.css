@@ -945,7 +945,7 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 @media(max-width:899px){.menu a.subm{padding-left:38px;font-size:15px;opacity:.85}}
 .calp .sttb,.fs-in .sttb{margin-left:0;margin-right:0;padding:0}
 /* testdata */
-.demobar{background:light-dark(#2b2d33,#f3f3f1);color:light-dark(#fff,#111216);font-size:14px}.demobar[hidden]{display:none}.demobar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.demobar button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px;cursor:pointer}.demobar button:focus-visible{outline:3px solid var(--or)}
+.demobar{background:repeating-linear-gradient(-45deg,#ffc933 0 14px,#f7bb12 14px 28px);color:#241a00;font-size:14px}.demobar[hidden]{display:none}.demobar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.demobar button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px;cursor:pointer}.demobar button:focus-visible{outline:3px solid var(--or)}
 .demo .nodemo{display:none}
 .calbn{margin-top:8px}
 .titlerow .sech{margin:0}.titlerow:has(.sech){margin-top:28px}
@@ -979,3 +979,4 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 .rdot{display:block;flex:none;width:12px;height:12px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
 .wo-rg[aria-pressed=true] .rdot{box-shadow:0 0 0 1.5px var(--bg)}
 .rdots{flex:none;display:flex;gap:6px;justify-content:flex-end;min-width:16px;padding-right:4px}.rdots .rdot{width:16px;height:16px}
+.wo-test{margin:0;padding:5px 12px;text-align:center;font-size:13px;font-weight:700;background:repeating-linear-gradient(-45deg,#ffc933 0 14px,#f7bb12 14px 28px);color:#241a00}

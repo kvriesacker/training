@@ -14,7 +14,7 @@ function draw() {
   const st = $('syncStatus'), btn = $('syncBtn'), out = $('syncOut'), ch = $('syncChoice');
   out.hidden = true; ch.hidden = true; btn.hidden = false;
   if (ui.state === 'demo') {
-    st.textContent = 'Synchroniseren staat stil zolang je testdata toont.'; btn.hidden = true;
+    st.textContent = 'In testmodus wordt er niets gesynchroniseerd.'; btn.hidden = true;
   } else if (ui.state === 'off') {
     st.textContent = 'Nog niet ingesteld. De app bewaart alles alleen op dit toestel.';
     btn.hidden = true;

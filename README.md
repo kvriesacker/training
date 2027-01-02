@@ -67,8 +67,8 @@ Op de pagina Sets (knop Samenstellen) en in de popup Oefeningen toevoegen (knop 
 - Google Agenda wordt alleen gelezen (`calendar.events.readonly` en `calendar.calendarlist.readonly`), van één maand terug tot een jaar vooruit. De afspraken staan enkel op het toestel (`training-gcal`), niet in Firestore. Vernieuwen gebeurt met een knop, want de toegang van Google vervalt na een uur.
 - Eenmalig nodig in Google Cloud: de Google Calendar API aanzetten voor het project. Blokkeert Google de app, zet bij Google Auth Platform > Doelgroep de status op Testen en voeg de gebruikers toe als testgebruiker.
 
-## Testdata (tijdelijk)
-Instellingen > Testdata tonen maakt met `demo.js` een kopie van de gegevens met 130 verzonnen weken ervoor en bewaart die apart in `training-demo`. De eigen gegevens (`training-v1`) blijven onaangeroerd en synchroniseren staat stil. Uitzetten wist de kopie.
+## Werkmodus en testmodus
+Instellingen > Modus. Werkmodus gebruikt `training-v1`. Testmodus gebruikt een aparte kopie (`training-demo`), gemaakt door `demo.js` met 130 verzonnen weken voor de eigen weken; synchroniseren staat daar stil. Beide blijven bestaan bij het wisselen. Wat in testmodus op de eigen weken is afgevinkt, kan bij het terugkeren meegenomen worden naar werkmodus (`DEMOX.fresh` en `DEMOX.take`).
 
 ## Lichaamsdelen tijdens de training
 De lijst bovenaan het trainingsscherm groepeert oefeningen per lichaamsdeel (`REG` in `app.js`) op basis van de hoofdspieren. Elk lichaamsdeel heeft een vaste kleur (`--r-…` in `styles.css`); een oefening kan er meer dan één hebben.

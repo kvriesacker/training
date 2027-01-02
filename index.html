@@ -30,7 +30,7 @@
     <nav class="menu" id="menu" hidden aria-label="Menu"><a href="#vandaag" data-p="vandaag">Vandaag</a><a href="#weken" data-p="weken">Weken</a><a href="#kalender" data-p="kalender">Kalender</a><a href="#statistieken" data-p="statistieken">Statistieken</a><a href="#weekindeling" data-p="weekindeling">Weekindelingen</a><a href="#activiteiten" data-p="activiteiten">Activiteiten</a><a href="#oefeningen" data-p="oefeningen" class="subm">Oefeningen</a><a href="#sets" data-p="sets" class="subm">Sets</a><a href="#instellingen" data-p="instellingen">Instellingen</a></nav>
   </div>
 </header>
-<div class="demobar" id="demoBar" hidden><div class="wrap"><span><b>Testdata</b> staat aan</span><button type="button" id="demoOffBtn">Uitzetten</button></div></div>
+<div class="demobar" id="demoBar" hidden><div class="wrap"><span><b>Testmodus</b> telt niet mee</span><button type="button" id="demoOffBtn">Naar werkmodus</button></div></div>
 
 <main class="wrap today" data-page="vandaag">
   <div class="tdhead">
@@ -111,6 +111,8 @@
 
 <section class="adm wrap" data-page="instellingen">
   <h2>Instellingen</h2>
+  <div class="card" id="modeCard"><h3>Modus</h3><div class="seg3" id="modePick" role="group" aria-label="Modus"><button type="button" data-mode="work">Werkmodus</button><button type="button" data-mode="test">Testmodus</button></div>
+    <p class="note" id="modeMsg" role="status" style="margin:10px 0 0"></p><button type="button" class="ib" id="modeNew" style="margin-top:10px" hidden>Testgegevens opnieuw maken</button></div>
   <div class="card" id="syncCard"><h3>Account en synchronisatie</h3>
     <p class="note" id="syncStatus" style="margin:0 0 10px"></p>
     <div class="syncchoice" id="syncChoice" hidden><p id="syncChoiceTxt" style="margin:0 0 8px"></p><div class="addrow" style="margin:0"><button type="button" class="ib pri" id="syncUseRemote">Gegevens uit mijn account</button><button type="button" class="ib" id="syncUseLocal">Gegevens van dit toestel</button></div></div>
@@ -122,8 +124,6 @@
     <p class="note" style="margin:6px 0 0">Bepaalt de data van je weken.</p>
   </div>
   <div class="card"><h3>Ik ben een</h3><div class="themes sexp" id="sexPick" role="radiogroup" aria-label="Man of vrouw"></div><p class="note" style="margin:8px 0 0">De spierfiguur past zich aan. Kies je niets, dan zie je een man.</p></div>
-  <div class="card" id="demoCard"><h3>Testdata</h3><label class="calsw" for="demoChk"><input type="checkbox" id="demoChk"><span class="sw" aria-hidden="true"></span><b>Testdata tonen</b></label>
-    <p class="note" id="demoMsg" role="status" style="margin:4px 0 0">Zet 2,5 jaar verzonnen trainingen voor je eigen weken, om alles uit te proberen. Je eigen gegevens blijven apart bewaard en komen terug als je dit uitzet.</p></div>
   <div class="card"><h3>Thema</h3><div class="themes" id="themes" role="radiogroup" aria-label="Thema"></div></div>
   <div class="card"><label class="chk" style="font-size:16px"><input type="checkbox" id="showTips">Tips bij oefeningen tonen</label>
     <p class="note" style="margin:6px 0 0">Je kunt tips ook tijdens je training aan- of uitzetten met de knop bovenaan de fitnessgroep.</p></div>
