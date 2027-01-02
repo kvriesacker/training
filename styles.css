@@ -949,3 +949,5 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 .demo .nodemo{display:none}
 .calbn{margin-top:8px}
 .titlerow .sech{margin:0}.titlerow:has(.sech){margin-top:28px}
+.mf-hr{fill:color-mix(in srgb,var(--ink) 52%,var(--bg));stroke:color-mix(in srgb,var(--ink) 66%,var(--bg));stroke-width:.7}.mf-hl{fill:none;stroke:color-mix(in srgb,var(--ink) 74%,var(--bg));stroke-width:.6;stroke-linecap:round}
+.sexp{grid-template-columns:repeat(2,minmax(0,160px))}.th.sx{text-align:center;justify-items:center}.th.sx>span{display:block;height:130px}.th.sx .mf{height:130px;width:auto;max-width:100%;margin:0 auto;display:block}

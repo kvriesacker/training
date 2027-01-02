@@ -41,6 +41,8 @@ Pas bij elke wijziging `VERSION` in `sw.js` aan, zodat geïnstalleerde apps de n
 ## Spierfiguren
 `muscles.js` bevat een eigen anatomische tekening (voor- en achterkant). Per oefening staan hoofdspieren (`pm`) en hulpspieren (`sm`); die worden bij nieuwe of bestaande oefeningen automatisch ingevuld op basis van de naam en zijn aan te passen op de pagina Oefeningen. Traint een oefening alleen benen of alleen bovenlichaam, dan zoomt de figuur daarop in.
 
+Bij Instellingen kies je Man of Vrouw (`S.sex`, leeg = man). De vrouwelijke figuur gebruikt dezelfde spieren: `muscles.js` verschuift de tekenpunten (schouders, taille, heupen, armen) en voegt haar toe via `MF.sex`.
+
 ## Focusmodus fitness
 Op de dag staat bij een fitnesstraining een knop Start training. Die opent een volledig scherm met één oefening tegelijk: genummerde bolletjes bovenaan om te springen, een lijst via de titel, vegen of Vorige/Volgende, gewicht met − en +, grote setknoppen, een rusttimer van 60 seconden en na de laatste set de beoordeling. Na het afronden volgt het overzicht met spierfiguur.
 

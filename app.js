@@ -610,12 +610,17 @@ const THEMES=[
  {id:'night',n:'Nacht',d:'donker',c:['#0b1220','#5b8cff','#ff8a3d']},
  {id:'black',n:'Zwart',d:'donker, spaart batterij',c:['#000000','#4d7bff','#ff5b14']}
 ];
-function applyTheme(){const t=S.theme&&S.theme!=='auto'?S.theme:null;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+function applyTheme(){useSex();const t=S.theme&&S.theme!=='auto'?S.theme:null;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
   (window.requestAnimationFrame||setTimeout)(()=>{const c=getComputedStyle(document.querySelector('header.top')).backgroundColor;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)})}
 function renderThemes(){const cur=S.theme||'auto';$('themes').innerHTML=THEMES.map(t=>`<button type="button" class="th" role="radio" aria-checked="${t.id===cur}" data-th="${t.id}"><span class="sw3">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${t.n}</b>${t.d?`<small>${t.d}</small>`:''}</button>`).join('')}
+// Man of vrouw: bepaalt de spierfiguur. Niets gekozen = man
+const useSex=()=>{if(window.MF)MF.sex=S.sex==='f'?'f':'m'};
+function renderSex(){const c=$('sexPick');if(!c||!window.MF)return;c.innerHTML=[['m','Man'],['f','Vrouw']].map(([k,n])=>{MF.sex=k;return `<button type="button" class="th sx" role="radio" aria-checked="${S.sex===k}" data-sex="${k}"><span aria-hidden="true">${MF.svg(['borst','schouders','quadriceps'],['buik','biceps'],{crop:false})}</span><b>${n}</b></button>`}).join('');useSex()}
+$('sexPick').addEventListener('click',e=>{const b=e.target.closest('[data-sex]');if(!b)return;if(S.sex===b.dataset.sex)delete S.sex;else S.sex=b.dataset.sex;save();useSex();render();$('sexPick').querySelector(`[data-sex="${b.dataset.sex}"]`)?.focus()});
 function renderSettings(){
   window.TS.onSettings?.();
   renderThemes();
+  renderSex();
   $('start').value=S.start;$('showTips').checked=!!S.showTips;
   $('rwEvery').value=rwN();
   const opt=sel=>S.tpls.map(t=>`<option value="${esc(t.id)}" ${t===sel?'selected':''}>${esc(t.name)}</option>`).join('');
