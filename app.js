@@ -416,7 +416,7 @@ function renderTplEd(){const T=tplById(edK.id);if(!T)return closeEd();S.tplSel=T
   $('fsBody').innerHTML=`<div class="card"><label class="fl wide tplnmf">Naam<input type="text" id="tplName" value="${esc(T.name)}"></label>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="tplRw" ${T.rw?'checked':''}>Herstelweek (2 sets per toestel, herstelbeschrijving bij activiteiten)</label></div>
     <div class="tpldays">${daysH}</div>
-    <div class="card"><div class="tplbtm"><button type="button" class="ib" data-a="tdup">Kopie maken</button><button type="button" class="ib del" data-a="tdel" ${S.tpls.length<2?'disabled':''}>${S.tpls.length<2?'Laatste indeling kan niet weg':'Indeling verwijderen'}</button></div>
+    <div class="card"><div class="tplbtm">${T._new?'<button type="button" class="ib" data-a="cancelnew">Annuleren</button>':`<button type="button" class="ib" data-a="tdup">Kopie maken</button>`}${T._new?'':`<button type="button" class="ib del" data-a="tdel" ${S.tpls.length<2?'disabled':''}>${S.tpls.length<2?'Laatste indeling kan niet weg':'Indeling verwijderen'}</button>`}</div>
     <p class="note" style="margin:8px 0 0">Verwijderde indelingen kun je terugzetten. Bestaande weken veranderen niet.</p></div>`;
   $('fsEd').querySelector('.fs-body').scrollTop=sc}
 function renderLibAdmin(){
@@ -444,7 +444,7 @@ function renderExEd(){const m=LB(edK.id);if(!m)return closeEd();const sc=$('fsEd
     <label class="fl wide">Tip<textarea id="lib-${m.id}-tip" data-l="${m.id}" data-f="tip" rows="2" placeholder="Tip of instelling (optioneel)">${esc(m.tip)}</textarea></label>
   </div>
   <p class="note">${inSets.length?'Zit in: '+inSets.map(st=>esc(st.name)).join(', '):'Zit nog in geen enkele set.'}</p>
-  <div class="card"><button type="button" class="ib del" data-a="ldel" data-l="${m.id}">Oefening verwijderen</button></div>`;
+  <div class="card">${m._new?'<button type="button" class="ib" data-a="cancelnew">Annuleren</button>':`<button type="button" class="ib del" data-a="ldel" data-l="${m.id}">Oefening verwijderen</button>`}</div>`;
   $('fsEd').querySelector('.fs-body').scrollTop=sc}
 let confirmDel=null;
 function renderSetsAdmin(){
@@ -463,7 +463,10 @@ let edK=null,setEdId=null;const infoOpen={};
 document.addEventListener('click',e=>{const b=e.target.closest('.infob[data-info]');if(!b)return;const k=b.dataset.info;infoOpen[k]=!infoOpen[k];const p=document.getElementById(b.getAttribute('aria-controls'));if(p)p.hidden=!infoOpen[k];b.setAttribute('aria-expanded',!!infoOpen[k]);b.setAttribute('aria-label','Uitleg '+(infoOpen[k]?'verbergen':'tonen'))});
 const PEN='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 function openEd(type,id){edK={type,id};setEdId=type==='set'?id:null;$('fsEd').hidden=false;document.body.classList.add('modal-open','wo-open');renderEd();$('fsEd').querySelector('.fs-body').scrollTop=0;$('fsClose').focus()}
-function closeEd(){if($('fsEd').hidden)return;const t=edK?.type;edK=null;setEdId=null;$('fsEd').hidden=true;$('fsBody').innerHTML='';document.body.classList.remove('modal-open','wo-open');
+function edObj(){if(!edK)return null;const{type,id}=edK;return type==='set'?setById(id):type==='ex'?LB(id):type==='act'?actById(id):type==='tpl'?tplById(id):null}
+function edArr(t){return t==='set'?S.sets:t==='ex'?S.lib:t==='act'?S.acts:S.tpls}
+function cancelNew(){const o=edObj();if(o&&o._new){const A=edArr(edK.type),i=A.indexOf(o);if(i>=0)A.splice(i,1);if(edK.type==='ex')S.sets.forEach(st=>st.ex=st.ex.filter(x=>x!==o.id));if(edK.type==='tpl'){S.days=S.tpls[0].days;S.tplSel=null}save()}closeEd()}
+function closeEd(){if($('fsEd').hidden)return;{const o=edObj();if(o&&o._new){delete o._new;save()}}const t=edK?.type;edK=null;setEdId=null;$('fsEd').hidden=true;$('fsBody').innerHTML='';document.body.classList.remove('modal-open','wo-open');
   if(t==='set')renderSetsAdmin();if(t==='ex')renderLibAdmin();if(t==='act')renderActsAdmin();if(t==='tpl')renderWeekAdmin()}
 function focusName(){const i=$('fsBody').querySelector('input[type=text]');if(i){i.focus();i.select()}}
 function renderEd(){if(!edK)return;if(edK.type==='tpl')renderTplEd();if(edK.type==='set')renderSetEd();if(edK.type==='ex')renderExEd();if(edK.type==='act')renderActEd()}
@@ -483,7 +486,7 @@ function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-
       <span class="acts"><button type="button" class="ib del" data-a="srm" data-set="${esc(st.id)}" data-l="${id}" aria-label="${esc(m.n)} uit set halen">×</button></span></div>`}).join('')||'<p class="note" style="margin:0">Nog geen oefeningen.</p>'}
     <div class="seadd">${rest.length?`<div class="addrow"><select id="setadd-${esc(st.id)}" aria-label="Oefening toevoegen aan ${esc(st.name)}">${rest.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="sadd" data-set="${esc(st.id)}">Toevoegen</button></div>`:''}</div><button type="button" class="musbtn" data-a="sbld" data-set="${esc(st.id)}"><span class="music" aria-hidden="true">${window.MF?MF.svg(['borst','quadriceps'],['schouders','buik'],{crop:false,gap:4}):''}</span><span class="musx"><b>Kies op spier</b><small>Duid spieren aan en krijg voorstellen van oefeningen</small></span><span class="musar" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
     <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>
-    <div class="card"><button type="button" class="ib del" data-a="sdel" data-set="${esc(st.id)}">Set verwijderen</button></div>`}
+    <div class="card">${st._new?'<button type="button" class="ib" data-a="cancelnew">Annuleren</button>':`<button type="button" class="ib del" data-a="sdel" data-set="${esc(st.id)}">Set verwijderen</button>`}</div>`}
   $('fsEd').querySelector('.fs-body').scrollTop=sc
 }
 const THEMES=[
@@ -608,14 +611,14 @@ $('rwEvery').addEventListener('change',e=>{let v=parseInt(e.target.value);if(isN
 $('tplNormal').addEventListener('change',e=>{S.tplNormal=e.target.value;save();renderSettings()});
 $('tplRecov').addEventListener('change',e=>{S.tplRecov=e.target.value;const t=tplById(e.target.value);if(t)t.rw=true;save();renderSettings()});
 $('tplList').addEventListener('click',e=>{const b=e.target.closest('[data-a=tedit]');if(b)openEd('tpl',b.dataset.t)});
-$('newTplBtn').addEventListener('click',()=>{const n={id:'t'+Date.now().toString(36),name:'Nieuwe indeling',rw:false,rest:[],days:[[],[],[],[],[],[],[]]};S.tpls.push(n);save();renderWeekAdmin();openEd('tpl',n.id);focusName()});
+$('newTplBtn').addEventListener('click',()=>{const n={id:'t'+Date.now().toString(36),name:'Nieuwe indeling',rw:false,rest:[],days:[[],[],[],[],[],[],[]]};n._new=1;S.tpls.push(n);save();renderWeekAdmin();openEd('tpl',n.id);focusName()});
 $('fsBody').addEventListener('change',e=>{if(edK?.type!=='tpl')return;const T=tplById(edK.id);if(!T)return;
   if(e.target.id==='tplName'){const v=e.target.value.trim();if(v)T.name=v;else e.target.value=T.name;$('fsTitle').textContent=T.name;save();renderWeekAdmin()}
   if(e.target.id==='tplRw'){T.rw=e.target.checked;save();renderWeekAdmin()}});
 $('tplTrash').addEventListener('click',e=>{const b=e.target.closest('button[data-a=trest]');if(!b)return;const t=S.trashTpls.find(x=>x.id===b.dataset.t);if(!t)return;
   const n=clone(t);delete n.idx;delete n.at;S.tpls.splice(Math.min(t.idx??S.tpls.length,S.tpls.length),0,n);S.trashTpls=S.trashTpls.filter(x=>x!==t);S.days=S.tpls[0].days;S.tplSel=n.id;save();renderWeekAdmin()});
 $('fsBody').addEventListener('click',e=>{if(edK?.type!=='tpl')return;const b=e.target.closest('button[data-a]');if(!b)return;const T=tplById(edK.id);if(!T)return;
-  if(b.dataset.a==='tdup'){const n={id:'t'+Date.now().toString(36),name:T.name+' (kopie)',rw:!!T.rw,rest:clone(T.rest||[]),days:clone(T.days).map(L=>L.map(it=>Object.assign(it,{u:S.nu++,legacy:undefined})))};S.tpls.push(n);save();renderWeekAdmin();openEd('tpl',n.id);focusName();return}
+  if(b.dataset.a==='tdup'){const n={id:'t'+Date.now().toString(36),name:T.name+' (kopie)',rw:!!T.rw,rest:clone(T.rest||[]),days:clone(T.days).map(L=>L.map(it=>Object.assign(it,{u:S.nu++,legacy:undefined})))};n._new=1;S.tpls.push(n);save();renderWeekAdmin();openEd('tpl',n.id);focusName();return}
   if(b.dataset.a==='tdel'){if(S.tpls.length<2)return;const idx=S.tpls.indexOf(T);S.trashTpls.unshift(Object.assign(clone(T),{idx,at:dm(new Date())}));S.tpls.splice(idx,1);S.days=S.tpls[0].days;S.tplSel=null;save();closeEd();renderWeekAdmin();return}
   const i=+b.dataset.d,j=+b.dataset.j,L=T.days[i];if(!L)return;
   if(b.dataset.a==='up')mv(L,j,-1);
@@ -636,7 +639,7 @@ $('fsBody').addEventListener('click',e=>{if(edK?.type!=='ex')return;const b=e.ta
     S.trash.unshift(Object.assign(clone(S.lib[idx]),{idx,was,at:dm(new Date())}));S.lib.splice(idx,1);S.sets.forEach(st=>st.ex=st.ex.filter(x=>x!==id));save();closeEd();renderLibAdmin();return}
   save();renderLibAdmin()});
 $('libTrash').addEventListener('click',e=>{const b=e.target.closest('button[data-a=lrest]');if(!b)return;const it=S.trash.find(x=>x.id===+b.dataset.l);if(it)restoreEx(it);save();renderLibAdmin()});
-$('newExBtn').addEventListener('click',()=>{S.lib.push({id:S.nl++,n:'Nieuwe oefening',sets:3,reps:'12',mg:'',kg:'',step:5,pm:[],sm:[]});save();renderLibAdmin();
+$('newExBtn').addEventListener('click',()=>{S.lib.push({id:S.nl++,n:'Nieuwe oefening',sets:3,reps:'12',mg:'',kg:'',step:5,pm:[],sm:[],_new:1});save();renderLibAdmin();
   openEd('ex',S.lib[S.lib.length-1].id);focusName()});
 $('fsBody').addEventListener('change',e=>{if(edK?.type!=='set')return;const t=e.target,st=setById(t.dataset.set);if(!st)return;
   if(t.dataset.o){const id=+t.dataset.l;st.ov=st.ov||{};const o=st.ov[id]=st.ov[id]||{};if(t.value==='')delete o[t.dataset.o];else o[t.dataset.o]=t.dataset.o==='sets'?Math.max(1,parseInt(t.value)||1):t.value;if(!Object.keys(o).length)delete st.ov[id];snap();return}
@@ -644,8 +647,9 @@ $('fsBody').addEventListener('change',e=>{if(edK?.type!=='set')return;const t=e.
 $('admSets').addEventListener('click',e=>{const b=e.target.closest('[data-a=sedit]');if(b)openEd('set',b.dataset.set)});
 $('admLib').addEventListener('click',e=>{const b=e.target.closest('[data-a=ledit]');if(b)openEd('ex',+b.dataset.l)});
 $('admActs').addEventListener('click',e=>{const b=e.target.closest('[data-a=aedit]');if(b)openEd('act',b.dataset.act)});
-$('fsClose').addEventListener('click',closeEd);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fsEd').hidden&&$('bldModal').hidden&&$('musModal').hidden)closeEd()});
+$('fsClose').addEventListener('click',()=>closeEd());
+document.getElementById('fsBody').addEventListener('click',e=>{if(e.target.closest('[data-a=cancelnew]')){e.stopImmediatePropagation();cancelNew()}},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fsEd').hidden&&$('bldModal').hidden&&$('musModal').hidden&&$('cfModal').hidden){const o=edObj();if(o&&o._new)cancelNew();else closeEd()}});
 $('fsBody').addEventListener('click',e=>{if(edK?.type!=='set')return;const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.set,st=setById(id);if(!st)return;const a=b.dataset.a;
   if(a==='sbld'){openBld('setadd',{set:id});return}
   if(a==='sdel'){const idx=S.sets.indexOf(st),days=[];
@@ -667,7 +671,7 @@ enableDrag($('admActs'),'.actc',()=>1,(row,from,to)=>{moveTo(S.acts,from,to);sav
 enableDrag($('admSets'),'.setc',()=>1,(row,from,to)=>{moveTo(S.sets,from,to);save();renderSetsAdmin()});
 enableDrag($('fsBody'),'.sr',r=>r.dataset.set,(row,from,to)=>{const st=setById(row.dataset.set);if(!st)return;st.ex=st.ex.filter(LB);moveTo(st.ex,from,to);save();renderSetsAdmin()});
 $('newSetBtn').addEventListener('click',()=>{const n='Nieuwe set';
-  const sid2='s'+Date.now().toString(36);S.sets.push({id:sid2,name:n,ex:[]});save();renderSetsAdmin();openEd('set',sid2);focusName()});
+  const sid2='s'+Date.now().toString(36);S.sets.push({id:sid2,name:n,ex:[],_new:1});save();renderSetsAdmin();openEd('set',sid2);focusName()});
 let rc=0;$('resetCfg').addEventListener('click',e=>{if(!rc){askConfirm({title:'Standaard herstellen?',body:'<p>Je oefeningen, sets en activiteiten worden teruggezet naar de standaardlijst. Wat je zelf toevoegde of aanpaste, gaat verloren.</p><p>Je weekindelingen, weken, vinkjes en gewichten blijven bewaard.</p>',ok:'Standaard herstellen',danger:true},()=>{rc=1;e.target.click()});return}
   rc=0;S.lib=clone(DEF_LIB);S.sets=clone(DEF_SETS);S.acts=clone(DEF_ACTS);S.tplSel=null;save();e.target.textContent='Hersteld';setTimeout(()=>e.target.textContent='Standaard herstellen',1500);renderSetsAdmin()});
 
@@ -707,7 +711,7 @@ function renderActEd(){const a=actById(edK.id);if(!a)return closeEd();const sc=$
       <label class="chk planchk"><input type="checkbox" data-act="${id}" data-p="on" ${a.plan?.on?'checked':''}>Schema over weken</label></div>
     ${a.plan?.on?planEditor(a):''}
   </div>
-  <div class="card"><button type="button" class="ib del" data-a="adel" data-act="${id}">Activiteit verwijderen</button></div>`;
+  <div class="card">${a._new?'<button type="button" class="ib" data-a="cancelnew">Annuleren</button>':`<button type="button" class="ib del" data-a="adel" data-act="${id}">Activiteit verwijderen</button>`}</div>`;
   $('fsEd').querySelector('.fs-body').scrollTop=sc}
 function renderActsAdmin(){
   const F=[['s','Beschrijving','Bv. rustig praattempo','input'],['rs','Herstelweek-variant','Bv. kort en rustig','input'],['d','Uitleg','Oefeningen, tempo, tips…','textarea']];
@@ -742,7 +746,7 @@ $('fsBody').addEventListener('click',e=>{if(edK?.type!=='act')return;const b=e.t
   save();renderActsAdmin()});
 $('actTrash').addEventListener('click',e=>{const b=e.target.closest('button[data-a=arest]');if(!b)return;const t=S.trashActs.find(x=>x.id===b.dataset.act);if(!t)return;
   const a=clone(t);delete a.idx;delete a.at;S.acts.splice(Math.min(t.idx??S.acts.length,S.acts.length),0,a);S.trashActs=S.trashActs.filter(x=>x!==t);save();renderActsAdmin()});
-$('newActBtn').addEventListener('click',()=>{const id='a'+Date.now().toString(36);S.acts.push({id,n:'Nieuwe activiteit',s:'',rs:'',d:''});save();renderActsAdmin();openEd('act',id);focusName()});
+$('newActBtn').addEventListener('click',()=>{const id='a'+Date.now().toString(36);S.acts.push({id,n:'Nieuwe activiteit',s:'',rs:'',d:'',_new:1});save();renderActsAdmin();openEd('act',id);focusName()});
 
 // ---------- Back-up ----------
 $('expBtn').addEventListener('click',()=>{
@@ -1062,7 +1066,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('musModal').hidden)closeM
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b)return;e.preventDefault();openMus(+b.dataset.mf,!!b.dataset.edit)});
 
 import('./sync.js').catch(()=>{});
-const start=()=>{try{if(cleanRates())save()}catch(_){}applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
+const start=()=>{try{let ch=false;['sets','lib','acts','tpls'].forEach(k=>{const n=S[k].length;S[k]=S[k].filter(o=>!o._new);if(S[k].length!==n)ch=true});if(!S.tpls.length)S.tpls=defTpls();if(ch)S.days=S.tpls[0].days;if(cleanRates()||ch)save()}catch(_){}applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
 start();
 }
 
