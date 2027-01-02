@@ -652,19 +652,16 @@ function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-
     <div class="card">${st._new?'<button type="button" class="ib" data-a="cancelnew">Annuleren</button>':`<button type="button" class="ib del" data-a="sdel" data-set="${esc(st.id)}">Set verwijderen</button>`}</div>`}
   $('fsEd').querySelector('.fs-body').scrollTop=sc
 }
-const THEMES=[
- {id:'auto',n:'Automatisch',d:'volgt je toestel',c:['#ffffff','#1f4fff','#0f1013']},
- {id:'light',n:'Licht',d:'',c:['#ffffff','#1f4fff','#ff5b14']},
- {id:'dark',n:'Donker',d:'',c:['#0f1013','#6f8dff','#ff5b14']},
- {id:'ocean',n:'Oceaan',d:'licht',c:['#f3fbfb','#0a7c86','#ff7a45']},
- {id:'forest',n:'Bos',d:'licht',c:['#f6faf5','#2f7d4f','#f2a900']},
- {id:'berry',n:'Framboos',d:'licht',c:['#fff7fa','#b0306b','#ffb000']},
- {id:'night',n:'Nacht',d:'donker',c:['#0b1220','#5b8cff','#ff8a3d']},
- {id:'black',n:'Zwart',d:'donker, spaart batterij',c:['#000000','#4d7bff','#ff5b14']}
-];
-function applyTheme(){useSex();const t=S.theme&&S.theme!=='auto'?S.theme:null;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+const THEMES=[['ocean','Oceaan'],['forest','Bos'],['berry','Framboos']],MODES=[['light','Licht'],['dark','Donker'],['auto','Automatisch']];
+// S.theme = kleur, S.mode = licht, donker of automatisch (volgt je toestel)
+function fixTheme(){if(!MODES.some(m=>m[0]===S.mode))S.mode={light:'light',dark:'dark',night:'dark',black:'dark',ocean:'light',forest:'light',berry:'light'}[S.theme]||'auto';if(!THEMES.some(t=>t[0]===S.theme))S.theme='ocean'}
+function applyTheme(){useSex();fixTheme();const r=document.documentElement.dataset;r.theme=S.theme;r.scheme=S.mode;
   (window.requestAnimationFrame||setTimeout)(()=>{const c=getComputedStyle(document.querySelector('header.top')).backgroundColor;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)})}
-function renderThemes(){const cur=S.theme||'auto';$('themes').innerHTML=THEMES.map(t=>`<button type="button" class="th" role="radio" aria-checked="${t.id===cur}" data-th="${t.id}"><span class="sw3">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${t.n}</b>${t.d?`<small>${t.d}</small>`:''}</button>`).join('')}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(S.mode==='auto')applyTheme()});
+// voorbeeldje per thema: in automatisch de helft licht en de helft donker
+function renderThemes(){const P=S.mode==='auto'?['light','dark']:[S.mode];
+  $('themes').innerHTML=THEMES.map(([id,n])=>`<button type="button" class="th thc" role="radio" aria-checked="${id===S.theme}" data-th="${id}"><span class="thp" data-theme="${id}" aria-hidden="true">${P.map(m=>`<span style="color-scheme:${m}"><i></i><em></em><u></u></span>`).join('')}</span><b>${n}</b></button>`).join('');
+  $('modes').innerHTML=MODES.map(([id,n])=>`<button type="button" data-md="${id}" aria-pressed="${id===S.mode}">${n}</button>`).join('');$('modeHint').hidden=S.mode!=='auto'}
 // Man of vrouw: bepaalt de spierfiguur. Niets gekozen = man
 const useSex=()=>{if(window.MF)MF.sex=S.sex==='f'?'f':'m'};
 function renderSex(){const c=$('sexPick');if(!c||!window.MF)return;c.innerHTML=[['m','Man'],['f','Vrouw']].map(([k,n])=>{MF.sex=k;return `<button type="button" class="th sx" role="radio" aria-checked="${S.sex===k}" data-sex="${k}"><span aria-hidden="true">${MF.svg(['borst','schouders','quadriceps'],['buik','biceps'],{crop:false})}</span><b>${n}</b></button>`}).join('');useSex()}
@@ -776,7 +773,8 @@ $('start').addEventListener('change',e=>{if(e.target.value){S.start=e.target.val
 onDays('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('kgin'))e.target.blur()});
 
 // ---------- Beheer-acties ----------
-$('themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=b.dataset.th;save();applyTheme();renderThemes()});
+$('themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=b.dataset.th;save();applyTheme();renderThemes();$('themes').querySelector(`[data-th="${S.theme}"]`)?.focus()});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b)return;S.mode=b.dataset.md;save();applyTheme();renderThemes();$('modes').querySelector(`[data-md="${S.mode}"]`)?.focus()});
 $('showTips').addEventListener('change',e=>{S.showTips=e.target.checked;save()});
 $('rwEvery').addEventListener('change',e=>{let v=parseInt(e.target.value);if(isNaN(v)||v<0)v=0;if(v>12)v=12;S.rwEvery=v;save();renderSettings()});
 $('tplNormal').addEventListener('change',e=>{S.tplNormal=e.target.value;save();renderSettings()});

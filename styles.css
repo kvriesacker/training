@@ -1,6 +1,9 @@
 
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1013);--ink:light-dark(#111216,#f3f3f1);--mute:light-dark(#5d6068,#a4a7ae);--line:light-dark(#e3e4e8,#2a2c33);--card:light-dark(#f5f6f8,#181a1f);--blue:light-dark(#1f4fff,#6f8dff);--or:#ff5b14;--done:light-dark(#e9edff,#1c2340)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* drie thema's, elk licht, donker of automatisch */
+:root{color-scheme:light dark}:root[data-scheme=light]{color-scheme:light}:root[data-scheme=dark]{color-scheme:dark}
+:root,[data-theme=ocean]{--bg:light-dark(#f3fbfb,#0a1617);--ink:light-dark(#0f2526,#e8f4f4);--mute:light-dark(#4f6b6d,#9bb5b7);--line:light-dark(#d5e7e8,#21393c);--card:light-dark(#e6f3f4,#112325);--blue:light-dark(#0a7c86,#1f96a1);--done:light-dark(#d7eef0,#123a3e);--head:light-dark(#0a7c86,#0a5d65);--or:#ff7a45}
+[data-theme=forest]{--bg:light-dark(#f6faf5,#0c150f);--ink:light-dark(#15241a,#ebf4ec);--mute:light-dark(#56695b,#9fb5a5);--line:light-dark(#dce7dc,#26392c);--card:light-dark(#ecf3ea,#14231a);--blue:light-dark(#2f7d4f,#38975d);--done:light-dark(#dbeedf,#1a3a26);--head:light-dark(#2f7d4f,#235f3c);--or:#e09a00}
+[data-theme=berry]{--bg:light-dark(#fff7fa,#190d13);--ink:light-dark(#2a1320,#f8eaf1);--mute:light-dark(#755465,#c3a3b2);--line:light-dark(#f0dbe5,#42283a);--card:light-dark(#fbeaf1,#27151f);--blue:light-dark(#b0306b,#d9558f);--done:light-dark(#f6dbe7,#47203a);--head:light-dark(#b0306b,#842855);--or:#e89a00}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.05;margin:0;font-weight:800}
@@ -293,22 +296,12 @@ main.today{padding-top:18px;padding-bottom:40px;max-width:680px}
 .tiptog[aria-pressed=true]{background:var(--done);border-color:var(--done)}
 
 /* ---------- Thema's ---------- */
-:root[data-theme=ocean]{color-scheme:light;--bg:#f3fbfb;--ink:#0f2526;--mute:#4f6b6d;--line:#d5e7e8;--card:#e6f3f4;--blue:#0a7c86;--or:#ff7a45;--done:#d7eef0}
-:root[data-theme=forest]{color-scheme:light;--bg:#f6faf5;--ink:#15241a;--mute:#56695b;--line:#dce7dc;--card:#ecf3ea;--blue:#2f7d4f;--or:#e09a00;--done:#dbeedf}
-:root[data-theme=berry]{color-scheme:light;--bg:#fff7fa;--ink:#2a1320;--mute:#755465;--line:#f0dbe5;--card:#fbeaf1;--blue:#b0306b;--or:#e89a00;--done:#f6dbe7}
-:root[data-theme=night]{color-scheme:dark;--bg:#0b1220;--ink:#e8edf7;--mute:#97a3ba;--line:#22304a;--card:#121c30;--blue:#4f7dff;--or:#ff8a3d;--done:#1a2a4d}
-:root[data-theme=black]{color-scheme:dark;--bg:#000000;--ink:#f2f2f2;--mute:#9a9a9a;--line:#262626;--card:#111111;--blue:#3d6dff;--or:#ff5b14;--done:#14204a}
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .th{display:grid;gap:4px;justify-items:start;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
 .th[aria-checked=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
 .th b{font-size:15px}
 .th small{font-size:12px;color:var(--mute)}
-.sw3{display:flex;gap:4px}
-.sw3 i{width:20px;height:20px;border-radius:50%;border:1px solid rgba(128,128,128,.35)}
 .adm{padding:24px 16px 48px}
-:root{--head:light-dark(#1f4fff,#1e3fc0)}
-:root[data-theme=ocean]{--head:#0a7c86}:root[data-theme=forest]{--head:#2f7d4f}:root[data-theme=berry]{--head:#b0306b}
-:root[data-theme=night]{--head:#1a3488}:root[data-theme=black]{--head:#111111}
 header.top{background:var(--head)}
 @media(max-width:430px){.toppage{display:none}}
 
@@ -1028,3 +1021,7 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 .agg{align-self:center;font-style:normal;font-size:12px;font-weight:600;color:var(--mute);opacity:.85}.agd li.past>*{opacity:.5}
 .agm{width:100%;min-height:40px;border:0;background:none;color:var(--blue);font-size:14px;font-weight:700;cursor:pointer}.aghd button:focus-visible,.agm:focus-visible{outline:3px solid var(--or);outline-offset:-2px;border-radius:10px}
 .tdtitle small:empty{display:none}
+.th3{grid-template-columns:repeat(3,minmax(0,1fr))}.thc{justify-items:stretch;text-align:center;padding:6px 6px 9px;gap:7px}
+.thp{display:flex;height:74px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}.thp>span{flex:1;background:var(--bg);display:flex;flex-direction:column;gap:6px;align-items:center}.thp i{align-self:stretch;height:17px;background:var(--head);margin-bottom:3px}.thp em{width:72%;height:16px;border-radius:5px;background:var(--card);border:1px solid var(--line)}.thp u{width:72%;height:13px;border-radius:7px;background:var(--blue)}
+/* groen van 'gedaan' blijft groen in elk thema */
+.task.done{background:light-dark(#e6f5eb,#12271b);border-color:light-dark(#b7dec5,#275239)}.alldone{background:light-dark(#dbf0e3,#163122)}.task.gym.done .wostart{border-color:light-dark(#b7dec5,#275239)}.actt.done .actpic{background:light-dark(#cdebd8,#1b3b29)}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Training schema</title>
 <meta name="description" content="Plan je trainingsweken, vink trainingen en sets af en hou je gewichten bij. Werkt offline als app op je telefoon.">
-<meta name="theme-color" content="#1f4fff">
+<meta name="theme-color" content="#0a7c86">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script>try{var t=(JSON.parse(localStorage.getItem("training-v1")||"{}")||{}).theme;if(t&&t!=="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var L=localStorage,o=JSON.parse(L.getItem(L.getItem("training-demo-on")==="1"?"training-demo":"training-v1")||"{}")||{},t=o.theme,r=document.documentElement.dataset;r.theme=/^(forest|berry)$/.test(t)?t:"ocean";r.scheme=o.mode||{light:"light",dark:"dark",night:"dark",black:"dark",ocean:"light",forest:"light",berry:"light"}[t]||"auto"}catch(e){}</script>
 </head>
 <body>
 
@@ -124,7 +124,7 @@
     <p class="note" style="margin:6px 0 0">Bepaalt de data van je weken.</p>
   </div>
   <div class="card"><h3>Ik ben een</h3><div class="themes sexp" id="sexPick" role="radiogroup" aria-label="Man of vrouw"></div><p class="note" style="margin:8px 0 0">De spierfiguur past zich aan. Kies je niets, dan zie je een man.</p></div>
-  <div class="card"><h3>Thema</h3><div class="themes" id="themes" role="radiogroup" aria-label="Thema"></div></div>
+  <div class="card"><h3>Thema</h3><div class="themes th3" id="themes" role="radiogroup" aria-label="Thema"></div><div class="seg3" id="modes" role="group" aria-label="Licht of donker" style="margin-top:12px"></div><p class="note" id="modeHint" style="margin:8px 0 0">Automatisch volgt de instelling van je toestel.</p></div>
   <div class="card"><label class="chk" style="font-size:16px"><input type="checkbox" id="showTips">Tips bij oefeningen tonen</label>
     <p class="note" style="margin:6px 0 0">Je kunt tips ook tijdens je training aan- of uitzetten met de knop bovenaan de fitnessgroep.</p></div>
   <div class="card">

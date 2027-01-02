@@ -78,3 +78,6 @@ Op Vandaag hebben activiteiten Start en Afvinken. De lopende timer staat in `S.r
 
 ## Vaste uren
 Een activiteit kan per weekdag een begin- en einduur hebben: `a.tm = {3: ['20:00', '22:00']}` (0 = maandag). `S.tmo[taak]` is een ander uur voor één keer (0 = geen uur). De app toont het uur op Vandaag, Weken, Kalender en in de weekindeling, en meldt een afspraak uit de kalender op hetzelfde moment.
+
+## Thema's
+Drie thema's (`S.theme`: ocean, forest, berry), elk in licht, donker of automatisch (`S.mode`: light, dark, auto). De kleuren staan bovenaan in `styles.css` als `light-dark(…)`; `data-scheme` zet `color-scheme`. Oude keuzes worden omgezet in `fixTheme()`.
