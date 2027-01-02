@@ -5,7 +5,7 @@ window.DEMO=function(R,H){
   const N=130,DAY=864e5,S=JSON.parse(JSON.stringify(R));let r=20270102;const rnd=()=>(r=(r*16807)%2147483647)/2147483647,pick=L=>L[Math.floor(rnd()*L.length)],rr=(a,b)=>a+rnd()*(b-a),r1=x=>Math.round(x*10)/10;
   // 1. eigen weken opschuiven, zodat er plaats is voor de testweken
   const sh=o=>{const n={};for(const k in o||{})n[k.replace(/^w(\d+)/,(_,w)=>'w'+(+w+N))]=o[k];return n};
-  ['checks','kg','rate','log','extra','rm','skip','rmTasks','addEx','xs','skipPlan','hist','cfok'].forEach(k=>S[k]=sh(S[k]));
+  ['checks','kg','rate','log','extra','rm','skip','rmTasks','addEx','xs','ps','skipPlan','hist','cfok'].forEach(k=>S[k]=sh(S[k]));
   const s0=H.mondayOf(H.parseD(R.start)),st=new Date(s0);st.setDate(st.getDate()-N*7);S.start=H.ymd(st);S.z=N;S.week=null;
   const today=new Date();today.setHours(0,0,0,0);
   // 2. wat is er om mee te trainen

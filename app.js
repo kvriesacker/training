@@ -51,7 +51,7 @@ const KEY=demo?'training-demo':'training-v1';
 let S={checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const fix=()=>{
-  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.xs=S.xs||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
+  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.xs=S.xs||{};S.ps=S.ps||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
   if(!Array.isArray(S.lib))S.lib=clone(DEF_LIB);
   S.lib.forEach(m=>{if(m.step===undefined||m.step==='')m.step=5;if(!Array.isArray(m.pm)&&window.MF){const g=MF.guess(m.n);m.pm=g.pm;m.sm=g.sm}});S.rated=S.rated||{};S.hist=S.hist||{};S.log=S.log||{};S.nm=S.nm||{a:{},e:{}};
   if(!Array.isArray(S.cal))S.cal=[];if(!Array.isArray(S.clubs))S.clubs=[];S.trashClubs=S.trashClubs||[];S.gym=S.gym||{};S.gc=S.gc||{cals:[],ov:{}};S.cfok=S.cfok||{};
@@ -82,6 +82,19 @@ const OV=(t,e)=>t?.ov?.[e]||{};
 const defKg=(t,e)=>{const o=OV(t,e).kg;if(o!==undefined&&o!=='')return o;const k=LB(e)?.kg;return k!==undefined&&k!==''&&k!==null?k:10};
 const baseSets=(e,t)=>+OV(t,e).sets||+LB(e)?.sets||3;
 // extra sets die je tijdens een training toevoegt, per training en oefening
+// Per set een eigen gewicht en aantal herhalingen: [[kg,herhalingen],…]. S.ps[training][oefening]: lijst, of 0 = bewust alle sets gelijk.
+// Standaard per set staat als `ps` in de set (ov) of bij de oefening.
+const numOr=(v,d)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
+const repsOf=(t,e)=>String(OV(t,e).reps||LB(e)?.reps||'');
+const defPs=(t,e)=>{const o=OV(t,e);if(Array.isArray(o.ps))return o.ps;const k=o.kg!==undefined&&o.kg!=='',m=LB(e)?.ps;return k||!Array.isArray(m)?null:m};
+function psOf(t,e){const v=S.ps?.[t?.key]?.[e];if(v===0)return null;if(Array.isArray(v))return v;const k=S.kg[t?.key]?.[e];if((k!==undefined&&k!=='')||S.hist?.[t?.key]?.x?.[e])return null;return defPs(t||{},e)}
+const psAt=(P,k)=>P[Math.min(k,P.length-1)]||[0,''];
+const psFill=(P,n)=>Array.from({length:n},(_,k)=>psAt(P,k).slice());
+// de standaard per set vastleggen bij deze training zodra je begint, zodat latere wijzigingen ze niet veranderen
+function psOwn(t,e){const P=psOf(t,e);if(P&&!Array.isArray(S.ps[t.key]?.[e]))(S.ps[t.key]=S.ps[t.key]||{})[e]=clone(P)}
+const same=L=>L.every(x=>x===L[0]),kgN=v=>String(v).replace('.',',');
+const psKg=P=>{const k=P.map(q=>kgN(q[0]));return (same(k)?k[0]:k.join(' · '))+' kg'};
+const psTxt=P=>{const r=P.map(q=>String(q[1]));return same(r)?`${psKg(P)} · ${P.length} × ${r[0]}`:P.map(q=>`${kgN(q[0])}\u00a0kg\u00a0×\u00a0${q[1]}`).join(' · ')};
 const xsOf=(e,t)=>+(t?.key&&S.xs?.[t.key]?.[e])||0;
 const planSets=(w,e,t)=>isRw(w)?Math.min(2,baseSets(e,t)):baseSets(e,t);
 const setsFor=(w,e,t)=>planSets(w,e,t)+xsOf(e,t);
@@ -102,7 +115,7 @@ function typeOptions(){
 function build(type,w){
   const gs=isRw(w)?'Herstelweek: 2 sets per toestel, zelfde gewicht':'';
   if(type==='gym'||type==='gym:all')return {g:1,ex:libIds(),ov:{},t:'Fitness: alle toestellen',s:gs};
-  if(type.startsWith('gym:')){const st=setById(type.slice(4));if(!st)return null;return {g:1,ex:st.ex.slice(),ov:st.ov||{},t:fitName(st.name),s:gs}}
+  if(type.startsWith('gym:')){const st=setById(type.slice(4));if(!st)return null;return {g:1,set:st.id,ex:st.ex.slice(),ov:st.ov||{},t:fitName(st.name),s:gs}}
   if(!type.startsWith('a:'))return null;
   const A=actById(type.slice(2));if(!A)return null;
   return {t:A.n,s:isRw(w)&&A.rs?A.rs:A.s,d:note(A.d),act:A.id};
@@ -137,7 +150,10 @@ function recHist(live){const H=S.hist=S.hist||{},C={},now=Date.now();
   for(const k in C){const c=C[k],h=H[k]=H[k]||{x:{}};let t,ch=false;const T=()=>t===undefined?(t=tasksFor(c.w,c.d).find(x=>x.g&&x.key===k)||null):t;
     if(!h.n&&T())h.n=T().t;
     for(const e in h.x)if(!c.x[e])delete h.x[e];
-    for(const e in c.x){const own=S.kg[k]?.[e],has=own!==undefined&&own!=='';
+    for(const e in c.x){let P=S.ps[k]?.[e];if(P===undefined&&!h.x[e]&&T())P=psOf(T(),+e);
+      if(Array.isArray(P)&&P.length){const L=psFill(P,c.x[e]).map(q=>[+q[0]||0,String(q[1]??'')]),v=[Math.max(...L.map(q=>q[0])),L[0][1],L.length];if(!same(L.map(String)))v.push(L);if(JSON.stringify(v)!==JSON.stringify(h.x[e])){h.x[e]=v;ch=true;if(LB(+e))S.nm.e[e]=LB(+e).n}continue}
+      if(P===0&&h.x[e]?.length>3){h.x[e]=null}
+      const own=S.kg[k]?.[e],has=own!==undefined&&own!=='';
       if(!h.x[e]){h.x[e]=[+(has?own:defKg(T()||{},+e))||0,String(OV(T()||{},+e).reps||LB(+e)?.reps||''),c.x[e]];ch=true;if(LB(+e))S.nm.e[e]=LB(+e).n}
       else{if(has)h.x[e][0]=+own||0;if(h.x[e][2]!==c.x[e]){h.x[e][2]=c.x[e];ch=true}}}
     if(live&&ch&&ymd(dayDate(c.w,c.d))===ymd(new Date())){if(!h.a)h.a=now;h.b=now}}}
@@ -146,7 +162,7 @@ const isDone=(t,w)=>t.g?(([a,b])=>b>0&&a===b)(gymCount(t,w)):!!S.checks[t.id];
 const ord=k=>{const m=/^w(\d+)d(\d+)(?:([xu])(\d+))?$/.exec(k);return m?((+m[1])*7+(+m[2]))*1e6+(m[3]==='u'?+m[4]:m[3]==='x'?5e5+(+m[4]):0):-1};
 function prevKg(key,e,t){let best=null,bo=-1;const o=ord(key);for(const k in S.kg){const v=S.kg[k]?.[e],ok=ord(k);if(v!==undefined&&v!==''&&ok<o&&ok>bo){bo=ok;best=v}}const o2=OV(t,e).kg,d=o2!==undefined&&o2!==''?o2:LB(e)?.kg;return best??(d===''||d==null?null:d)}
 const RT={e:['Eenvoudig','probeer een stap zwaarder'],m:['Middelmatig','hou dit gewicht'],z:['Zwaar','hou dit gewicht of neem een stap lichter']};
-function prevRate(key,e){let best=null,bo=-1;const o=ord(key);for(const k in S.rate){const v=S.rate[k]?.[e],ok=ord(k);if(v&&ok<o&&ok>bo){bo=ok;best=[v,S.kg[k]?.[e]]}}return best}
+function prevRate(key,e){let best=null,bo=-1;const o=ord(key);for(const k in S.rate){const v=S.rate[k]?.[e],ok=ord(k);if(v&&ok<o&&ok>bo){bo=ok;const P=S.ps[k]?.[e];best=[v,S.kg[k]?.[e],Array.isArray(P)&&P.length?psKg(P):'']}}return best}
 
 function gymHTML(t,w){
   const sess=t.key;
@@ -240,7 +256,7 @@ function cleanRates(){let ch=false;for(const key in S.rate){const m=/^w(\d+)d(\d
     if(!ok){delete R0[e];ch=true}}
   if(!Object.keys(R0).length){delete S.rate[key];ch=true}}return ch}
 function setDayAll(w,i,on){dayTasks(w,i).forEach(t=>{
-  if(t.g)exOf(t).forEach(ex=>{for(let k=0;k<setsFor(w,ex,t);k++){const id=sid(t.key,ex,k);if(on)S.checks[id]=1;else delete S.checks[id]}});
+  if(t.g)exOf(t).forEach(ex=>{if(on)psOwn(t,ex);for(let k=0;k<setsFor(w,ex,t);k++){const id=sid(t.key,ex,k);if(on)S.checks[id]=1;else delete S.checks[id]}});
   else{if(on)S.checks[t.id]=1;else delete S.checks[t.id]}})}
 const openG=new Set();
 // Pagina Weken: alleen bekijken, compact. Tikken opent de dag op Vandaag.
@@ -440,7 +456,7 @@ function updReset(){const w=curW();if(w<0||!S.weeks[w])return;
 function renderGymRef(){if(!$('gym'))return;
   $('gym').innerHTML=S.sets.map(st=>{const ex=st.ex.filter(LB),pm=new Set(),sm=new Set();ex.forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
     return `<details class="gref"><summary><span class="setfig sm" aria-hidden="true">${window.MF&&pm.size?MF.svg([...pm],[...sm],{crop:false,gap:6}):''}</span><span class="setm"><b>${esc(st.name)}</b><small>${ex.length} oefeningen</small></span><span class="grc" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-      <ul class="grl">${ex.map(id=>{const m=LB(id),o=st.ov?.[id]||{},kg=o.kg!==undefined&&o.kg!==''?o.kg:m.kg;return `<li><b>${esc(m.n)}</b><span>${esc(o.sets||m.sets)} × ${esc(o.reps||m.reps)}${kg!==''&&kg!=null?' · '+esc(fk(kg)):''}</span><small>${esc(window.MF&&(m.pm||[]).length?MF.names(m.pm).join(', '):m.mg||'')}</small></li>`}).join('')}</ul></details>`}).join('');
+      <ul class="grl">${ex.map(id=>{const m=LB(id),o=st.ov?.[id]||{},kg=o.kg!==undefined&&o.kg!==''?o.kg:m.kg;return `<li><b>${esc(m.n)}</b><span>${defPs({ov:st.ov},id)?esc(psTxt(psFill(defPs({ov:st.ov},id),+(o.sets||m.sets)||3))):`${esc(o.sets||m.sets)} × ${esc(o.reps||m.reps)}${kg!==''&&kg!=null?' · '+esc(fk(kg)):''}`}</span><small>${esc(window.MF&&(m.pm||[]).length?MF.names(m.pm).join(', '):m.mg||'')}</small></li>`}).join('')}</ul></details>`}).join('');
 }
 
 // ---------- Beheer ----------
@@ -540,7 +556,7 @@ function renderLibAdmin(){
   $('admLib').innerHTML=L.map((m,j)=>`<div class="card exc" data-j="${j}"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button>
     <button type="button" class="setopen" data-a="ledit" data-l="${m.id}" aria-label="${esc(m.n)} bewerken">
       <span class="setfig sm" aria-hidden="true">${window.MF&&((m.pm||[]).length||(m.sm||[]).length)?MF.svg(m.pm,m.sm,{gap:6}):''}</span>
-      <span class="setm"><b>${esc(m.n)}</b><small>${esc(m.sets)} × ${esc(m.reps)} · ${m.kg!==''&&m.kg!=null?esc(fk(m.kg)):'10 kg'} · stap ${esc(String(m.step||5).replace('.',','))}</small>${window.MF&&(m.pm||[]).length?`<span class="setnames">${esc(MF.names(m.pm).join(', '))}</span>`:m.mg?`<span class="setnames">${esc(m.mg)}</span>`:''}</span>
+      <span class="setm"><b>${esc(m.n)}</b><small>${m.ps?esc(psTxt(psFill(m.ps,+m.sets||3))):`${esc(m.sets)} × ${esc(m.reps)} · ${m.kg!==''&&m.kg!=null?esc(fk(m.kg)):'10 kg'}`} · stap ${esc(String(m.step||5).replace('.',','))}</small>${window.MF&&(m.pm||[]).length?`<span class="setnames">${esc(MF.names(m.pm).join(', '))}</span>`:m.mg?`<span class="setnames">${esc(m.mg)}</span>`:''}</span>
       <span class="setedit" aria-hidden="true">${PEN}</span></button></div>`).join('');
   if(edK?.type==='ex')renderExEd();
 }
@@ -551,8 +567,8 @@ function renderExEd(){const m=LB(edK.id);if(!m)return closeEd();const sc=$('fsEd
   <div class="card fform">
     <label class="fl wide">Naam<input type="text" id="lib-${m.id}-n" data-l="${m.id}" data-f="n" value="${esc(m.n)}"></label>
     <label class="fl">Sets<input type="number" min="1" step="1" inputmode="numeric" id="lib-${m.id}-sets" data-l="${m.id}" data-f="sets" value="${esc(m.sets)}"></label>
-    <label class="fl">Herhalingen<input type="text" id="lib-${m.id}-reps" data-l="${m.id}" data-f="reps" value="${esc(m.reps)}"></label>
-    <label class="fl">Startgewicht (kg)<input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" placeholder="10"></label>
+    <label class="fl">Herhalingen<input type="text" id="lib-${m.id}-reps" data-l="${m.id}" data-f="reps" value="${esc(m.reps)}" ${m.ps?'disabled':''}></label>
+    <label class="fl">Startgewicht (kg)<input type="number" min="0" step="0.5" inputmode="decimal" id="lib-${m.id}-kg" data-l="${m.id}" data-f="kg" value="${esc(m.kg)}" placeholder="10" ${m.ps?'disabled':''}></label>${m.ps?`<div class="wide">${psLine(psFill(m.ps,+m.sets||3),`data-l="${m.id}"`)}</div>`:''}
     <label class="fl">Stap per keer (kg)<input type="number" min="0.5" step="0.5" inputmode="decimal" id="lib-${m.id}-step" data-l="${m.id}" data-f="step" value="${esc(m.step)}"></label>
     <label class="fl wide">Spiergroep (korte tekst)<input type="text" id="lib-${m.id}-mg" data-l="${m.id}" data-f="mg" value="${esc(m.mg)}" placeholder="Bv. borst"></label>
     <label class="fl wide">Tip<textarea id="lib-${m.id}-tip" data-l="${m.id}" data-f="tip" rows="2" placeholder="Tip of instelling (optioneel)">${esc(m.tip)}</textarea></label>
@@ -585,6 +601,8 @@ function closeEd(nb){if($('fsEd').hidden)return;{const o=edObj();if(o&&o._new){d
 function focusName(){const i=$('fsBody').querySelector('input[type=text]');if(i){i.focus();i.select()}}
 function renderEd(){if(!edK)return;{const o=edObj();$('fsCancel').hidden=!(o&&o._new);$('fsClose').lastChild.textContent='Klaar'}if(edK.type==='tpl')renderTplEd();if(edK.type==='set')renderSetEd();if(edK.type==='ex')renderExEd();if(edK.type==='act')renderActEd();if(edK.type==='gym')renderGymEd();if(edK.type==='club'){const c=CAL.clubBy(edK.id);if(!c){closeEd();return}const B=$('fsEd').querySelector('.fs-body'),sc=B.scrollTop;$('fsTitle').textContent=c.n;$('fsBody').innerHTML=CAL.clubEd(c);B.scrollTop=sc}}
 const closeSetEd=closeEd;
+const psLine=(P,at)=>`<p class="psl"><span><b>Per set</b> ${esc(psTxt(P))}</span><button type="button" class="linkb" data-psx ${at}>Alle sets gelijk</button></p>`;
+$('fsBody').addEventListener('click',e=>{const b=e.target.closest('[data-psx]');if(!b)return;const id=+b.dataset.l;if(b.dataset.set){const st=setById(b.dataset.set),o=st?.ov?.[id];if(o){delete o.ps;if(!Object.keys(o).length)delete st.ov[id]}}else delete LB(id).ps;save();renderEd()});
 function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-body').scrollTop;
   const st=setById(setEdId);if(!st){if(setEdId)closeSetEd();return}
   {const used=allTplDays().some(({L})=>L.some(it=>it.type==='gym:'+st.id)),ex=st.ex.filter(LB),ov=st.ov||{},rest=S.lib.filter(m=>!st.ex.includes(m.id));$('fsTitle').textContent=st.name;const pm=new Set(),sm=new Set();ex.forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
@@ -595,9 +613,9 @@ function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-
     <p class="note infotxt" id="setovTxt" ${infoOpen.setov?'':'hidden'} style="margin:0 0 6px">Sets, herhalingen en kg hier invullen als ze in deze set anders zijn dan op de pagina Oefeningen; leeg laten = standaard.</p>
     ${ex.map((id,j)=>{const m=LB(id),o=ov[id]||{};return `<div class="it sr" data-set="${esc(st.id)}" data-j="${j}"><button type="button" class="dh" aria-label="${esc(m.n)} verslepen" title="Verslepen">${DRAG_ICON}</button><b>${esc(m.n)}</b>
       <label class="m">Sets<input type="number" min="1" step="1" id="ov-${esc(st.id)}-${id}-sets" data-set="${esc(st.id)}" data-l="${id}" data-o="sets" value="${esc(o.sets)}" placeholder="${esc(m.sets)}"></label>
-      <label class="m">Herh.<input type="text" id="ov-${esc(st.id)}-${id}-reps" data-set="${esc(st.id)}" data-l="${id}" data-o="reps" value="${esc(o.reps)}" placeholder="${esc(m.reps)}"></label>
-      <label class="m">Kg<input type="number" min="0" step="0.5" inputmode="decimal" id="ov-${esc(st.id)}-${id}-kg" data-set="${esc(st.id)}" data-l="${id}" data-o="kg" value="${esc(o.kg)}" placeholder="${esc(m.kg)||'10'}"></label>
-      <span class="acts"><button type="button" class="ib del" data-a="srm" data-set="${esc(st.id)}" data-l="${id}" aria-label="${esc(m.n)} uit set halen">×</button></span></div>`}).join('')||'<p class="note" style="margin:0">Nog geen oefeningen.</p>'}
+      <label class="m">Herh.<input type="text" id="ov-${esc(st.id)}-${id}-reps" data-set="${esc(st.id)}" data-l="${id}" data-o="reps" value="${esc(o.reps)}" placeholder="${o.ps?'–':esc(m.reps)}" ${o.ps?'disabled':''}></label>
+      <label class="m">Kg<input type="number" min="0" step="0.5" inputmode="decimal" id="ov-${esc(st.id)}-${id}-kg" data-set="${esc(st.id)}" data-l="${id}" data-o="kg" value="${o.ps?'':esc(o.kg)}" placeholder="${o.ps?'–':esc(m.kg)||'10'}" ${o.ps?'disabled':''}></label>
+      <span class="acts"><button type="button" class="ib del" data-a="srm" data-set="${esc(st.id)}" data-l="${id}" aria-label="${esc(m.n)} uit set halen">×</button></span>${o.ps?psLine(psFill(o.ps,+(o.sets||m.sets)||3),`data-set="${esc(st.id)}" data-l="${id}"`):''}</div>`}).join('')||'<p class="note" style="margin:0">Nog geen oefeningen.</p>'}
     <div class="seadd">${rest.length?`<div class="addrow"><select id="setadd-${esc(st.id)}" aria-label="Oefening toevoegen aan ${esc(st.name)}">${rest.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="sadd" data-set="${esc(st.id)}">Toevoegen</button></div>`:''}</div><button type="button" class="musbtn" data-a="sbld" data-set="${esc(st.id)}"><span class="music" aria-hidden="true">${window.MF?MF.svg(['borst','quadriceps'],['schouders','buik'],{crop:false,gap:4}):''}</span><span class="musx"><b>Kies op spier</b><small>Duid spieren aan en krijg voorstellen van oefeningen</small></span><span class="musar" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
     <p class="note" style="margin:6px 0 0">${ex.length} oefeningen, in deze volgorde in je training</p></div>
     <div class="card">${st._new?'<button type="button" class="ib" data-a="cancelnew">Annuleren</button>':`<button type="button" class="ib del" data-a="sdel" data-set="${esc(st.id)}">Set verwijderen</button>`}</div>`}
@@ -711,13 +729,13 @@ $('wkmOk').addEventListener('click',()=>{const at=pickAt??S.weeks.length;if(pick
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick()});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!delArm){askConfirm({title:'Week verwijderen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt volledig verwijderd, met alle trainingen die je erin zette.</p><p>Dit kan alleen omdat je nog niets in deze week hebt gedaan. Je kunt de week later opnieuw aanmaken met een weekindeling.</p>`,ok:'Week verwijderen',danger:true},()=>{delArm=true;$('delWeek').click()});return}
-  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.xs,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.xs,S.ps,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   S.weeks[w]=null;while(S.weeks.length&&!S.weeks[S.weeks.length-1])S.weeks.pop();
   S.week=S.weeks.length?Math.min(w,S.weeks.length-1):null;openAdd=null;save();render()});
 $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!rwArm){const T=tplById(S.weeks[w].tpl)||S.tpls[0];askConfirm({title:'Week opnieuw opbouwen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt teruggezet naar je weekindeling <b>${esc(T.name)}</b>, met de sets zoals ze nu zijn.</p><p>Trainingen en oefeningen die je in deze week zelf toevoegde of weghaalde, vervallen. Handig als je je weekindeling of sets hebt aangepast.</p>`,ok:'Opnieuw opbouwen'},()=>{rwArm=true;$('resetWeek').click()});return}
   rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=tplDays(T);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
-  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.xs,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.xs,S.ps,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
 document.addEventListener('change',e=>{if(e.target.id!=='offNote')return;const w=curW();if(w<0||!S.weeks[w])return;const v=e.target.value.trim();if(v)S.weeks[w].note=v;else delete S.weeks[w].note;save();render()});
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
@@ -993,6 +1011,14 @@ let rtCtx=null;
 const usedKg=(t,e)=>{const v=S.kg[t.key]?.[e];return v!==undefined&&v!==''?+v:+defKg(t,e)};
 const stepOf=e=>+LB(e)?.step||5;
 const newKg=(t,e,r)=>{const k=usedKg(t,e);if(k===null||!r||r==='m')return k;return Math.max(0,k+(r==='e'?1:-1)*stepOf(e))};
+// gewichten per set na de training: gebruikt, nieuw en standaard
+const shift=(P,t,e,r)=>P.map(q=>[Math.max(0,Math.round((numOr(q[0],0)+(r==='e'?1:r==='z'?-1:0)*stepOf(e))*100)/100),q[1]]);
+function psUse(t,e,w){const P=psOf(t,e);if(!P)return null;const L=psFill(P,planSets(w,e,t));return same(L.map(q=>numOr(q[0],0)))&&L.every(q=>String(q[1])===repsOf(t,e))?null:L}
+const kgUse=(t,e,w)=>{const P=psOf(t,e);return P?numOr(psAt(P,0)[0],0):usedKg(t,e)};
+// verandert de standaard als je deze training als standaard zet?
+function stdCh(t,e,w){const r=effRate(t,e),P=psUse(t,e,w),d=defPs(t,e);if(P)return !d||shift(P,t,e,r).some((q,k)=>numOr(psAt(d,k)[0],0)!==q[0]||String(psAt(d,k)[1])!==String(q[1]));
+  return !!d||newKgOf(kgUse(t,e,w),e,r)!==+defKg(t,e)}
+const newKgOf=(k,e,r)=>!r||r==='m'?k:Math.max(0,k+(r==='e'?1:-1)*stepOf(e));
 const effRate=(t,e)=>S.rate[t.key]?.[e]||'m';
 const fk=v=>v===null||v===undefined||v===''?'–':String(v).replace('.',',')+' kg';
 function openRate(w,i,tid){const t=findT(w,i,tid);if(!t||!isDone(t,w))return;rtCtx={w,i,tid};
@@ -1003,23 +1029,27 @@ function drawRate(){const {w,i,tid}=rtCtx,t=findT(w,i,tid),R0=S.rate[t.key]||{};
   $('rateTitle').textContent=`${t.t}: hoe ging het?`;
   const pm=new Set(),sm=new Set();exOf(t).forEach(e=>{const m=LB(e);(m.pm||[]).forEach(k=>pm.add(k));(m.sm||[]).forEach(k=>sm.add(k))});pm.forEach(k=>sm.delete(k));
   $('rateFig').innerHTML=window.MF&&pm.size?`${MF.svg([...pm],[...sm],{crop:false,labels:true,title:'Getrainde spieren'})}<div class="mleg"><span><i class="pr"></i>${esc(MF.names([...pm]).join(', '))}</span>${sm.size?`<span><i class="se"></i>${esc(MF.names([...sm]).join(', '))}</span>`:''}</div>`:'';
-  $('rateList').innerHTML=exOf(t).map(e=>{const m=LB(e),r=R0[e],pv=prevRate(t.key,e)?.[0],k=usedKg(t,e),nk=newKg(t,e,effRate(t,e));
-    return `<div class="rrow"><div class="rn"><b>${esc(m.n)}</b><small>${k===null?'Geen gewicht ingevuld':fk(k)}${k!==null&&nk!==k?` → <strong>${fk(nk)}</strong>`:''}</small></div>
+  $('rateList').innerHTML=exOf(t).map(e=>{const m=LB(e),r=R0[e],pv=prevRate(t.key,e)?.[0],k=kgUse(t,e,w),nk=newKgOf(k,e,effRate(t,e)),P=psUse(t,e,w),P2=P&&shift(P,t,e,effRate(t,e));
+    return `<div class="rrow"><div class="rn"><b>${esc(m.n)}</b><small>${P?esc(psTxt(P))+(psKg(P2)!==psKg(P)?` → <strong>${esc(psKg(P2))}</strong>`:''):fk(k)+(nk!==k?` → <strong>${fk(nk)}</strong>`:'')}</small></div>
       <div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-e="${e}" data-v="${v}" aria-pressed="${r===v}"${!r&&pv===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div></div>`}).join('');
   // vergelijken met het huidige standaardgewicht (ook als je tijdens de training het gewicht aanpaste)
-  const ch=exOf(t).filter(e=>{const k=usedKg(t,e);return k!==null&&newKg(t,e,effRate(t,e))!==+defKg(t,e)}).length;
+  const ch=exOf(t).filter(e=>stdCh(t,e,w)).length;
   $('rateSum').textContent=(ch?`${ch} oefening${ch>1?'en':''} krijg${ch>1?'en':'t'} een nieuw standaardgewicht. `:'De standaardgewichten blijven zoals ze zijn. ')+'Eenvoudig gaat een stap omhoog, zwaar een stap omlaag.';
   $('rateApply').disabled=false}
 function closeRate(){$('rateModal').hidden=true;document.body.classList.remove('modal-open');rtCtx=null;render()}
 $('rateList').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||!rtCtx)return;const t=findT(rtCtx.w,rtCtx.i,rtCtx.tid),ex=+b.dataset.e;
   S.rate[t.key]=S.rate[t.key]||{};S.rate[t.key][ex]=b.dataset.v;save();drawRate()});
 $('rateApply').addEventListener('click',()=>{if(!rtCtx)return;const {w,i,tid}=rtCtx,t=findT(w,i,tid),o=ord(t.key),fut=$('rateFuture').checked;
-  exOf(t).forEach(e=>{const k=usedKg(t,e),nk=newKg(t,e,effRate(t,e));if(k===null||nk===+defKg(t,e))return;
+  const futT=(e,fn)=>{if(fut)S.weeks.forEach((wk,ww)=>{if(!wk)return;for(let d=0;d<7;d++)tasksFor(ww,d).forEach(tt=>{if(!tt.g||ord(tt.key)<=o||!exOf(tt).includes(e))return;if(Object.keys(S.checks).some(c=>c.startsWith(tt.key+'g')))return;fn(tt)})})};
+  exOf(t).forEach(e=>{if(!stdCh(t,e,w))return;const own=t.set&&(t.ex||[]).includes(e)?setById(t.set):null,P=psUse(t,e,w),nk=newKgOf(kgUse(t,e,w),e,effRate(t,e));
+    if(P){const N=shift(P,t,e,effRate(t,e)),d=defPs(t,e),L=d&&d.length>N.length?[...N,...clone(d.slice(N.length))]:N;
+      if(own){own.ov=own.ov||{};(own.ov[e]=own.ov[e]||{}).ps=L}else LB(e).ps=L;
+      futT(e,tt=>{if(own&&tt.set!==own.id)return;if(S.kg[tt.key])delete S.kg[tt.key][e];if(S.ps[tt.key])delete S.ps[tt.key][e]});return}
+    if(own?.ov?.[e]?.ps){delete own.ov[e].ps;if(!Object.keys(own.ov[e]).length)delete own.ov[e]}else if(!own||defPs(t,e))delete LB(e).ps;
     // nieuw standaardgewicht: in de set als die een eigen gewicht heeft, anders bij de oefening
     const st=S.sets.find(x=>x.ov&&x.ov===t.ov&&x.ov[e]&&x.ov[e].kg!==undefined&&x.ov[e].kg!=='');
     if(st)st.ov[e].kg=String(nk);else LB(e).kg=String(nk);
-    if(fut)S.weeks.forEach((wk,ww)=>{if(!wk)return;for(let d=0;d<7;d++)tasksFor(ww,d).forEach(tt=>{if(!tt.g||ord(tt.key)<=o||!exOf(tt).includes(e))return;
-      if(Object.keys(S.checks).some(c=>c.startsWith(tt.key+'g')))return;(S.kg[tt.key]=S.kg[tt.key]||{})[e]=String(nk)})});
+    futT(e,tt=>{(S.kg[tt.key]=S.kg[tt.key]||{})[e]=String(nk);if(S.ps[tt.key])delete S.ps[tt.key][e]});
   });
   save();closeRate()});
 $('rateClose').addEventListener('click',closeRate);$('rateSkip').addEventListener('click',closeRate);
@@ -1029,6 +1059,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rateModal').hidden)close
 // ---------- Focusmodus: één oefening per scherm ----------
 let wo=null,woRestT=null;
 const woT=()=>wo&&findT(wo.w,wo.i,wo.tid);
+const woKgT=(t,e)=>{const P=psOf(t,e);return P?psKg(psFill(P,setsFor(wo.w,e,t))):fk(woKg(t,e))};
 const woKg=(t,e)=>{const c=S.kg[t.key]?.[e];return c!==undefined&&c!==''?c:defKg(t,e)};
 const exSetsDone=(t,e)=>{let c=0;const n=setsFor(wo.w,e,t);for(let k=0;k<n;k++)if(S.checks[sid(t.key,e,k)])c++;return [c,n]};
 const rateOk=(t,e)=>exSetsDone(t,e)[0]>=planSets(wo.w,e,t);
@@ -1040,24 +1071,29 @@ function openWo(w,i,tid){if(cleanRates())save();wo={w,i,tid,j:0,was:false};const
   $('wo').hidden=false;$('wo').classList.add('pills');document.body.classList.add('modal-open','wo-open');renderWo();$('wo').querySelector('.wo-x').focus()}
 function closeWo(fin){if(!wo)return;const {w,i,tid,was}=wo,t=woT();if(t)dropXs(t);stopRest();wo=null;$('wo').hidden=true;$('wo').innerHTML='';document.body.classList.remove('modal-open','wo-open');render();
   if(t&&!was&&isDone(t,w))setTimeout(()=>openRate(w,i,tid),200)}
-function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps||m.reps,pn=planSets(wo.w,e,t),x=n-pn,ok=c>=pn,r=ok?S.rate[t.key]?.[e]:undefined,pr=prevRate(t.key,e);
+const pl2=n=>n+(n===1?' set':' sets');
+function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps||m.reps,pn=planSets(wo.w,e,t),x=n-pn,ok=c>=pn,PS=psOf(t,e),r=ok?S.rate[t.key]?.[e]:undefined,pr=prevRate(t.key,e);
   const pm=m.pm||[],sm=(m.sm||[]).filter(k=>!pm.includes(k));
-  let sets='';for(let k=0;k<n;k++){const on=!!S.checks[sid(t.key,e,k)],lock=!on&&k>0&&!S.checks[sid(t.key,e,k-1)];sets+=`<button type="button" class="wo-set${on?' on':''}${k>=pn?' xtra':''}" data-wo="set" data-e="${e}" data-k="${k}" aria-pressed="${on}" ${lock?'disabled':''} aria-label="${k>=pn?'Extra set':'Set'} ${k+1}${on?', gedaan':lock?', eerst set '+k:''}"><span>${on?'<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':k+1}</span><small>${k>=pn?'extra':esc(reps)+' herh.'}</small></button>`}
+  // vakje met − en + voor gewicht (f=0) of herhalingen (f=1) van één set
+  const fld=(k,f,v,l)=>`<div class="psf" role="group" aria-label="${l} set ${k+1}"><button type="button" data-wo="psm" data-e="${e}" data-k="${k}" data-f="${f}" aria-label="Minder">−</button><input type="${f?'text':'number'}" inputmode="${f?'numeric':'decimal'}" ${f?'':'step="0.5" min="0"'} class="wo-psin" data-e="${e}" data-k="${k}" data-f="${f}" value="${esc(v)}" aria-label="${l} set ${k+1}"><button type="button" data-wo="psp" data-e="${e}" data-k="${k}" data-f="${f}" aria-label="Meer">+</button></div>`;
+  let sets='';for(let k=0;k<n;k++){const on=!!S.checks[sid(t.key,e,k)],lock=!on&&k>0&&!S.checks[sid(t.key,e,k-1)],q=PS&&psAt(PS,k);
+    const b=`<button type="button" class="wo-set${on?' on':''}${k>=pn?' xtra':''}" data-wo="set" data-e="${e}" data-k="${k}" aria-pressed="${on}" ${lock?'disabled':''} aria-label="${k>=pn?'Extra set':'Set'} ${k+1}${on?', gedaan':lock?', eerst set '+k:''}"><span>${on?'<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':k+1}</span>${PS?'':`<small>${k>=pn?'extra':esc(reps)+' herh.'}</small>`}</button>`;
+    sets+=PS?`<div class="psr">${b}${fld(k,0,q[0],'Gewicht')}${fld(k,1,q[1],'Herhalingen')}</div>`:b}
   return `<section class="wo-s" data-j="${j}" aria-label="${esc(m.n)}" ${j===wo.j?'':'aria-hidden="true"'}><div class="wo-in">
     ${window.MF&&(pm.length||sm.length)?`<button type="button" class="wo-fig" data-mf="${e}" aria-label="Spieren van ${esc(m.n)} groter bekijken">${MF.svg(pm,sm,{gap:10})}</button><div class="mleg">${pm.length?`<span><i class="pr"></i>${esc(MF.names(pm).join(', '))}</span>`:''}${sm.length?`<span><i class="se"></i>${esc(MF.names(sm).join(', '))}</span>`:''}</div>`:''}
     <p class="wo-n">Oefening ${j+1} van ${exOf(t).length}</p>
     <h2>${esc(m.n)}</h2>
-    <p class="wo-meta">${pn} × ${esc(reps)}${x?` + ${x} extra`:''}${pn<baseSets(e,t)?' · herstelweek':''}${m.mg?' · '+esc(m.mg):''}</p>
+    <p class="wo-meta">${PS?pl2(pn):`${pn} × ${esc(reps)}`}${x?` + ${x} extra`:''}${pn<baseSets(e,t)?' · herstelweek':''}${m.mg?' · '+esc(m.mg):''}</p>
     ${m.tip?`<p class="wo-tip"><b>Tip</b> ${esc(m.tip)}</p>`:''}
-    <div class="wo-kg" role="group" aria-label="Gewicht">
+    ${PS?`<div class="pst"><div class="psh" aria-hidden="true"><span>Set</span><span>Kg</span><span>Herhalingen</span></div>${sets}</div>`:`<div class="wo-kg" role="group" aria-label="Gewicht">
       <button type="button" data-wo="kgm" data-e="${e}" aria-label="${esc(String(m.step||5)).replace('.',',')} kg minder">−</button>
       <label><input type="number" inputmode="decimal" step="0.5" min="0" class="wo-kgin" data-e="${e}" value="${esc(woKg(t,e))}" aria-label="Gewicht ${esc(m.n)} in kg"><span>kg</span></label>
       <button type="button" data-wo="kgp" data-e="${e}" aria-label="${esc(String(m.step||5)).replace('.',',')} kg meer">+</button>
     </div>
-    <div class="wo-sets" style="--n:${n<6?n:Math.ceil(n/2)}">${sets}</div>
-    <div class="wo-xs">${x<6?`<button type="button" data-wo="xadd" data-e="${e}">+ Extra set</button>`:''}${x&&c<n?`<button type="button" data-wo="xrm" data-e="${e}">Extra set weghalen</button>`:''}</div>
+    <div class="wo-sets" style="--n:${n<6?n:Math.ceil(n/2)}">${sets}</div>`}
+    <div class="wo-xs">${x<6?`<button type="button" data-wo="xadd" data-e="${e}">+ Extra set</button>`:''}<button type="button" data-wo="pst" data-e="${e}">${PS?'Alle sets gelijk':'Per set instellen'}</button>${x&&c<n?`<button type="button" data-wo="xrm" data-e="${e}">Extra set weghalen</button>`:''}</div>
     <div class="wo-rate${ok?' on':''}"><p>${ok?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${ok?'':'disabled'} aria-pressed="${r===v}"${!r&&pr&&pr[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
-    <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():(pr?`Vorige keer${pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. `:'')+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>
+    <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():(pr?`Vorige keer${pr[2]?' met '+esc(pr[2]):pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. `:'')+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>
     <button type="button" class="wo-rm" data-wo="rm" data-e="${e}">Vandaag overslaan</button>
   </div></section>`}
 function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el=$('wo');if(!ex.length)return closeWo();wo.j=Math.max(0,Math.min(wo.j,ex.length-1));
@@ -1075,7 +1111,7 @@ function renderWo(keep){const t=woT();if(!t)return closeWo();const ex=exOf(t),el
       <div class="wo-rest" id="woRest" hidden></div>
       <button type="button" class="wo-next${all||last?' fin':''}" data-wo="${last||all?'fin':'next'}">${last||all?(all?'Training afronden':'Afsluiten'):'Volgende'}<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${last||all?'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'}</svg></button>
     </div>
-    <div class="wo-list" ${listOpen?'':'hidden'}><div class="wo-lbox"><b class="wo-lh">Oefeningen</b>${ex.map((e,j)=>{const [c,n]=exSetsDone(t,e);return `<button type="button" data-wo="go" data-j="${j}" class="${j===wo.j?'cur':''}${c===n?' done':''}"><span class="wo-li">${c===n?'✓':j+1}</span><span><b>${esc(LB(e).n)}</b><small>${c}/${n} sets · ${esc(fk(woKg(t,e)))}</small></span></button>`}).join('')}
+    <div class="wo-list" ${listOpen?'':'hidden'}><div class="wo-lbox"><b class="wo-lh">Oefeningen</b>${ex.map((e,j)=>{const [c,n]=exSetsDone(t,e);return `<button type="button" data-wo="go" data-j="${j}" class="${j===wo.j?'cur':''}${c===n?' done':''}"><span class="wo-li">${c===n?'✓':j+1}</span><span><b>${esc(LB(e).n)}</b><small>${c}/${n} sets · ${esc(woKgT(t,e))}</small></span></button>`}).join('')}
       ${S.lib.some(m=>!ex.includes(m.id))?`<button type="button" class="wo-add" data-wo="add">+ Oefeningen toevoegen</button>`:''}${(S.rm[t.key]||[]).length?`<button type="button" class="wo-add" data-wo="rmback">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}</div></div>`;
   {const sg=el.querySelector('.wo-seg'),cb=sg?.querySelector('[aria-selected=true]');if(cb&&sg.scrollWidth>sg.clientWidth)sg.scrollLeft=cb.offsetLeft-sg.clientWidth/2+cb.offsetWidth/2}
   {const v=el.querySelector('.wo-view');if(v)v.scrollLeft=0}
@@ -1106,7 +1142,11 @@ function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.d
   if(a==='add'){openExModal(wo.w,wo.i,wo.tid);return}
   if(a==='rest')return stopRest();
   if(a==='rmback'){delete S.rm[t.key];save();renderWo(true);return}
-  if(a==='set'){if(b.disabled)return;const k0=+b.dataset.k,id=sid(t.key,ex,k0),on=!S.checks[id],n0=setsFor(wo.w,ex,t);
+  if(a==='pst'){const P=psOf(t,ex),K=S.ps[t.key]=S.ps[t.key]||{};wo.bak=wo.bak||{};
+    if(P){wo.bak[ex]=clone(P);K[ex]=0;S.kg[t.key]=S.kg[t.key]||{};S.kg[t.key][ex]=String(psAt(P,0)[0])}
+    else{const k=numOr(woKg(t,ex),0),o=wo.bak[ex];K[ex]=o&&numOr(o[0][0],0)===k?o:Array.from({length:setsFor(wo.w,ex,t)},()=>[k,repsOf(t,ex)])}snap();renderWo(true);return}
+  if(a==='psm'||a==='psp'){const f=+b.dataset.f,q=psCell(t,ex,+b.dataset.k),st=f?1:+LB(ex).step||5;q[f]=Math.max(f?1:0,Math.round((numOr(q[f],0)+(a==='psp'?st:-st))*100)/100);if(f)q[1]=String(q[1]);snap();const inp=b.parentNode.querySelector('input');if(inp)inp.value=q[f];return}
+  if(a==='set'){if(b.disabled)return;psOwn(t,ex);const k0=+b.dataset.k,id=sid(t.key,ex,k0),on=!S.checks[id],n0=setsFor(wo.w,ex,t);
     if(on){for(let k=0;k<=k0;k++)S.checks[sid(t.key,ex,k)]=1}else{for(let k=k0;k<n0;k++)delete S.checks[sid(t.key,ex,k)];if(S.rate[t.key]&&!rateOk(t,ex))delete S.rate[t.key][ex]}snap();
     const [c,n]=exSetsDone(t,ex);if(on&&!isDone(t,wo.w))startRest();else if(!on||isDone(t,wo.w))stopRest();renderWo(true);
     return}
@@ -1117,8 +1157,12 @@ function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.d
     const inp=b.parentNode.querySelector('input');if(inp)inp.value=v;return}
   if(a==='rm'){(S.rm[t.key]=S.rm[t.key]||[]).push(ex);save();renderWo();return}
 }
+// één vakje (gewicht of herhalingen) van één set; maakt de lijst lang genoeg
+function psCell(t,e,k){psOwn(t,e);const K=S.ps[t.key],P=K[e];while(P.length<=k)P.push(psAt(P,P.length).slice());return P[k]}
+$('wo').addEventListener('change',e=>{const i=e.target;if(!wo||!i.classList.contains('wo-psin'))return;const f=+i.dataset.f,q=psCell(woT(),+i.dataset.e,+i.dataset.k);if(f){const v=i.value.trim();if(v)q[1]=v}else q[0]=Math.max(0,numOr(i.value,numOr(q[0],0)));i.value=q[f];snap()});
+$('wo').addEventListener('focusin',e=>{if(e.target.classList.contains('wo-psin'))setTimeout(()=>e.target.select?.(),0)});
 $('wo').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('wo-kgin')||!wo)return;setKg(woT().key,+t.dataset.e,t.value.replace(',','.'))});
-$('wo').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('wo-kgin'))e.target.blur()});
+$('wo').addEventListener('keydown',e=>{if(e.key==='Enter'&&/wo-(kg|ps)in/.test(e.target.className))e.target.blur()});
 addEventListener('keydown',e=>{if(!wo||!$('musModal').hidden||!$('exModal').hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
   if(e.key==='Escape'){const L=$('wo').querySelector('.wo-list');if(L&&!L.hidden){L.hidden=true;return}closeWo()}
   if(e.key==='ArrowRight')woGo(wo.j+1);if(e.key==='ArrowLeft')woGo(wo.j-1)});
