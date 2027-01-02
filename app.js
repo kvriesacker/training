@@ -51,7 +51,7 @@ const KEY=demo?'training-demo':'training-v1';
 let S={checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const fix=()=>{
-  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
+  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.xs=S.xs||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
   if(!Array.isArray(S.lib))S.lib=clone(DEF_LIB);
   S.lib.forEach(m=>{if(m.step===undefined||m.step==='')m.step=5;if(!Array.isArray(m.pm)&&window.MF){const g=MF.guess(m.n);m.pm=g.pm;m.sm=g.sm}});S.rated=S.rated||{};S.hist=S.hist||{};S.log=S.log||{};S.nm=S.nm||{a:{},e:{}};
   if(!Array.isArray(S.cal))S.cal=[];if(!Array.isArray(S.clubs))S.clubs=[];S.trashClubs=S.trashClubs||[];S.gym=S.gym||{};S.gc=S.gc||{cals:[],ov:{}};S.cfok=S.cfok||{};
@@ -81,7 +81,10 @@ const OV=(t,e)=>t?.ov?.[e]||{};
 // Standaardgewicht: eigen gewicht in de set, anders het startgewicht van de oefening, anders 10 kg
 const defKg=(t,e)=>{const o=OV(t,e).kg;if(o!==undefined&&o!=='')return o;const k=LB(e)?.kg;return k!==undefined&&k!==''&&k!==null?k:10};
 const baseSets=(e,t)=>+OV(t,e).sets||+LB(e)?.sets||3;
-const setsFor=(w,e,t)=>isRw(w)?Math.min(2,baseSets(e,t)):baseSets(e,t);
+// extra sets die je tijdens een training toevoegt, per training en oefening
+const xsOf=(e,t)=>+(t?.key&&S.xs?.[t.key]?.[e])||0;
+const planSets=(w,e,t)=>isRw(w)?Math.min(2,baseSets(e,t)):baseSets(e,t);
+const setsFor=(w,e,t)=>planSets(w,e,t)+xsOf(e,t);
 const setById=id=>S.sets.find(x=>x.id===id);
 const fitName=n=>/^fitness/i.test(n)?n:'Fitness: '+n;
 const libIds=()=>S.lib.map(x=>x.id);
@@ -156,7 +159,7 @@ function gymHTML(t,w){
     const last=pr?`<div class="last">Vorige keer${pr[1]?' ('+esc(pr[1])+' kg)':''}: <i class="${pr[0]}">${RT[pr[0]][0]}</i> · ${RT[pr[0]][1]}</div>`:'';
     const rate=`<div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-s="${sess}" data-e="${e}" data-v="${v}" aria-pressed="${r===v}">${RT[v][0]}</button>`).join('')}</div>`;
     const fig=window.MF&&(m.pm||[]).length?`<button type="button" class="mfig" data-mf="${e}" aria-label="Spieren van ${esc(m.n)} bekijken">${MF.svg(m.pm,m.sm,{gap:8})}</button>`:'';
-    return `<div class="ex"><div class="exh">${fig}<b>${esc(m.n)}<button type="button" class="rmex" data-key="${sess}" data-e="${e}" aria-label="${esc(m.n)} verwijderen">Verwijder</button></b><small>${n} x ${esc(reps)}${n<baseSets(e,t)?` (herstelweek, normaal ${baseSets(e,t)})`:''} · ${esc(m.mg)}</small>${m.tip&&S.showTips?`<small class="tip">Tip: ${esc(m.tip)}</small>`:''}${last}</div><div class="exc"><div class="sbs" style="--n:${n}">${boxes}</div>${kg}</div>${rate}</div>`;
+    return `<div class="ex"><div class="exh">${fig}<b>${esc(m.n)}<button type="button" class="rmex" data-key="${sess}" data-e="${e}" aria-label="${esc(m.n)} verwijderen">Verwijder</button></b><small>${n} x ${esc(reps)}${planSets(w,e,t)<baseSets(e,t)?` (herstelweek, normaal ${baseSets(e,t)})`:''} · ${esc(m.mg)}</small>${m.tip&&S.showTips?`<small class="tip">Tip: ${esc(m.tip)}</small>`:''}${last}</div><div class="exc"><div class="sbs" style="--n:${n}">${boxes}</div>${kg}</div>${rate}</div>`;
   }).join('')+((S.rm[sess]||[]).length?`<button type="button" class="restore" data-key="${sess}">Verwijderde toestellen terugzetten (${S.rm[sess].length})</button>`:'')
     +(S.lib.some(m=>!exOf(t).includes(m.id))?`<button type="button" class="restore addex" data-key="${sess}">+ Oefeningen toevoegen</button>`:'');
 }
@@ -233,7 +236,7 @@ const dayTasks=(w,i)=>tasksFor(w,i).filter(t=>!t.o);
 const dayAllDone=(w,i)=>{const T=dayTasks(w,i);return T.length>0&&T.every(t=>isDone(t,w))};
 function cleanRates(){let ch=false;for(const key in S.rate){const m=/^w(\d+)d(\d+)/.exec(key);if(!m){continue}const w=+m[1],d=+m[2];
   const t=S.weeks[w]?tasksFor(w,d).find(x=>x.g&&x.key===key):null;const R0=S.rate[key]||{};
-  for(const e in R0){let ok=false;if(t&&exOf(t).includes(+e)){const n=setsFor(w,+e,t);ok=n>0;for(let k=0;k<n;k++)if(!S.checks[sid(key,+e,k)])ok=false}
+  for(const e in R0){let ok=false;if(t&&exOf(t).includes(+e)){const n=planSets(w,+e,t);ok=n>0;for(let k=0;k<n;k++)if(!S.checks[sid(key,+e,k)])ok=false}
     if(!ok){delete R0[e];ch=true}}
   if(!Object.keys(R0).length){delete S.rate[key];ch=true}}return ch}
 function setDayAll(w,i,on){dayTasks(w,i).forEach(t=>{
@@ -708,13 +711,13 @@ $('wkmOk').addEventListener('click',()=>{const at=pickAt??S.weeks.length;if(pick
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick()});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!delArm){askConfirm({title:'Week verwijderen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt volledig verwijderd, met alle trainingen die je erin zette.</p><p>Dit kan alleen omdat je nog niets in deze week hebt gedaan. Je kunt de week later opnieuw aanmaken met een weekindeling.</p>`,ok:'Week verwijderen',danger:true},()=>{delArm=true;$('delWeek').click()});return}
-  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.xs,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   S.weeks[w]=null;while(S.weeks.length&&!S.weeks[S.weeks.length-1])S.weeks.pop();
   S.week=S.weeks.length?Math.min(w,S.weeks.length-1):null;openAdd=null;save();render()});
 $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!rwArm){const T=tplById(S.weeks[w].tpl)||S.tpls[0];askConfirm({title:'Week opnieuw opbouwen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt teruggezet naar je weekindeling <b>${esc(T.name)}</b>, met de sets zoals ze nu zijn.</p><p>Trainingen en oefeningen die je in deze week zelf toevoegde of weghaalde, vervallen. Handig als je je weekindeling of sets hebt aangepast.</p>`,ok:'Opnieuw opbouwen'},()=>{rwArm=true;$('resetWeek').click()});return}
   rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=tplDays(T);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
-  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.xs,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
 document.addEventListener('change',e=>{if(e.target.id!=='offNote')return;const w=curW();if(w<0||!S.weeks[w])return;const v=e.target.value.trim();if(v)S.weeks[w].note=v;else delete S.weeks[w].note;save();render()});
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
@@ -1028,28 +1031,32 @@ let wo=null,woRestT=null;
 const woT=()=>wo&&findT(wo.w,wo.i,wo.tid);
 const woKg=(t,e)=>{const c=S.kg[t.key]?.[e];return c!==undefined&&c!==''?c:defKg(t,e)};
 const exSetsDone=(t,e)=>{let c=0;const n=setsFor(wo.w,e,t);for(let k=0;k<n;k++)if(S.checks[sid(t.key,e,k)])c++;return [c,n]};
+const rateOk=(t,e)=>exSetsDone(t,e)[0]>=planSets(wo.w,e,t);
+// extra sets die je niet deed, tellen niet mee als je de training sluit
+function dropXs(t){const X=S.xs[t.key];if(!X)return;let ch=false;for(const e in X){const p=planSets(wo.w,+e,t);let d=0;for(let k=p;k<p+X[e];k++)if(S.checks[sid(t.key,+e,k)])d=k-p+1;if(d!==X[e]){ch=true;if(d)X[e]=d;else delete X[e]}}if(!Object.keys(X).length){delete S.xs[t.key];ch=true}if(ch)save()}
 function nextOpen(t,j){const ex=exOf(t),n=ex.length;for(let d=1;d<n;d++){const k=(j+d)%n,[c,m]=exSetsDone(t,ex[k]);if(c<m)return k}return -1}
 function firstOpen(t){const ex=exOf(t);const j=ex.findIndex(e=>{const [c,n]=exSetsDone(t,e);return c<n});return j<0?0:j}
 function openWo(w,i,tid){if(cleanRates())save();wo={w,i,tid,j:0,was:false};const t=woT();if(!t)return;wo.j=firstOpen(t);wo.was=isDone(t,w);
   $('wo').hidden=false;$('wo').classList.add('pills');document.body.classList.add('modal-open','wo-open');renderWo();$('wo').querySelector('.wo-x').focus()}
-function closeWo(fin){if(!wo)return;const {w,i,tid,was}=wo,t=woT();stopRest();wo=null;$('wo').hidden=true;$('wo').innerHTML='';document.body.classList.remove('modal-open','wo-open');render();
+function closeWo(fin){if(!wo)return;const {w,i,tid,was}=wo,t=woT();if(t)dropXs(t);stopRest();wo=null;$('wo').hidden=true;$('wo').innerHTML='';document.body.classList.remove('modal-open','wo-open');render();
   if(t&&!was&&isDone(t,w))setTimeout(()=>openRate(w,i,tid),200)}
-function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps||m.reps,r=c===n?S.rate[t.key]?.[e]:undefined,pr=prevRate(t.key,e);
+function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps||m.reps,pn=planSets(wo.w,e,t),x=n-pn,ok=c>=pn,r=ok?S.rate[t.key]?.[e]:undefined,pr=prevRate(t.key,e);
   const pm=m.pm||[],sm=(m.sm||[]).filter(k=>!pm.includes(k));
-  let sets='';for(let k=0;k<n;k++){const on=!!S.checks[sid(t.key,e,k)],lock=!on&&k>0&&!S.checks[sid(t.key,e,k-1)];sets+=`<button type="button" class="wo-set${on?' on':''}" data-wo="set" data-e="${e}" data-k="${k}" aria-pressed="${on}" ${lock?'disabled':''} aria-label="Set ${k+1}${on?', gedaan':lock?', eerst set '+k:''}"><span>${on?'<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':k+1}</span><small>${esc(reps)} herh.</small></button>`}
+  let sets='';for(let k=0;k<n;k++){const on=!!S.checks[sid(t.key,e,k)],lock=!on&&k>0&&!S.checks[sid(t.key,e,k-1)];sets+=`<button type="button" class="wo-set${on?' on':''}${k>=pn?' xtra':''}" data-wo="set" data-e="${e}" data-k="${k}" aria-pressed="${on}" ${lock?'disabled':''} aria-label="${k>=pn?'Extra set':'Set'} ${k+1}${on?', gedaan':lock?', eerst set '+k:''}"><span>${on?'<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':k+1}</span><small>${k>=pn?'extra':esc(reps)+' herh.'}</small></button>`}
   return `<section class="wo-s" data-j="${j}" aria-label="${esc(m.n)}" ${j===wo.j?'':'aria-hidden="true"'}><div class="wo-in">
     ${window.MF&&(pm.length||sm.length)?`<button type="button" class="wo-fig" data-mf="${e}" aria-label="Spieren van ${esc(m.n)} groter bekijken">${MF.svg(pm,sm,{gap:10})}</button><div class="mleg">${pm.length?`<span><i class="pr"></i>${esc(MF.names(pm).join(', '))}</span>`:''}${sm.length?`<span><i class="se"></i>${esc(MF.names(sm).join(', '))}</span>`:''}</div>`:''}
     <p class="wo-n">Oefening ${j+1} van ${exOf(t).length}</p>
     <h2>${esc(m.n)}</h2>
-    <p class="wo-meta">${n} × ${esc(reps)}${n<baseSets(e,t)?' · herstelweek':''}${m.mg?' · '+esc(m.mg):''}</p>
+    <p class="wo-meta">${pn} × ${esc(reps)}${x?` + ${x} extra`:''}${pn<baseSets(e,t)?' · herstelweek':''}${m.mg?' · '+esc(m.mg):''}</p>
     ${m.tip?`<p class="wo-tip"><b>Tip</b> ${esc(m.tip)}</p>`:''}
     <div class="wo-kg" role="group" aria-label="Gewicht">
       <button type="button" data-wo="kgm" data-e="${e}" aria-label="${esc(String(m.step||5)).replace('.',',')} kg minder">−</button>
       <label><input type="number" inputmode="decimal" step="0.5" min="0" class="wo-kgin" data-e="${e}" value="${esc(woKg(t,e))}" aria-label="Gewicht ${esc(m.n)} in kg"><span>kg</span></label>
       <button type="button" data-wo="kgp" data-e="${e}" aria-label="${esc(String(m.step||5)).replace('.',',')} kg meer">+</button>
     </div>
-    <div class="wo-sets" style="--n:${n}">${sets}</div>
-    <div class="wo-rate${c===n?' on':''}"><p>${c===n?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${c<n?'disabled':''} aria-pressed="${r===v}"${!r&&pr&&pr[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
+    <div class="wo-sets" style="--n:${n<6?n:Math.ceil(n/2)}">${sets}</div>
+    <div class="wo-xs">${x<6?`<button type="button" data-wo="xadd" data-e="${e}">+ Extra set</button>`:''}${x&&c<n?`<button type="button" data-wo="xrm" data-e="${e}">Extra set weghalen</button>`:''}</div>
+    <div class="wo-rate${ok?' on':''}"><p>${ok?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${ok?'':'disabled'} aria-pressed="${r===v}"${!r&&pr&&pr[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
     <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():(pr?`Vorige keer${pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. `:'')+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>
     <button type="button" class="wo-rm" data-wo="rm" data-e="${e}">Vandaag overslaan</button>
   </div></section>`}
@@ -1100,10 +1107,11 @@ function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.d
   if(a==='rest')return stopRest();
   if(a==='rmback'){delete S.rm[t.key];save();renderWo(true);return}
   if(a==='set'){if(b.disabled)return;const k0=+b.dataset.k,id=sid(t.key,ex,k0),on=!S.checks[id],n0=setsFor(wo.w,ex,t);
-    if(on){for(let k=0;k<=k0;k++)S.checks[sid(t.key,ex,k)]=1}else{for(let k=k0;k<n0;k++)delete S.checks[sid(t.key,ex,k)];if(S.rate[t.key])delete S.rate[t.key][ex]}snap();
+    if(on){for(let k=0;k<=k0;k++)S.checks[sid(t.key,ex,k)]=1}else{for(let k=k0;k<n0;k++)delete S.checks[sid(t.key,ex,k)];if(S.rate[t.key]&&!rateOk(t,ex))delete S.rate[t.key][ex]}snap();
     const [c,n]=exSetsDone(t,ex);if(on&&!isDone(t,wo.w))startRest();else if(!on||isDone(t,wo.w))stopRest();renderWo(true);
     return}
-  if(a==='rate'){if(exSetsDone(t,ex)[0]<exSetsDone(t,ex)[1])return;S.rate[t.key]=S.rate[t.key]||{};const v=b.dataset.v;if(S.rate[t.key][ex]===v)delete S.rate[t.key][ex];else S.rate[t.key][ex]=v;snap();renderWo(true);
+  if(a==='xadd'||a==='xrm'){const X=S.xs[t.key]=S.xs[t.key]||{};X[ex]=(X[ex]||0)+(a==='xadd'?1:-1);if(!(X[ex]>0))delete X[ex];if(!Object.keys(X).length)delete S.xs[t.key];snap();renderWo(true);return}
+  if(a==='rate'){if(!rateOk(t,ex))return;S.rate[t.key]=S.rate[t.key]||{};const v=b.dataset.v;if(S.rate[t.key][ex]===v)delete S.rate[t.key][ex];else S.rate[t.key][ex]=v;snap();renderWo(true);
     return}
   if(a==='kgm'||a==='kgp'){const st=+LB(ex).step||5,v=Math.max(0,Math.round(((parseFloat(String(woKg(t,ex)).replace(',','.'))||0)+(a==='kgp'?st:-st))*100)/100);setKg(t.key,ex,String(v));
     const inp=b.parentNode.querySelector('input');if(inp)inp.value=v;return}

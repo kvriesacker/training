@@ -54,6 +54,7 @@ Op de pagina Sets (knop Samenstellen) en in de popup Oefeningen toevoegen (knop 
 
 - Na het afvinken van een activiteit vraagt de app je afstand en tijd, of enkel je tijd. Per activiteit in te stellen bij Gegevens na afloop. Opslag: `S.log[taak] = {a, km, s, hr, note}`.
 - Van elke fitnesstraining bewaart de app per oefening het gebruikte gewicht, de herhalingen en het aantal sets in `S.hist`. Zo veranderen oude trainingen niet als je later een set of standaardgewicht aanpast.
+- Extra sets tijdens een training staan in `S.xs[training][oefening]` en tellen mee in de statistieken als je ze aftikt. Niet gedane extra sets verdwijnen als je de training sluit.
 - Kg verplaatst = gewicht × herhalingen × sets. Hulpspieren tellen voor een halve set.
 
 ## Kalender, sportclubs en Google Agenda

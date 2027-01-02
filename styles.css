@@ -951,3 +951,7 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 .titlerow .sech{margin:0}.titlerow:has(.sech){margin-top:28px}
 .mf-hr{fill:color-mix(in srgb,var(--ink) 52%,var(--bg));stroke:color-mix(in srgb,var(--ink) 66%,var(--bg));stroke-width:.7}.mf-hl{fill:none;stroke:color-mix(in srgb,var(--ink) 74%,var(--bg));stroke-width:.6;stroke-linecap:round}
 .sexp{grid-template-columns:repeat(2,minmax(0,160px))}.th.sx{text-align:center;justify-items:center}.th.sx>span{display:block;height:130px}.th.sx .mf{height:130px;width:auto;max-width:100%;margin:0 auto;display:block}
+/* extra sets tijdens een training */
+.wo-set.xtra{border-style:dashed}.wo-set.xtra.on{border-style:solid}
+.wo-xs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:6px}.wo-xs button{min-height:44px;border:0;background:none;color:var(--blue);font-size:15px;font-weight:700;padding:0 10px;border-radius:10px;cursor:pointer}.wo-xs button+button{color:var(--mute);font-weight:600}.wo-xs button:focus-visible{outline:3px solid var(--or);outline-offset:-2px}
+.wo-sets[style*="--n:5"] .wo-set{padding:4px 2px}.wo-sets[style*="--n:5"] small{font-size:11px;white-space:nowrap}
