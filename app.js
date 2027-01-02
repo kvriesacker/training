@@ -481,7 +481,7 @@ function cancelNew(){const o=edObj();if(o&&o._new){const A=edArr(edK.type),i=A.i
 function closeEd(){if($('fsEd').hidden)return;{const o=edObj();if(o&&o._new){delete o._new;save()}}const t=edK?.type;edK=null;setEdId=null;$('fsEd').hidden=true;$('fsBody').innerHTML='';document.body.classList.remove('modal-open','wo-open');
   if(t==='set')renderSetsAdmin();if(t==='ex')renderLibAdmin();if(t==='act')renderActsAdmin();if(t==='tpl')renderWeekAdmin()}
 function focusName(){const i=$('fsBody').querySelector('input[type=text]');if(i){i.focus();i.select()}}
-function renderEd(){if(!edK)return;if(edK.type==='tpl')renderTplEd();if(edK.type==='set')renderSetEd();if(edK.type==='ex')renderExEd();if(edK.type==='act')renderActEd()}
+function renderEd(){if(!edK)return;{const o=edObj();$('fsCancel').hidden=!(o&&o._new);$('fsClose').lastChild.textContent='Klaar'}if(edK.type==='tpl')renderTplEd();if(edK.type==='set')renderSetEd();if(edK.type==='ex')renderExEd();if(edK.type==='act')renderActEd()}
 const closeSetEd=closeEd;
 function renderSetEd(){if(!setEdId)return;const sc=$('fsEd').querySelector('.fs-body').scrollTop;
   const st=setById(setEdId);if(!st){if(setEdId)closeSetEd();return}
@@ -658,6 +658,7 @@ $('admSets').addEventListener('click',e=>{const b=e.target.closest('[data-a=sedi
 $('admLib').addEventListener('click',e=>{const b=e.target.closest('[data-a=ledit]');if(b)openEd('ex',+b.dataset.l)});
 $('admActs').addEventListener('click',e=>{const b=e.target.closest('[data-a=aedit]');if(b)openEd('act',b.dataset.act)});
 $('fsClose').addEventListener('click',()=>closeEd());
+$('fsCancel').addEventListener('click',()=>cancelNew());
 document.getElementById('fsBody').addEventListener('click',e=>{if(e.target.closest('[data-a=cancelnew]')){e.stopImmediatePropagation();cancelNew()}},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fsEd').hidden&&$('bldModal').hidden&&$('musModal').hidden&&$('cfModal').hidden){const o=edObj();if(o&&o._new)cancelNew();else closeEd()}});
 $('fsBody').addEventListener('click',e=>{if(edK?.type!=='set')return;const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.set,st=setById(id);if(!st)return;const a=b.dataset.a;
