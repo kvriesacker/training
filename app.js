@@ -164,12 +164,11 @@ function prevKg(key,e,t){let best=null,bo=-1;const o=ord(key);for(const k in S.k
 const RT={e:['Eenvoudig','probeer een stap zwaarder'],m:['Middelmatig','hou dit gewicht'],z:['Zwaar','hou dit gewicht of neem een stap lichter']};
 // gewicht per set dat je in een vorige training echt gebruikte
 const pastKg=(k,e)=>{const x=S.hist?.[k]?.x?.[e];if(x)return x[3]?x[3].map(q=>+q[0]||0):[+x[0]||0];const P=S.ps?.[k]?.[e];if(Array.isArray(P)&&P.length)return P.map(q=>numOr(q[0],0));const g=S.kg[k]?.[e];return g!==undefined&&g!==''?[numOr(g,0)]:null};
-// last = je vorige keer; same = de laatste keer met precies het gewicht dat nu klaarstaat (enkel dan kleuren we licht)
-function rateRef(t,e,w){const o=ord(t.key),n=planSets(w,e,t),P=psOf(t,e),own=S.kg[t.key]?.[e],base=numOr(own!==undefined&&own!==''?own:defKg(t,e),0),now=Array.from({length:n},(_,k)=>P?numOr(psAt(P,k)[0],0):base);let last=null,lo=-1,same=null,so=-1;
+// same = hoe het de laatste keer ging met precies het gewicht dat nu klaarstaat (enkel dan tonen we iets)
+function rateRef(t,e,w){const o=ord(t.key),n=planSets(w,e,t),P=psOf(t,e),own=S.kg[t.key]?.[e],base=numOr(own!==undefined&&own!==''?own:defKg(t,e),0),now=Array.from({length:n},(_,k)=>P?numOr(psAt(P,k)[0],0):base);let same=null,so=-1;
   for(const k in S.rate){const v=S.rate[k]?.[e],ok=ord(k);if(!v||ok>=o)continue;const L=pastKg(k,e);
-    if(ok>lo){lo=ok;last=[v,L?psKg(L.map(x=>[x])):'']}
     if(ok>so&&L&&now.every((x,i)=>x===L[Math.min(i,L.length-1)])&&(P||L.every(x=>x===L[0]))){so=ok;same=[v,psKg(L.map(x=>[x]))]}}
-  return {last,same}}
+  return {same}}
 function prevRate(key,e){let best=null,bo=-1;const o=ord(key);for(const k in S.rate){const v=S.rate[k]?.[e],ok=ord(k);if(v&&ok<o&&ok>bo){bo=ok;const P=S.ps[k]?.[e];best=[v,S.kg[k]?.[e],Array.isArray(P)&&P.length?psKg(P):'']}}return best}
 
 function gymHTML(t,w){
@@ -1030,8 +1029,8 @@ const newKgOf=(k,e,r)=>!r||r==='m'?k:Math.max(0,k+(r==='e'?1:-1)*stepOf(e));
 const effRate=(t,e)=>S.rate[t.key]?.[e]||'m';
 const fk=v=>v===null||v===undefined||v===''?'–':String(v).replace('.',',')+' kg';
 function openRate(w,i,tid){const t=findT(w,i,tid);if(!t||!isDone(t,w))return;rtCtx={w,i,tid};
-  // niets aangeduid: op het einde middelmatig aanduiden
-  const R1=S.rate[t.key]=S.rate[t.key]||{};exOf(t).forEach(e=>{if(!R1[e])R1[e]='m'});save();drawRate();
+  // niets aangeduid: middelmatig, maar enkel als je dit gewicht al eens gebruikte; anders blijft het leeg
+  const R1=S.rate[t.key]=S.rate[t.key]||{};exOf(t).forEach(e=>{if(!R1[e]&&rateRef(t,e,w).same)R1[e]='m'});if(!Object.keys(R1).length)delete S.rate[t.key];save();drawRate();
   $('rateModal').hidden=false;document.body.classList.add('modal-open');$('rateClose').focus()}
 function drawRate(){const {w,i,tid}=rtCtx,t=findT(w,i,tid),R0=S.rate[t.key]||{};
   $('rateTitle').textContent=`${t.t}: hoe ging het?`;
@@ -1079,10 +1078,10 @@ function openWo(w,i,tid){if(cleanRates())save();wo={w,i,tid,j:0,was:false};const
   $('wo').hidden=false;$('wo').classList.add('pills');document.body.classList.add('modal-open','wo-open');renderWo();$('wo').querySelector('.wo-x').focus()}
 function closeWo(fin){if(!wo)return;const {w,i,tid,was}=wo,t=woT();if(t)dropXs(t);stopRest();wo=null;$('wo').hidden=true;$('wo').innerHTML='';document.body.classList.remove('modal-open','wo-open');render();
   if(t&&!was&&isDone(t,w))setTimeout(()=>openRate(w,i,tid),200)}
-function rateHTML(t,e){const ok=rateOk(t,e),r=ok?S.rate[t.key]?.[e]:undefined,{last,same}=rateRef(t,e,wo.w),low=v=>RT[v][0].toLowerCase(),
-    ref=same?`Vorige keer met ${same[1]}: ${low(same[0])}. `:last?`${last[1]?`Dit gewicht is nieuw. Vorige keer met ${last[1]}`:'Vorige keer'}: ${low(last[0])}. `:'';
+function rateHTML(t,e){const ok=rateOk(t,e),r=ok?S.rate[t.key]?.[e]:undefined,{same}=rateRef(t,e,wo.w),low=v=>RT[v][0].toLowerCase(),
+    txt=r?'Aangeduid: '+low(r):same?esc(`Vorige keer met ${same[1]}: ${low(same[0])}.`):'';
   return `<div class="wo-rate${ok?' on':''}"><p>${ok?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(LB(e).n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${ok?'':'disabled'} aria-pressed="${r===v}"${!r&&same?.[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
-    <p class="wo-last">${r?'Aangeduid: '+low(r):esc(ref)+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>`}
+    ${txt?`<p class="wo-last">${txt}</p>`:''}</div>`}
 // gewicht gewijzigd: de lichte kleur van vorige keer meteen aanpassen
 function updRate(e){const el=$('wo').querySelector(`.wo-s[data-j="${exOf(woT()).indexOf(e)}"] .wo-rate`);if(el)el.outerHTML=rateHTML(woT(),e)}
 const pl2=n=>n+(n===1?' set':' sets');
