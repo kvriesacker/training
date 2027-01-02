@@ -1,6 +1,6 @@
 // Service worker: werkt offline. Verhoog VERSION bij elke wijziging aan de app-bestanden.
-const VERSION = 'training-v74';
-const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'stats.js', 'muscles.js', 'manifest.webmanifest',
+const VERSION = 'training-v75';
+const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'stats.js', 'cal.js', 'demo.js', 'muscles.js', 'manifest.webmanifest',
   'sync.js', 'firebase-config.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -18,6 +18,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const same = new URL(req.url).origin === location.origin;
+  // Google Agenda en aanmelden: nooit uit de cache beantwoorden
+  if (!same && !req.url.startsWith('https://fonts.')) return;
   // Eigen bestanden altijd bij de server nakijken (geen verouderde kopie uit de browsercache)
   e.respondWith(
     (same ? fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}) : fetch(req)).then(res => {

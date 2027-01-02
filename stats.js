@@ -124,7 +124,7 @@ function records(all,L){const out=[],best=(X,f,lo)=>X.reduce((a,x)=>{const v=f(x
   Object.keys(by).sort((a,b)=>by[b]-by[a]).slice(0,2).forEach(id=>{const a=actOf(id),X=L.filter(x=>x.act===id),Y=all.filter(x=>x.act===id);add('Verste: '+a.n,x=>x.km,x=>T.fDist(a,x.km),'a:'+id,X,Y);add('Snelste: '+a.n,x=>x.km&&x.s?x.s/x.km:0,x=>T.fPace(a,x.km,x.s),'a:'+id,X,Y,true)});
   return out.slice(0,6)}
 const tipList=X=>X.map(x=>[x.g?x.n:x.n,x.g?kg(x.vol):[x.km?T.fDist(actOf(x.act),x.km):'',x.s?T.fDur(x.s):''].filter(Boolean).join(' · '),x.g?'var(--or)':'var(--blue)']);
-function offAt(d){const S=T.S,w=Math.round((T.mondayOf(d)-T.mondayOf(T.parseD(S.start)))/DAY/7);return S.weeks[w]?.off?(S.weeks[w].note||'Verlof'):''}
+function offAt(d){const S=T.S,w=Math.round((T.mondayOf(d)-T.mondayOf(T.parseD(S.start)))/DAY/7);return S.weeks[w]?.off?(S.weeks[w].note||'Verlof'):window.CAL?.block(d)?.n||''}
 function cal(R,L){const today=+day0(new Date());let h=`<div class="stcal">${T.DAYS.map(d=>`<small>${d.slice(0,2)}</small>`).join('')}`;
   for(let k=0;k<R.n*7;k++){const d=addD(R.from,k),X=L.filter(x=>+x.d===+d),f=+d>today,of=offAt(d),ti=f?-1:tipReg(dLong(d),X.length?tipList(X):[[of||'Geen training','']]);
     h+=`<button type="button" class="stday${X.length?' on':''}${+d===today?' now':''}${of?' off':''}" ${f?'disabled':`data-tip="${ti}"`} aria-label="${dLong(d)}: ${X.length?esc(X.map(x=>x.n).join(', ')):of||'geen training'}"><span>${d.getDate()}</span><span class="stic">${X.slice(0,2).map(x=>`<em class="wic${x.g?' g':''}">${T.icSvg(x.g?'gym':T.actIc(actOf(x.act)),15)}</em>`).join('')}${X.length>2?`<em class="wmore">+${X.length-2}</em>`:''}</span></button>`}

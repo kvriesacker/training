@@ -8,12 +8,14 @@ const DEV_KEY = 'training-dev';
 let dev = localStorage.getItem(DEV_KEY);
 if (!dev) { dev = Math.random().toString(36).slice(2, 10); try { localStorage.setItem(DEV_KEY, dev); } catch (e) {} }
 
-const ui = { state: cfg ? 'loading' : 'off', user: null, msg: '', last: null, choice: null };
+const ui = { state: T.demo ? 'demo' : cfg ? 'loading' : 'off', user: null, msg: '', last: null, choice: null };
 function draw() {
   const card = $('syncCard'); if (!card) return;
   const st = $('syncStatus'), btn = $('syncBtn'), out = $('syncOut'), ch = $('syncChoice');
   out.hidden = true; ch.hidden = true; btn.hidden = false;
-  if (ui.state === 'off') {
+  if (ui.state === 'demo') {
+    st.textContent = 'Synchroniseren staat stil zolang je testdata toont.'; btn.hidden = true;
+  } else if (ui.state === 'off') {
     st.textContent = 'Nog niet ingesteld. De app bewaart alles alleen op dit toestel.';
     btn.hidden = true;
   } else if (ui.state === 'loading') {
@@ -37,7 +39,7 @@ const fmt = t => t ? new Date(t).toLocaleString('nl-BE', { day: 'numeric', month
 T.onSettings = draw;
 draw();
 
-if (cfg) start().catch(err => { console.error(err); ui.state = 'ready'; ui.msg = 'Synchronisatie kon niet starten.'; draw(); });
+if (cfg && !T.demo) start().catch(err => { console.error(err); ui.state = 'ready'; ui.msg = 'Synchronisatie kon niet starten.'; draw(); });
 
 async function start() {
   const { initializeApp } = await import('./vendor/firebase/firebase-app.js');

@@ -27,9 +27,10 @@
     <span class="toppage" id="topPage"></span>
     <span class="syncdot" id="syncDot" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18z" fill="currentColor"/></svg></span>
     <button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-    <nav class="menu" id="menu" hidden aria-label="Menu"><a href="#vandaag" data-p="vandaag">Vandaag</a><a href="#weken" data-p="weken">Weken</a><a href="#statistieken" data-p="statistieken">Statistieken</a><a href="#weekindeling" data-p="weekindeling">Weekindelingen</a><a href="#activiteiten" data-p="activiteiten">Activiteiten</a><a href="#oefeningen" data-p="oefeningen">Oefeningen</a><a href="#sets" data-p="sets">Sets</a><a href="#instellingen" data-p="instellingen">Instellingen</a></nav>
+    <nav class="menu" id="menu" hidden aria-label="Menu"><a href="#vandaag" data-p="vandaag">Vandaag</a><a href="#weken" data-p="weken">Weken</a><a href="#kalender" data-p="kalender">Kalender</a><a href="#statistieken" data-p="statistieken">Statistieken</a><a href="#weekindeling" data-p="weekindeling">Weekindelingen</a><a href="#activiteiten" data-p="activiteiten">Activiteiten</a><a href="#oefeningen" data-p="oefeningen" class="subm">Oefeningen</a><a href="#sets" data-p="sets" class="subm">Sets</a><a href="#instellingen" data-p="instellingen">Instellingen</a></nav>
   </div>
 </header>
+<div class="demobar" id="demoBar" hidden><div class="wrap"><span><b>Testdata</b> staat aan</span><button type="button" id="demoOffBtn">Uitzetten</button></div></div>
 
 <main class="wrap today" data-page="vandaag">
   <div class="tdhead">
@@ -56,6 +57,18 @@
   <label class="rwtog" id="rwTog"><input type="checkbox" id="rwChk"><span class="sw" aria-hidden="true"></span><span><b>Herstelweek</b><small id="rwTxt">2 sets per toestel en lichtere activiteiten.</small></span></label>
 </main>
 
+<section class="adm wrap calp" data-page="kalender" id="kal">
+  <h2>Kalender</h2>
+  <p>Zet hier je vakanties en andere dagen waarop je niet kan trainen. Je ziet ze terug bij het toevoegen van een week, op Weken en op Vandaag. Je kunt ook je Google Agenda tonen; die past deze app nooit aan. Sluitingsdagen van een sportclub stel je in bij Activiteiten.</p>
+  <div class="card calcard"><div class="calnv"><button type="button" class="tdnav" id="calPrev" aria-label="Vorige maand">‹</button><div><b id="calTitle"></b><button type="button" class="linkb" id="calNow" hidden>Naar vandaag</button></div><button type="button" class="tdnav" id="calNextM" aria-label="Volgende maand">›</button></div>
+    <div class="chips calsh" id="calShow" role="group" aria-label="Tonen"></div>
+    <div id="calGrid"></div><div class="callg" id="calLeg"></div></div>
+  <div class="card" id="calDay"></div>
+  <button type="button" class="restore addex addnew" id="calAdd">+ Vakantie of andere plannen</button>
+  <div class="card" id="calNext"><h3>Komt eraan</h3><div id="calNextL"></div></div>
+  <div class="card" id="calG"></div>
+</section>
+
 <section class="adm wrap stp" data-page="statistieken">
   <h2>Statistieken</h2>
   <p>Alles wat je afvinkt, telt mee. Bij fitness telt het gewicht dat je die dag gebruikte: kg verplaatst is gewicht × herhalingen × sets. Bij lopen, fietsen en andere activiteiten geef je na het afvinken je afstand en tijd in. Overgeslagen dagen tellen niet mee.</p>
@@ -74,10 +87,16 @@
 
 <section class="adm wrap" data-page="activiteiten">
   <h2>Activiteiten</h2>
-  <p>Alles buiten de fitnesstoestellen: lopen, fietsen, spinning, badminton, zwemmen, oefeningen thuis… Geef elke activiteit een naam en beschrijving, eventueel een lichtere versie voor herstelweken en uitleg die je in het schema kunt openklappen.</p>
+  <p>Alles wat je doet: fitness met je sets en oefeningen, en lopen, fietsen, spinning, badminton, zwemmen, oefeningen thuis… Geef elke activiteit een naam en beschrijving, eventueel een lichtere versie voor herstelweken en uitleg die je in het schema kunt openklappen.</p>
+  <div id="admGym"></div>
   <div id="admActs"></div>
   <button type="button" class="restore addex addnew" id="newActBtn">+ Nieuwe activiteit</button>
   <button type="button" class="restore trashbtn" id="actTrashBtn" hidden></button>
+  <h3 class="sech">Sportclubs</h3>
+  <p class="note" style="margin:0 0 10px">Doe je een activiteit in een club? Dan houdt de app rekening met de sluitingsdagen.</p>
+  <div id="admClubs"></div>
+  <button type="button" class="restore addex addnew" id="newClubBtn">+ Nieuwe sportclub</button>
+  <button type="button" class="restore trashbtn" id="clubTrashBtn" hidden></button>
   <div class="card" id="actTrashCard"><h3>Verwijderde activiteiten</h3><div id="actTrash"></div></div>
 </section>
 
@@ -102,6 +121,8 @@
     <div class="addrow" style="margin:0"><label for="start" style="min-width:11em">Startdatum (maandag van week 1)</label><input type="date" id="start"></div>
     <p class="note" style="margin:6px 0 0">Bepaalt de data van je weken.</p>
   </div>
+  <div class="card" id="demoCard"><h3>Testdata</h3><label class="calsw" for="demoChk"><input type="checkbox" id="demoChk"><span class="sw" aria-hidden="true"></span><b>Testdata tonen</b></label>
+    <p class="note" id="demoMsg" role="status" style="margin:4px 0 0">Zet 2,5 jaar verzonnen trainingen voor je eigen weken, om alles uit te proberen. Je eigen gegevens blijven apart bewaard en komen terug als je dit uitzet.</p></div>
   <div class="card"><h3>Thema</h3><div class="themes" id="themes" role="radiogroup" aria-label="Thema"></div></div>
   <div class="card"><label class="chk" style="font-size:16px"><input type="checkbox" id="showTips">Tips bij oefeningen tonen</label>
     <p class="note" style="margin:6px 0 0">Je kunt tips ook tijdens je training aan- of uitzetten met de knop bovenaan de fitnessgroep.</p></div>
@@ -114,13 +135,13 @@
     <div class="addrow"><label for="tplRecov" style="min-width:11em">Indeling herstelweek</label><select id="tplRecov"></select></div>
   </div>
   <div class="card"><h3>Voorstel</h3><p id="rwInfo" style="margin:0"></p></div>
-  <div class="card"><h3>Back-up</h3>
+  <div class="card nodemo"><h3>Back-up</h3>
     <p class="note" style="margin:0 0 8px">Je gegevens staan alleen op dit toestel. Download een back-up om ze te bewaren of naar een ander toestel over te zetten.</p>
     <div class="addrow" style="margin:0"><button type="button" class="ib pri" id="expBtn">Back-up downloaden</button><label class="ib filebtn">Back-up terugzetten<input type="file" id="impFile" accept="application/json,.json"></label></div>
     <p class="note" id="bkMsg" role="status" style="margin:8px 0 0"></p>
   </div>
   <div class="card"><h3>Standaard herstellen</h3><p class="note" style="margin:0 0 8px">Zet oefeningen, sets en activiteiten terug naar de standaardlijst. Je weekindelingen, weken, vinkjes en gewichten blijven bewaard.</p><button type="button" class="ib del" id="resetCfg">Standaard herstellen</button></div>
-  <div class="card"><h3>Alles wissen</h3><p class="note" style="margin:0 0 8px">Wist alle weken, instellingen, vinkjes en gewichten op dit toestel.</p><button type="button" class="ib del" id="wipeBtn">Alles wissen</button></div>
+  <div class="card nodemo"><h3>Alles wissen</h3><p class="note" style="margin:0 0 8px">Wist alle weken, instellingen, vinkjes en gewichten op dit toestel.</p><button type="button" class="ib del" id="wipeBtn">Alles wissen</button></div>
 </section>
 
 <section class="adm wrap" data-page="sets">
@@ -175,7 +196,9 @@
   <div class="mbox wkmbox">
     <div class="mhead"><h3 id="wkmTitle">Week toevoegen</h3><button type="button" class="ib" id="wkmClose" aria-label="Sluiten">×</button></div>
     <p class="note" id="wkmSub" style="margin:0 0 8px"></p>
+    <div id="wkmCal"></div>
     <p class="sug" id="wkmSug" hidden></p>
+    <label class="chk" id="wkmDrop" hidden><input type="checkbox" id="wkmDropC">Trainingen weglaten op dagen dat het niet kan</label>
     <div class="mlist" id="wkmList" role="radiogroup" aria-label="Weekindeling"></div>
     <div class="mfoot"><button type="button" class="ib" id="wkmCancel">Annuleren</button><button type="button" id="wkmOk" hidden></button></div>
   </div>
@@ -186,6 +209,14 @@
     <p class="note" id="lgSub" style="margin:0 0 6px"></p>
     <div class="mlist" id="lgBody"></div>
     <div class="mfoot"><button type="button" class="ib" id="lgSkip">Overslaan</button><button type="button" class="ib pri" id="lgOk">Bewaren</button></div>
+  </div>
+</div>
+<div class="modal" id="evModal" hidden role="dialog" aria-modal="true" aria-labelledby="evTitle">
+  <div class="mbox evbox">
+    <div class="mhead"><h3 id="evTitle">Toevoegen</h3><button type="button" class="ib" id="evClose" aria-label="Sluiten">×</button></div>
+    <p class="note" id="evSub" style="margin:0 0 6px"></p>
+    <div class="mlist" id="evBody"></div>
+    <div class="mfoot"><button type="button" class="ib" id="evCancel">Annuleren</button><button type="button" class="ib pri" id="evOk">Bewaren</button></div>
   </div>
 </div>
 <div class="modal" id="cfModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfBody">
@@ -219,6 +250,7 @@
   </div>
 </div>
 <script src="muscles.js"></script>
+<script src="cal.js"></script>
 <script src="app.js"></script>
 <script src="stats.js"></script>
 </body>

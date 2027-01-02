@@ -35,7 +35,7 @@ Daarna verschijnt bij *Instellingen → Account en synchronisatie* de knop **Aan
 
 ## Ontwikkeling
 
-Gewone statische bestanden, geen build-stap: `index.html`, `styles.css`, `app.js`, `sync.js`, `sw.js`, `manifest.webmanifest`. De Firebase SDK staat in `vendor/firebase/`.
+Gewone statische bestanden, geen build-stap: `index.html`, `styles.css`, `app.js`, `stats.js`, `cal.js`, `demo.js`, `sync.js`, `sw.js`, `manifest.webmanifest`. De Firebase SDK staat in `vendor/firebase/`.
 Pas bij elke wijziging `VERSION` in `sw.js` aan, zodat geïnstalleerde apps de nieuwe versie ophalen.
 
 ## Spierfiguren
@@ -53,3 +53,15 @@ Op de pagina Sets (knop Samenstellen) en in de popup Oefeningen toevoegen (knop 
 - Na het afvinken van een activiteit vraagt de app je afstand en tijd, of enkel je tijd. Per activiteit in te stellen bij Gegevens na afloop. Opslag: `S.log[taak] = {a, km, s, hr, note}`.
 - Van elke fitnesstraining bewaart de app per oefening het gebruikte gewicht, de herhalingen en het aantal sets in `S.hist`. Zo veranderen oude trainingen niet als je later een set of standaardgewicht aanpast.
 - Kg verplaatst = gewicht × herhalingen × sets. Hulpspieren tellen voor een halve set.
+
+## Kalender, sportclubs en Google Agenda
+`cal.js` bevat de pagina Kalender en beslist of een training kan op een dag.
+
+- Eigen periodes: `S.cal = [{id, n, a, b, x, r}]` (begin, einde, `x` = kan dan niet trainen, `r` = '' / 'w' elke week / 'y' elk jaar).
+- Sportclubs: `S.clubs = [{id, n, wk, hol, ex}]` (vaste sluitingsdagen ma–zo, Belgische feestdagen, uitzonderingen met `o` = toch open). Een activiteit verwijst met `club` naar een sportclub, fitness via `S.gym.club`. Meerdere activiteiten kunnen in dezelfde club zijn.
+- Bij het toevoegen van een week of training, op Weken en op Vandaag zie je wat niet kan. Weggelaten trainingen komen in `S.rmTasks` en kunnen teruggezet worden. `S.cfok` onthoudt wat je bewust laat staan.
+- Google Agenda wordt alleen gelezen (`calendar.events.readonly` en `calendar.calendarlist.readonly`), van één maand terug tot een jaar vooruit. De afspraken staan enkel op het toestel (`training-gcal`), niet in Firestore. Vernieuwen gebeurt met een knop, want de toegang van Google vervalt na een uur.
+- Eenmalig nodig in Google Cloud: de Google Calendar API aanzetten voor het project. Blokkeert Google de app, zet bij Google Auth Platform > Doelgroep de status op Testen en voeg de gebruikers toe als testgebruiker.
+
+## Testdata (tijdelijk)
+Instellingen > Testdata tonen maakt met `demo.js` een kopie van de gegevens met 130 verzonnen weken ervoor en bewaart die apart in `training-demo`. De eigen gegevens (`training-v1`) blijven onaangeroerd en synchroniseren staat stil. Uitzetten wist de kopie.
