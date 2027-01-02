@@ -964,3 +964,5 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 .psl{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:4px 0 0;font-size:13px;flex-basis:100%;grid-column:1/-1}.psl .linkb{margin:0}.it input:disabled,.fform input:disabled{opacity:.55}
 .wo-xs button[data-wo=xrm]{color:var(--mute);font-weight:600}
 .psh,.psr{grid-template-columns:52px minmax(0,1.2fr) minmax(0,1fr)}@media(max-width:400px){.psh,.psr{grid-template-columns:48px minmax(0,1.25fr) minmax(0,1fr);gap:8px}.psf{grid-template-columns:35px minmax(0,1fr) 35px}.psf input{font-size:18px}}
+.wo-xs{gap:0 6px;justify-content:space-between}.wo-xs button{padding:0 4px;font-size:14px;white-space:nowrap}.wo-xs button:disabled{color:var(--mute);opacity:.7;cursor:default}.wo-xs button[data-wo=xrm]{flex-basis:100%}
+@media(min-width:420px){.wo-xs{justify-content:center;gap:0 22px}.wo-xs button{font-size:15px}}

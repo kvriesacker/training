@@ -1091,7 +1091,7 @@ function slideHTML(t,e,j){const m=LB(e),[c,n]=exSetsDone(t,e),reps=OV(t,e).reps|
       <button type="button" data-wo="kgp" data-e="${e}" aria-label="${esc(String(m.step||5)).replace('.',',')} kg meer">+</button>
     </div>
     <div class="wo-sets" style="--n:${n<6?n:Math.ceil(n/2)}">${sets}</div>`}
-    <div class="wo-xs">${x<6?`<button type="button" data-wo="xadd" data-e="${e}">+ Extra set</button>`:''}<button type="button" data-wo="pst" data-e="${e}">${PS?'Alle sets gelijk':'Per set instellen'}</button>${x&&c<n?`<button type="button" data-wo="xrm" data-e="${e}">Extra set weghalen</button>`:''}</div>
+    <div class="wo-xs">${x<6?`<button type="button" data-wo="xadd" data-e="${e}">+ Extra set</button>`:''}<button type="button" data-wo="pst" data-e="${e}">${PS?'Alle sets gelijk':'Per set instellen'}</button><button type="button" data-wo="all" data-e="${e}" ${c===n?'disabled':''} aria-label="${c===n?'Alle sets zijn afgevinkt':'Alle sets van '+esc(m.n)+' afvinken'}">Alles afvinken</button>${x&&c<n?`<button type="button" data-wo="xrm" data-e="${e}">Extra set weghalen</button>`:''}</div>
     <div class="wo-rate${ok?' on':''}"><p>${ok?'Hoe ging het?':'Duid na je laatste set aan hoe het ging'}</p><div class="rate" role="group" aria-label="Hoe ging ${esc(m.n)}?">${Object.keys(RT).map(v=>`<button type="button" data-wo="rate" data-e="${e}" data-v="${v}" ${ok?'':'disabled'} aria-pressed="${r===v}"${!r&&pr&&pr[0]===v?' class="was"':''}>${RT[v][0]}</button>`).join('')}</div>
     <p class="wo-last">${r?'Aangeduid: '+RT[r][0].toLowerCase():(pr?`Vorige keer${pr[2]?' met '+esc(pr[2]):pr[1]?' met '+esc(String(pr[1]).replace('.',','))+' kg':''}: ${RT[pr[0]][0].toLowerCase()}. `:'')+'Duid je niets aan, dan wordt het middelmatig.'}</p></div>
     <button type="button" class="wo-rm" data-wo="rm" data-e="${e}">Vandaag overslaan</button>
@@ -1142,6 +1142,7 @@ function woAct(b){if(!wo||b.disabled)return;const t=woT(),a=b.dataset.wo,ex=+b.d
   if(a==='add'){openExModal(wo.w,wo.i,wo.tid);return}
   if(a==='rest')return stopRest();
   if(a==='rmback'){delete S.rm[t.key];save();renderWo(true);return}
+  if(a==='all'){psOwn(t,ex);for(let k=0;k<setsFor(wo.w,ex,t);k++)S.checks[sid(t.key,ex,k)]=1;snap();if(isDone(t,wo.w))stopRest();else startRest();renderWo(true);return}
   if(a==='pst'){const P=psOf(t,ex),K=S.ps[t.key]=S.ps[t.key]||{};wo.bak=wo.bak||{};
     if(P){wo.bak[ex]=clone(P);K[ex]=0;S.kg[t.key]=S.kg[t.key]||{};S.kg[t.key][ex]=String(psAt(P,0)[0])}
     else{const k=numOr(woKg(t,ex),0),o=wo.bak[ex];K[ex]=o&&numOr(o[0][0],0)===k?o:Array.from({length:setsFor(wo.w,ex,t)},()=>[k,repsOf(t,ex)])}snap();renderWo(true);return}
