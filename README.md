@@ -69,3 +69,6 @@ Op de pagina Sets (knop Samenstellen) en in de popup Oefeningen toevoegen (knop 
 
 ## Testdata (tijdelijk)
 Instellingen > Testdata tonen maakt met `demo.js` een kopie van de gegevens met 130 verzonnen weken ervoor en bewaart die apart in `training-demo`. De eigen gegevens (`training-v1`) blijven onaangeroerd en synchroniseren staat stil. Uitzetten wist de kopie.
+
+## Lichaamsdelen tijdens de training
+De lijst bovenaan het trainingsscherm groepeert oefeningen per lichaamsdeel (`REG` in `app.js`) op basis van de hoofdspieren. Elk lichaamsdeel heeft een vaste kleur (`--r-…` in `styles.css`); een oefening kan er meer dan één hebben.

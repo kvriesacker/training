@@ -969,8 +969,13 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 /* lijst met oefeningen tijdens de training */
 .wo-lbox{position:relative;padding-top:0}.wo-lt{position:sticky;top:0;z-index:1;background:var(--bg);padding:8px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.wo-lt .wo-lh{padding:4px 8px 6px}
 .wo-rgs{display:flex;flex-wrap:wrap;gap:6px;padding:0 6px}.wo-rg{min-height:38px;padding:0 12px;border-radius:19px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.wo-rg span{font-weight:600;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.wo-rg.part{border-color:var(--blue)}.wo-rg.done{background:var(--done);border-color:var(--blue);color:var(--blue)}.wo-rg.done span{color:var(--blue);font-weight:800}
+.wo-rg.part{border-color:var(--rc)}.wo-rg.done{background:color-mix(in srgb,var(--rc) 18%,var(--bg));border-color:var(--rc)}.wo-rg.done span{color:var(--ink);font-weight:800}
 .wo-rg[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.wo-rg[aria-pressed=true] span{color:inherit}.wo-rg:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .wo-rs{margin:8px 8px 0;font-size:14px;font-weight:600}.wo-rs.ok{color:light-dark(#1b7f45,#4cc27d)}
 .wo-lbox>button.wo-lr{min-height:64px;padding:5px 10px}.wo-lf{flex:none;width:62px;height:54px;display:grid;place-items:center;overflow:hidden}.wo-lf .mf{max-width:62px;max-height:54px;width:auto;height:54px}.wo-lx{min-width:0;flex:1}.wo-lx b{overflow-wrap:anywhere;line-height:1.25}
 .wo-lbox>button.wo-lr.cur.done .wo-li{color:#fff}
+/* kleur per lichaamsdeel: gekozen zodat ze ook bij kleurenblindheid uit elkaar te houden zijn */
+:root{--r-benen:light-dark(#2249d6,#0a57e6);--r-borst:light-dark(#de4309,#fd6700);--r-rug:light-dark(#1b9584,#0fb394);--r-schouders:light-dark(#dfbb2a,#fce575);--r-armen:light-dark(#790457,#b1007f);--r-buik:light-dark(#bf7eef,#d38dff);--r-rest:light-dark(#8b8f99,#8b8f99)}
+.rdot{display:block;flex:none;width:12px;height:12px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
+.wo-rg[aria-pressed=true] .rdot{box-shadow:0 0 0 1.5px var(--bg)}
+.rdots{flex:none;display:flex;gap:6px;justify-content:flex-end;min-width:16px;padding-right:4px}.rdots .rdot{width:16px;height:16px}
