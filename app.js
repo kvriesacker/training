@@ -991,7 +991,7 @@ function renderToday(){
   $('tdDate').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}`;
   $('tdBack').hidden=dayOff===0;$('agenda').innerHTML=CAL.agenda(d);
   const ok=w>=0&&!!S.weeks[w];
-  $('tdWeek').textContent=w>=0?`Week ${w+1} · ${wkRange(w)}${ok&&S.weeks[w]?.off?' · '+(S.weeks[w].note||'verlof'):ok&&isRw(w)?' · herstelweek':''}`:'';
+  $('tdWeek').textContent=!ok?'':S.weeks[w]?.off?(S.weeks[w].note||'Verlof'):isRw(w)?'Herstelweek':'';
   const pr=$('tdProg');pr.hidden=!ok;if(ok){const [c,n]=weekStats(w);pr.firstChild.style.width=(n?Math.round(c/n*100):0)+'%';pr.title=`${c}/${n} trainingen deze week`}
   if(!ok){
     $('today').innerHTML=`<div class="day tdempty"><b>${w<0?'Deze dag ligt voor je startdatum.':'Deze week is nog niet aangemaakt.'}</b>${w>=0?`<p style="margin:6px 0 12px">Kies een weekindeling voor ${wkRange(w)}.</p><button type="button" class="mkwk" id="mkToday" data-w="${w}">Week aanmaken</button>`:`<p class="note" style="margin:6px 0 0">Pas je startdatum aan bij Instellingen.</p>`}</div>`;return}
