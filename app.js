@@ -670,7 +670,7 @@ function renderSettings(){
   window.TS.onSettings?.();
   renderThemes();
   renderSex();
-  $('start').value=S.start;$('showTips').checked=!!S.showTips;
+  $('start').value=S.start;$('showTips').checked=!!S.showTips;$('showAg').checked=!S.hideAg;
   $('rwEvery').value=rwN();
   const opt=sel=>S.tpls.map(t=>`<option value="${esc(t.id)}" ${t===sel?'selected':''}>${esc(t.name)}</option>`).join('');
   $('tplNormal').innerHTML=opt(tplNormal());
@@ -775,6 +775,7 @@ onDays('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('kgin'))e.t
 // ---------- Beheer-acties ----------
 $('themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=b.dataset.th;save();applyTheme();renderThemes();$('themes').querySelector(`[data-th="${S.theme}"]`)?.focus()});
 $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b)return;S.mode=b.dataset.md;save();applyTheme();renderThemes();$('modes').querySelector(`[data-md="${S.mode}"]`)?.focus()});
+$('showAg').addEventListener('change',e=>{if(e.target.checked)delete S.hideAg;else S.hideAg=1;save()});
 $('showTips').addEventListener('change',e=>{S.showTips=e.target.checked;save()});
 $('rwEvery').addEventListener('change',e=>{let v=parseInt(e.target.value);if(isNaN(v)||v<0)v=0;if(v>12)v=12;S.rwEvery=v;save();renderSettings()});
 $('tplNormal').addEventListener('change',e=>{S.tplNormal=e.target.value;save();renderSettings()});
@@ -987,7 +988,7 @@ function renderToday(){
   const diff=Math.round((d-parseD(S.start))/864e5),w=diff>=0?Math.floor(diff/7):-1,i=(d.getDay()+6)%7;
   $('tdWhen').textContent=dayOff===0?'Vandaag':dayOff===-1?'Gisteren':dayOff===1?'Morgen':(dayOff<0?'Voorbije dag':'Komende dag');
   $('tdDate').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}`;
-  $('tdBack').hidden=dayOff===0;$('agenda').innerHTML=CAL.agenda(d);
+  $('tdBack').hidden=dayOff===0;$('agenda').innerHTML=S.hideAg?'':CAL.agenda(d);
   const ok=w>=0&&!!S.weeks[w];
   $('tdWeek').textContent=!ok?'':S.weeks[w]?.off?(S.weeks[w].note||'Verlof'):isRw(w)?'Herstelweek':'';
   const pr=$('tdProg');pr.hidden=!ok;if(ok){const [c,n]=weekStats(w);pr.firstChild.style.width=(n?Math.round(c/n*100):0)+'%';pr.title=`${c}/${n} trainingen deze week`}
