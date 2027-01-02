@@ -51,7 +51,7 @@ const KEY=demo?'training-demo':'training-v1';
 let S={checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const fix=()=>{
-  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.xs=S.xs||{};S.ps=S.ps||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
+  S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.xs=S.xs||{};S.ps=S.ps||{};S.tmo=S.tmo||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
   if(!Array.isArray(S.lib))S.lib=clone(DEF_LIB);
   S.lib.forEach(m=>{if(m.step===undefined||m.step==='')m.step=5;if(!Array.isArray(m.pm)&&window.MF){const g=MF.guess(m.n);m.pm=g.pm;m.sm=g.sm}});S.rated=S.rated||{};S.hist=S.hist||{};S.log=S.log||{};S.nm=S.nm||{a:{},e:{}};
   if(!Array.isArray(S.cal))S.cal=[];if(!Array.isArray(S.clubs))S.clubs=[];S.trashClubs=S.trashClubs||[];S.gym=S.gym||{};S.gc=S.gc||{cals:[],ov:{}};S.cfok=S.cfok||{};
@@ -238,6 +238,14 @@ let openAdd=null;
 const PLAY_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',STOP_IC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>',PAUSE_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>',TICK_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // uitleg met regels 'naam · details' wordt een lijstje oefeningen
 const actParts=a=>{const L=String(a?.d||'').split('\n').map(x=>x.trim()).filter(Boolean);return L.length>1&&L.filter(x=>x.includes('·')).length>=L.length/2?L.map(x=>{const k=x.indexOf('·');return k<0?[x,'']:[x.slice(0,k).trim(),x.slice(k+1).trim()]}):[]};
+const CLOCK='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Vaste uren per weekdag: a.tm = {0..6: ['20:00','22:00']}. S.tmo[taak] = ander uur voor één keer, of 0 = geen uur
+function timeOf(a,i,id){const o=id?S.tmo[id]:undefined;if(o===0)return null;if(Array.isArray(o)&&o[0])return o;const v=a?.tm?.[i];return Array.isArray(v)&&v[0]?v:null}
+const tmTxt=v=>v[1]?`${v[0]} – ${v[1]}`:v[0];
+const tmN=x=>{const [h,m]=x.split(':').map(Number);return h*60+m},tmMin=v=>v&&v[1]?(tmN(v[1])-tmN(v[0])+1440)%1440:0;
+// afspraak uit de kalender die op hetzelfde moment valt (dezelfde activiteit in je agenda telt niet mee)
+function tmClash(t,w,i){const a=actById(t.act),v=timeOf(a,i,t.id);if(!v)return '';const s=tmN(v[0]),e=s+(tmMin(v)||60),n=t.t.toLowerCase();
+  const x=CAL.events(dayDate(w,i)).find(y=>{if(!y.h||y.a!==y.b||y.block)return false;const m=y.n.toLowerCase();if(m.includes(n)||n.includes(m))return false;const p=tmN(y.h),q=y.e?tmN(y.e):p+30;return p<e&&Math.max(q,p+1)>s});return x?`Valt samen met ${x.n} (${x.h}${x.e?' – '+x.e:''})`:''}
 const taskBad=(t,w,i)=>{if(tStarted(t,w))return '';const y=CAL.whyClub(tType(t),dayDate(w,i));return y?`<small class="tbad">${CAL.I.ban}${esc(y)}</small>`:''};
 function taskHTML(t,w,i){
   const rm=t.pl?`<button type="button" class="rmtask rmpl" data-act="${esc(t.act)}" aria-label="${esc(t.t)} verwijderen">×</button>`:t.extra?`<button type="button" class="rmtask" data-dk="w${w}d${i}" data-n="${t.n}" aria-label="${esc(t.t)} verwijderen">×</button>`:`<button type="button" class="rmtask rmplan" data-u="${t.u}" aria-label="${esc(t.t)} uit deze week verwijderen">×</button>`;
@@ -252,10 +260,10 @@ function taskHTML(t,w,i){
     ${!ex.length?`<div class="glinks">${(S.rm[t.key]||[]).length?`<button type="button" class="restore" data-key="${t.key}">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}<button type="button" class="restore addex" data-key="${t.key}">+ Oefeningen toevoegen</button></div>`:''}
     </div>`}
   // activiteit: zelfde opbouw als fitness, met een timer en een knop om meteen af te vinken
-  const on=!!S.checks[t.id],a=actById(t.act),P=prevLog(t.act,t.id),run=S.run?.id===t.id,club=CAL.clubBy(a?.club),parts=actParts(a);
+  const on=!!S.checks[t.id],a=actById(t.act),P=prevLog(t.act,t.id),run=S.run?.id===t.id,club=CAL.clubBy(a?.club),parts=actParts(a),tv=timeOf(a,i,t.id),clash=on?'':tmClash(t,w,i);
   const inf=parts.length?`<p class="gnames">${parts.filter(x=>x[1]).map(x=>esc(x[0])).join(' · ')}</p>`:'',pv=P?`<p class="aprev"><span>Vorige keer</span><b>${esc(logText(a,P)||'gedaan')}</b></p>`:'',cl=club&&!taskBad(t,w,i)?`<p class="aclub">${CAL.I.club}${esc(club.n)}</p>`:'';
   return `<div class="task gym actt${on?' done':''}${run?' run':''}" data-tid="${t.tid}">
-    <div class="row ghead"><div class="gh"><b>${esc(t.t)}${tag}</b>${t.s?`<small>${esc(t.s)}</small>`:''}${taskBad(t,w,i)}</div>${rm}</div>
+    <div class="row ghead"><div class="gh"><b>${esc(t.t)}${tag}</b>${tv?`<button type="button" class="atime" data-actdo="time" aria-label="Uur aanpassen: ${esc(tmTxt(tv))}">${CLOCK}${esc(tmTxt(tv))}</button>`:''}${t.s?`<small>${esc(t.s)}</small>`:''}${!tv&&a?.tm&&!on?'<button type="button" class="linkb atadd" data-actdo="time">+ Uur</button>':''}${taskBad(t,w,i)}${clash?`<small class="tbad">${CAL.I.ban}${esc(clash)}</small>`:''}</div>${rm}</div>
     <div class="gsum"><div class="gfig" aria-hidden="true"><span class="actpic">${icSvg(actIc(a),38)}</span></div><div class="gmid">${on?(logLine(t)||'<p class="adone">Gedaan</p>')+'<button type="button" class="linkb auntick" data-actdo="untick">Toch niet gedaan</button>':inf+pv+cl||'<p class="gnames">Start de timer, of vink meteen af als je klaar bent.</p>'}</div></div>
     ${!parts.length&&t.d&&!on?t.d:''}
     ${on&&!run?'':`<div class="abtns">${run?`<button type="button" class="wostart live" data-actdo="open"><i class="rec${S.run.t0?'':' off'}"></i><span data-runclock>${fClock(runSec())}</span><small>${S.run.t0?'Bezig':'Pauze'}</small></button><button type="button" class="wostart stop" data-actdo="stop">${STOP_IC}Stop</button>`
@@ -280,6 +288,7 @@ function weekDayRow(w,i){const today=new Date();today.setHours(0,0,0,0);const d=
   const items=T.map(t=>{const done=isDone(t,w);let st='';
     if(t.g){const [a,b]=gymCount(t,w);st=done?'':a?`${a}/${b} sets`:`${exOf(t).length} oef.`}
     else if(done&&S.log[t.id]){const L=S.log[t.id],ac=actById(t.act);st=L.km?fDist(ac,L.km):L.s?fDur(L.s):''}
+    else if(t.act){const v=timeOf(actById(t.act),i,t.id);if(v)st=esc(tmTxt(v).replace(/ – /,'–'))}
     const ic=t.g?icSvg('gym',16):t.act?icSvg(actIc(actById(t.act)),16):'';
     const bad=done||past?'':CAL.whyClub(tType(t),d);
     return `<span class="wdt${done?' ok':''}${t.o?' isopt':''}${bad?' bad':''}" ${bad?`title="${esc(bad)}"`:''}><span class="wdi">${done?'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':ic}</span><span class="wdn">${esc(t.t)}</span>${bad?'<small class="tbad">club dicht</small>':st?`<small>${st}</small>`:''}${t.o?'<small>optioneel</small>':''}</span>`}).join('');
@@ -312,7 +321,7 @@ function openTa(k){taK=k;const m=/^w(\d+)d(\d+)$/.exec(k),w=+m[1],i=+m[2],d=dayD
   const gb=CAL.whyClub('gym',d),bn=CAL.banner(d),bad=y=>y?`<small class="tbad">${CAL.I.ban}${esc(y)}</small>`:'';
   const sets=[{id:'all',name:'Alle toestellen',ex:libIds()},...S.sets.map(st=>({id:st.id,name:st.name,ex:st.ex.filter(LB)}))];
   $('taList').innerHTML=`${bn}<h4 class="tah">Fitness</h4>${sets.map(st=>`<button type="button" class="card taopt" data-type="gym:${esc(st.id)}"><span class="setfig sm" aria-hidden="true">${figOf(st.ex)}</span><span class="setm"><b>${esc(st.id==='all'?'Fitness: alle toestellen':fitName(st.name))}</b><small>${st.ex.length} oefening${st.ex.length===1?'':'en'}</small>${bad(gb)}<span class="setnames">${st.ex.slice(0,6).map(e=>esc(LB(e).n)).join(' · ')}${st.ex.length>6?' …':''}</span></span><span class="setedit" aria-hidden="true">${PLUS}</span></button>`).join('')}
-    <h4 class="tah">Activiteiten</h4>${S.acts.map(a=>`<button type="button" class="card taopt" data-type="a:${esc(a.id)}"><span class="acticon" aria-hidden="true">${icSvg(actIc(a),26)}</span><span class="setm"><b>${esc(a.n)}</b>${a.s?`<small>${esc(a.s)}</small>`:''}${bad(CAL.whyClub('a:'+a.id,d))}</span><span class="setedit" aria-hidden="true">${PLUS}</span></button>`).join('')||'<p class="note">Nog geen activiteiten.</p>'}`;
+    <h4 class="tah">Activiteiten</h4>${S.acts.map(a=>`<button type="button" class="card taopt" data-type="a:${esc(a.id)}"><span class="acticon" aria-hidden="true">${icSvg(actIc(a),26)}</span><span class="setm"><b>${esc(a.n)}</b>${timeOf(a,i)?`<small class="tmi">${CLOCK}${esc(tmTxt(timeOf(a,i)))}</small>`:''}${a.s?`<small>${esc(a.s)}</small>`:''}${bad(CAL.whyClub('a:'+a.id,d))}</span><span class="setedit" aria-hidden="true">${PLUS}</span></button>`).join('')||'<p class="note">Nog geen activiteiten.</p>'}`;
   $('taModal').hidden=false;document.body.classList.add('modal-open');$('taList').scrollTop=0;setTimeout(()=>$('taList').querySelector('button')?.focus(),30)}
 function closeTa(){$('taModal').hidden=true;taK=null;if($('fsEd').hidden&&!wo)document.body.classList.remove('modal-open')}
 const PLUS='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
@@ -417,7 +426,7 @@ function prevLog(act,key){const o=x=>{const m=/^w(\d+)d(\d+)/.exec(x);return m?m
   for(const k in S.log){if(k===key||!S.checks[k])continue;const L=S.log[k];if(L.a===act&&o(k)<=o(key)&&o(k)>bo){bo=o(k);best=L}}return best}
 function openLog(w,i,tid,fresh){const t=findT(w,i,tid);if(!t||!t.act)return;const a=actById(t.act),L=S.log[t.id],P=prevLog(t.act,t.id),K=logK(a),d=dayDate(w,i);
   const goal=planVal(a,w,i),gu=a.plan?.unit||'km';lgc={w,i,tid,id:t.id,act:t.act,fresh:!!fresh&&!L,hr:!!L?.hr||(!L&&!!P?.hr),note:!!L?.note,dist:logMode(a)==='dist'||!!L?.km};
-  const km=L&&(fresh!=='stop'||L.km)?L.km:goal&&gu==='km'?goal:null,sec=L?L.s:goal&&gu==='min'?goal*60:null,u=v=>K.u==='m'?Math.round(v*1000):Math.round(v*100)/100;
+  const km=L&&(fresh!=='stop'||L.km)?L.km:goal&&gu==='km'?goal:null,sec=L?L.s:goal&&gu==='min'?goal*60:logMode(a)==='time'&&tmMin(timeOf(a,i,t.id))?tmMin(timeOf(a,i,t.id))*60:null,u=v=>K.u==='m'?Math.round(v*1000):Math.round(v*100)/100;
   $('lgTitle').innerHTML=`<span class="acticon">${icSvg(actIc(a),22)}</span>${esc(a.n)}`;
   $('lgSub').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}${goal?' · doel '+String(goal).replace('.',',')+' '+gu:''}`;
   const H=sec?Math.floor(sec/3600):'',M=sec?Math.floor(sec%3600/60):'',X=sec?Math.round(sec%60):'';
@@ -554,7 +563,7 @@ function renderWeekAdmin(){
   if(edK?.type==='tpl')renderTplEd()}
 function renderTplEd(){const T=tplById(edK.id);if(!T)return closeEd();S.tplSel=T.id;const sc=$('fsEd').querySelector('.fs-body').scrollTop;$('fsTitle').textContent=T.name;const opts=typeOptions();
   const daysH=DAYS.map((dn,i)=>{const L=T.days[i],rd=!!T.rest?.[i];return `<div class="card${rd?' restday':''}"><div class="dayhd"><h3>${dn}</h3><button type="button" class="ib rtog" data-a="rest" data-d="${i}" aria-pressed="${rd}" aria-label="Rustdag" title="Rustdag aan/uit">${MOON_ICON}</button></div>
-    ${rd?`<div class="restmini">${REST_MINI}<span><b>Rustdag</b>${L.length?`<small>${L.length} training${L.length>1?'en':''} verborgen; tik op de maan om ze terug te tonen</small>`:'<small>Geen trainingen gepland</small>'}</span></div>`:`${L.length?L.map((it,j)=>`<div class="it wi" data-d="${i}" data-j="${j}"><button type="button" class="dh" aria-label="Verslepen" title="Verslepen">${DRAG_ICON}</button><span class="wn"><b>${esc(typeName(it.type))}</b>${it.o?'<small>optioneel</small>':''}${CAL.weekly(it.type,i)?`<small class="tbad">${CAL.I.ban}${esc(CAL.weekly(it.type,i))}</small>`:''}</span>
+    ${rd?`<div class="restmini">${REST_MINI}<span><b>Rustdag</b>${L.length?`<small>${L.length} training${L.length>1?'en':''} verborgen; tik op de maan om ze terug te tonen</small>`:'<small>Geen trainingen gepland</small>'}</span></div>`:`${L.length?L.map((it,j)=>`<div class="it wi" data-d="${i}" data-j="${j}"><button type="button" class="dh" aria-label="Verslepen" title="Verslepen">${DRAG_ICON}</button><span class="wn"><b>${esc(typeName(it.type))}</b>${it.type.startsWith('a:')&&timeOf(actById(it.type.slice(2)),i)?`<small class="tmi">${CLOCK}${esc(tmTxt(timeOf(actById(it.type.slice(2)),i)))}</small>`:''}${it.o?'<small>optioneel</small>':''}${CAL.weekly(it.type,i)?`<small class="tbad">${CAL.I.ban}${esc(CAL.weekly(it.type,i))}</small>`:''}</span>
       <span class="wb"><button type="button" class="ib opt" data-a="opt" data-d="${i}" data-j="${j}" aria-pressed="${!!it.o}" aria-label="Optioneel" title="Optioneel aan/uit">${OPT_ICON}</button>
       <button type="button" class="ib del" data-a="del" data-d="${i}" data-j="${j}" aria-label="Verwijderen">×</button></span></div>`).join(''):'<p class="note" style="margin:0">Nog geen trainingen. Voeg er toe of tik op de maan als dit een rustdag is.</p>'}
     <div class="addrow"><select id="addType${i}" aria-label="Training kiezen voor ${dn}">${opts.map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select><button type="button" class="ib pri" data-a="add" data-d="${i}">Toevoegen</button></div>`}</div>`}).join('');
@@ -746,13 +755,13 @@ $('wkmOk').addEventListener('click',()=>{const at=pickAt??S.weeks.length;if(pick
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick()});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!delArm){askConfirm({title:'Week verwijderen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt volledig verwijderd, met alle trainingen die je erin zette.</p><p>Dit kan alleen omdat je nog niets in deze week hebt gedaan. Je kunt de week later opnieuw aanmaken met een weekindeling.</p>`,ok:'Week verwijderen',danger:true},()=>{delArm=true;$('delWeek').click()});return}
-  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.xs,S.ps,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.xs,S.ps,S.tmo,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   S.weeks[w]=null;while(S.weeks.length&&!S.weeks[S.weeks.length-1])S.weeks.pop();
   S.week=S.weeks.length?Math.min(w,S.weeks.length-1):null;openAdd=null;save();render()});
 $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!rwArm){const T=tplById(S.weeks[w].tpl)||S.tpls[0];askConfirm({title:'Week opnieuw opbouwen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt teruggezet naar je weekindeling <b>${esc(T.name)}</b>, met de sets zoals ze nu zijn.</p><p>Trainingen en oefeningen die je in deze week zelf toevoegde of weghaalde, vervallen. Handig als je je weekindeling of sets hebt aangepast.</p>`,ok:'Opnieuw opbouwen'},()=>{rwArm=true;$('resetWeek').click()});return}
   rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=tplDays(T);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
-  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.xs,S.ps,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.xs,S.ps,S.tmo,S.skipPlan,S.log,S.cfok])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
 document.addEventListener('change',e=>{if(e.target.id!=='offNote')return;const w=curW();if(w<0||!S.weeks[w])return;const v=e.target.value.trim();if(v)S.weeks[w].note=v;else delete S.weeks[w].note;save();render()});
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
@@ -866,12 +875,23 @@ function renderActEd(){const a=actById(edK.id);if(!a)return closeEd();const sc=$
     <div class="logset"><span class="iclab">Gegevens na afloop${a.lg?'':' <small>(automatisch)</small>'}</span><div class="seg3" role="group" aria-label="Gegevens na afloop">${[['dist','Afstand en tijd'],['time','Enkel tijd'],['none','Niets']].map(([v,l])=>`<button type="button" data-a="alg" data-act="${id}" data-v="${v}" aria-pressed="${logMode(a)===v}">${l}</button>`).join('')}</div></div>
     ${shown.map(f=>`<div class="flw"><button type="button" class="ib rmf" data-a="rmf" data-act="${id}" data-f2="${f[0]}" aria-label="${f[1]} verwijderen" title="Veld verwijderen">×</button><label class="fl">${f[1]}${f[3]==='textarea'?`<textarea id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" rows="3" placeholder="${f[2]}">${esc(a[f[0]])}</textarea>`:`<input type="text" id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" value="${esc(a[f[0]])}" placeholder="${f[2]}">`}</label></div>`).join('')}
     ${a.club||actOpen.has(a.id+':club')?`<div class="flw"><button type="button" class="ib rmf" data-a="rmf" data-act="${id}" data-f2="club" aria-label="Sportclub verwijderen" title="Veld verwijderen">×</button><label class="fl">Sportclub</label>${CAL.clubSel(a.club,a.id)}</div>`:''}
-    <div class="addf">${a.club||actOpen.has(a.id+':club')?'':`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="club">+ Sportclub</button>`}${hidden.map(f=>`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="${f[0]}">+ ${f[1]}</button>`).join('')}
+    ${a.tm||actOpen.has(a.id+':tm')?tmEditor(a):''}
+    <div class="addf">${a.tm||actOpen.has(a.id+':tm')?'':`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="tm">+ Vaste uren</button>`}${a.club||actOpen.has(a.id+':club')?'':`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="club">+ Sportclub</button>`}${hidden.map(f=>`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="${f[0]}">+ ${f[1]}</button>`).join('')}
       <label class="chk planchk"><input type="checkbox" data-act="${id}" data-p="on" ${a.plan?.on?'checked':''}>Schema over weken</label></div>
     ${a.plan?.on?planEditor(a):''}
   </div>
   <div class="card">${a._new?'<button type="button" class="ib" data-a="cancelnew">Annuleren</button>':`<button type="button" class="ib del" data-a="adel" data-act="${id}">Activiteit verwijderen</button>`}</div>`;
   $('fsEd').querySelector('.fs-body').scrollTop=sc}
+// vaste uren: dagen aanduiden, per dag een begin- en einduur
+function tmEditor(a){const T=a.tm||{},id=esc(a.id);return `<div class="flw"><button type="button" class="ib rmf" data-a="rmf" data-act="${id}" data-f2="tm" aria-label="Vaste uren verwijderen" title="Veld verwijderen">×</button><span class="iclab">Vaste uren</span>
+  <div class="wkpk tmd" role="group" aria-label="Dagen met een vast uur">${DAYS.map((d,i)=>`<button type="button" data-tmd="${i}" aria-pressed="${!!T[i]}" aria-label="${d}">${d.slice(0,2).toLowerCase()}</button>`).join('')}</div>
+  ${DAYS.map((d,i)=>T[i]?`<div class="tmr"><b>${d}</b><input type="time" data-tmi="${i}" data-k="0" value="${esc(T[i][0]||'')}" aria-label="${d}, van"><span aria-hidden="true">–</span><input type="time" data-tmi="${i}" data-k="1" value="${esc(T[i][1]||'')}" aria-label="${d}, tot"><small>${T[i][0]&&tmMin(T[i])?fDur(tmMin(T[i])*60):''}</small></div>`:'').join('')||'<p class="note" style="margin:8px 0 0">Tik op de dagen waarop dit op een vast uur is.</p>'}</div>`}
+const tmList=a=>DAYS.map((d,i)=>timeOf(a,i)?`${d.slice(0,2).toLowerCase()}\u00a0${tmTxt(timeOf(a,i)).replace(' – ','\u2060–\u2060')}`:'').filter(Boolean).join(' · ');
+$('fsBody').addEventListener('click',e=>{const b=e.target.closest('[data-tmd]');if(!b||edK?.type!=='act')return;const a=actById(edK.id),i=b.dataset.tmd;a.tm=a.tm||{};
+  if(a.tm[i])delete a.tm[i];else{const o=Object.values(a.tm).find(v=>v?.[0]);a.tm[i]=o?o.slice():['20:00','21:00']}actOpen.add(a.id+':tm');save();renderEd()});
+$('fsBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.tmi===undefined||edK?.type!=='act')return;const a=actById(edK.id),v=a.tm[t.dataset.tmi];v[+t.dataset.k]=t.value;save();
+  // niet hertekenen: op iPhone zou de tijdkiezer dan sluiten
+  const q=t.closest('.tmr').querySelector('small');q.textContent=v[0]&&tmMin(v)?fDur(tmMin(v)*60):''});
 // Fitness is een bijzondere activiteit: met sets en oefeningen
 function renderGymEd(){const B=$('fsEd').querySelector('.fs-body'),sc=B.scrollTop;$('fsTitle').textContent='Fitness';
   $('fsBody').innerHTML=`<div class="card"><h3>Sportclub</h3>${CAL.clubSel(S.gym.club,'gym')}</div>
@@ -895,7 +915,7 @@ function renderActsAdmin(){
   $('admActs').innerHTML=S.acts.map((a,j)=>`<div class="card actc" data-j="${j}"><button type="button" class="dh" aria-label="${esc(a.n)} verslepen" title="Verslepen">${DRAG_ICON}</button>
     <button type="button" class="setopen" data-a="aedit" data-act="${esc(a.id)}" aria-label="${esc(a.n)} bewerken">
       <span class="acticon" aria-hidden="true">${icSvg(actIc(a),26)}</span>
-      <span class="setm"><b>${esc(a.n)}</b>${a.s?`<small>${esc(a.s)}</small>`:''}${a.plan?.on?`<span class="setnames">Schema over ${esc(a.plan.weeks||12)} weken</span>`:''}${CAL.clubBy(a.club)?`<span class="setnames clb">${CAL.I.club}${esc(CAL.clubBy(a.club).n)}</span>`:''}</span>
+      <span class="setm"><b>${esc(a.n)}</b>${a.s?`<small>${esc(a.s)}</small>`:''}${tmList(a)?`<span class="setnames clb">${CLOCK}${esc(tmList(a))}</span>`:''}${a.plan?.on?`<span class="setnames">Schema over ${esc(a.plan.weeks||12)} weken</span>`:''}${CAL.clubBy(a.club)?`<span class="setnames clb">${CAL.I.club}${esc(CAL.clubBy(a.club).n)}</span>`:''}</span>
       <span class="setedit" aria-hidden="true">${PEN}</span></button></div>`).join('');
   if(edK?.type==='act')renderActEd();
   $('actTrashCard').hidden=true;updTrBtn('act');
@@ -1091,13 +1111,13 @@ function runStop(){const r=S.run,t=runT(),sec=runSec();if(!t){runWipe();return}
 function openRun(){if(!runT())return;arOpen=true;$('arun').hidden=false;document.body.classList.add('modal-open','wo-open');drawRun();$('arun').querySelector('.wo-x').focus()}
 function closeRun(){if(!arOpen)return;arOpen=false;$('arun').hidden=true;$('arun').innerHTML='';document.body.classList.remove('modal-open','wo-open')}
 // de ring loopt vol tot je doel in tijd, of anders tot je tijd van vorige keer
-function runGoal(t){const r=S.run,a=actById(t.act),g=planVal(a,r.w,r.i),P=prevLog(t.act,t.id);return g&&a.plan?.unit==='min'?g*60:P?.s||0}
+function runGoal(t){const r=S.run,a=actById(t.act),g=planVal(a,r.w,r.i),P=prevLog(t.act,t.id);return g&&a.plan?.unit==='min'?g*60:tmMin(timeOf(a,r.i,t.id))*60||P?.s||0}
 function drawRun(){if(!arOpen)return;const r=S.run,t=runT();if(!t){closeRun();return}const a=actById(t.act),d=dayDate(r.w,r.i),P=prevLog(t.act,t.id),parts=actParts(a),goal=planVal(a,r.w,r.i),club=CAL.clubBy(a.club);
   $('arun').innerHTML=`<div class="wo-top"><button type="button" class="wo-x" data-ar="close" aria-label="Scherm sluiten, de timer loopt door"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="wo-title"><small>${DAYS[r.i]} ${d.getDate()} ${MON[d.getMonth()]}</small><b><span>${esc(t.t)}</span></b></div><span></span></div>
     ${demo?'<p class="wo-test">Testmodus: dit telt niet mee</p>':''}
     <div class="ar-body"><div class="ar-in"><div class="ar-ring${r.t0?' on':''}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" class="bg"/><circle cx="100" cy="100" r="92" class="fg" id="arFg" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/></svg><span class="ar-ic">${icSvg(actIc(a),58)}</span><b class="ar-t" data-runclock role="timer">${fClock(runSec())}</b><small>${r.t0?'Bezig':'Gepauzeerd'}</small></div>
-      <div class="ar-inf">${goal&&a.plan?.unit!=='min'||goal?`<p><span>Doel</span><b>${esc(String(goal).replace('.',','))} ${esc(a.plan.unit||'km')}</b></p>`:''}${P?`<p><span>Vorige keer</span><b>${esc(logText(a,P)||'gedaan')}</b></p>`:''}${club?`<p><span>Sportclub</span><b>${esc(club.n)}</b></p>`:''}</div>
+      <div class="ar-inf">${timeOf(a,r.i,t.id)?`<p><span>Uur</span><b>${esc(tmTxt(timeOf(a,r.i,t.id)))}</b></p>`:''}${goal&&a.plan?.unit!=='min'||goal?`<p><span>Doel</span><b>${esc(String(goal).replace('.',','))} ${esc(a.plan.unit||'km')}</b></p>`:''}${P?`<p><span>Vorige keer</span><b>${esc(logText(a,P)||'gedaan')}</b></p>`:''}${club?`<p><span>Sportclub</span><b>${esc(club.n)}</b></p>`:''}</div>
       ${parts.length?`<ol class="ar-list">${parts.filter(x=>x[1]).map(x=>`<li><b>${esc(x[0])}</b><small>${esc(x[1])}</small></li>`).join('')}</ol>${parts.filter(x=>!x[1]).map(x=>`<p class="ar-note">${esc(x[0])}</p>`).join('')}`:a.d?`<p class="ar-note">${nl2(a.d)}</p>`:''}
       <button type="button" class="wo-rm" data-ar="wipe">Stoppen zonder te bewaren</button></div></div>
     <div class="ar-bot"><button type="button" class="wostart tick" data-ar="pause">${r.t0?PAUSE_IC+'Pauze':PLAY_IC+'Verder'}</button><button type="button" class="wostart stop" data-ar="stop">${STOP_IC}Stop</button></div>`;
@@ -1114,8 +1134,25 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&arOpen&&$('cfModal').hidden&
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickRun()});
 onDays('click',e=>{const b=e.target.closest('[data-actdo]');if(!b)return;const [w,i]=ctx(b),tid=b.closest('.task').dataset.tid,t=findT(w,i,tid),a=b.dataset.actdo;if(!t)return;
   if(a==='start')demoGuard(()=>runStart(w,i,tid));if(a==='open')openRun();if(a==='stop')runStop();
+  if(a==='time')openTm(w,i,tid);
   if(a==='untick'){setTick(t.id,t.act,false);render()}
   if(a==='tick'){setTick(t.id,t.act,true);render();if(logMode(actById(t.act))!=='none')setTimeout(()=>openLog(w,i,tid,true),150)}});
+// ---------- Uur van een activiteit op één dag ----------
+let tmc=null;const DLOW=DAYS.map(d=>d.toLowerCase());
+function openTm(w,i,tid){const t=findT(w,i,tid),a=actById(t?.act);if(!a)return;const v=timeOf(a,i,t.id)||['',''],fix=!!a.tm?.[i],d=dayDate(w,i);tmc={w,i,id:t.id,act:a.id,every:!fix};
+  $('tmTitle').textContent='Uur van '+a.n;$('tmSub').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}`;
+  $('tmBody').innerHTML=`<div class="evd"><label class="fl">Van<input type="time" id="tmA" value="${esc(v[0])}"></label><label class="fl">Tot<input type="time" id="tmB" value="${esc(v[1]||'')}"></label></div><p class="note" id="tmLen"></p>
+    <div class="seg3" role="group" aria-label="Geldt voor">${[[0,'Enkel deze keer'],[1,`Elke ${DLOW[i]}`]].map(([k,l])=>`<button type="button" data-ev="${k}" aria-pressed="${+tmc.every===k}">${l}</button>`).join('')}</div>
+    ${timeOf(a,i,t.id)?'<button type="button" class="linkb" data-tmno style="margin-top:14px">Geen uur</button>':''}`;
+  $('tmModal').hidden=false;document.body.classList.add('modal-open');tmLen()}
+function tmLen(){const a=$('tmA').value,b=$('tmB').value,m=a&&b?tmMin([a,b]):0;$('tmLen').textContent=m?fDur(m*60):'';$('tmOk').disabled=!a}
+function closeTm(){$('tmModal').hidden=true;tmc=null;document.body.classList.remove('modal-open')}
+function saveTm(v){if(!tmc)return;const a=actById(tmc.act);if(tmc.every){a.tm=a.tm||{};if(v)a.tm[tmc.i]=v;else delete a.tm[tmc.i];delete S.tmo[tmc.id]}else S.tmo[tmc.id]=v||0;save();closeTm();render()}
+$('tmBody').addEventListener('input',tmLen);
+$('tmBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!tmc)return;if(b.dataset.ev!==undefined){tmc.every=b.dataset.ev==='1';$('tmBody').querySelectorAll('[data-ev]').forEach(x=>x.setAttribute('aria-pressed',x===b))}if(b.dataset.tmno!==undefined)saveTm(null)});
+$('tmOk').addEventListener('click',()=>{const a=$('tmA').value,b=$('tmB').value;if(a)saveTm(b?[a,b]:[a])});
+$('tmCancel').addEventListener('click',closeTm);$('tmClose').addEventListener('click',closeTm);$('tmModal').addEventListener('click',e=>{if(e.target===$('tmModal'))closeTm()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmModal').hidden)closeTm()});
 // ---------- Focusmodus: één oefening per scherm ----------
 let wo=null,woRestT=null;
 const woT=()=>wo&&findT(wo.w,wo.i,wo.tid);
@@ -1340,8 +1377,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('musModal').hidden)closeM
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b)return;e.preventDefault();openMus(+b.dataset.mf,!!b.dataset.edit)});
 
 // Brug voor stats.js
-window.TA={get S(){return S},dayDate,LB,actById,actIc,icSvg,AI,setById,esc,RT,DAYS,MON,ymd,dm,mondayOf,parseD,openLog,page,planVal,isRw,PEN,nf,fDist,fDur,fClock,fPace,logK,logMode,logText,tasksFor,save,askConfirm,askConf,isDone,renderEd,closeEd,edClub:()=>edK?.type==='club'?CAL.clubBy(edK.id):null,
-  goDay(d){const t=new Date();t.setHours(0,0,0,0);dayOff=Math.round((d-t)/864e5);openAdd=null;location.hash='#vandaag';render()}};
+window.TA={get S(){return S},dayDate,LB,actById,actIc,icSvg,AI,setById,esc,RT,DAYS,MON,ymd,dm,mondayOf,parseD,openLog,page,planVal,isRw,PEN,nf,fDist,fDur,fClock,fPace,logK,logMode,logText,tasksFor,timeTxt:(t,i)=>{const v=t.act&&timeOf(actById(t.act),i,t.id);return v?tmTxt(v):''},save,askConfirm,askConf,isDone,renderEd,closeEd,edClub:()=>edK?.type==='club'?CAL.clubBy(edK.id):null,
+  goDay(d){d=new Date(d);d.setHours(0,0,0,0);const t=new Date();t.setHours(0,0,0,0);dayOff=Math.round((d-t)/864e5);openAdd=null;location.hash='#vandaag';render()}};
 CAL.init();
 // ---------- Werkmodus en testmodus ----------
 document.body.classList.toggle('demo',demo);$('demoBar').hidden=!demo;

@@ -928,7 +928,7 @@ body.wo-open{overflow:hidden}
 .wkd i u{text-decoration:none;font-weight:500;margin-left:3px}.wkd.blk{background:var(--cantbg);border-color:transparent}.wkd.blk i{color:var(--cant)}
 #wkmCal:empty{display:none}#wkmDrop{margin:0 0 8px}#wkmDrop[hidden]{display:none}
 /* popup toevoegen */
-#evBody .fl{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute);margin-top:10px}#evBody .fl input{font:inherit;font-size:16px;font-weight:500;color:var(--ink);min-height:46px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);width:100%;-webkit-appearance:none;appearance:none}
+#evBody .fl,#tmBody .fl{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute);margin-top:10px}#evBody .fl input,#tmBody .fl input{font:inherit;font-size:16px;font-weight:500;color:var(--ink);min-height:46px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);width:100%;-webkit-appearance:none;appearance:none}
 .evd{display:grid;grid-template-columns:1fr 1fr;gap:10px}#evLen{margin:6px 0 0}.lgq.evq{justify-content:flex-start;margin-top:8px}.evq .chip{min-height:36px}
 /* sportclubs en fitness */
 .sech{font-size:20px;margin:28px 0 6px}
@@ -999,3 +999,14 @@ select[data-clubfor],.gcr select{font:inherit;font-size:16px;min-height:46px;wid
 .runpill{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:9px;min-height:50px;max-width:calc(100vw - 32px);padding:0 20px 0 16px;border-radius:25px;border:0;background:var(--ink);color:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.28);cursor:pointer;font-size:15px}.runpill[hidden]{display:none}.runpill b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.runpill span{font-weight:700;font-variant-numeric:tabular-nums}.runpill small{opacity:.75}.runpill svg{flex:none}.runpill:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.rec{animation:none}.ar-ring .fg{transition:none}}
 .auntick{justify-self:start;color:var(--mute);min-height:32px;margin:0}.actt.done .gsum{margin-bottom:0}
+/* uren van activiteiten */
+.atime{display:inline-flex;align-items:center;gap:6px;min-height:34px;margin:6px 0 2px;padding:0 12px 0 9px;border-radius:17px;border:0;background:color-mix(in srgb,var(--blue) 14%,var(--bg));color:var(--blue);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;cursor:pointer}.atime:focus-visible{outline:3px solid var(--or);outline-offset:2px}.actt.done .atime{background:none;padding:0;min-height:28px;color:var(--mute);font-weight:600;font-size:14px}
+.atadd{display:block;min-height:30px;margin:0}
+.tmi{display:flex!important;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.tmi svg{width:14px;height:14px;flex:none}
+.wkpk.tmd button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tmr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;margin-top:10px}.tmr b{font-size:15px}.tmr small{grid-column:2/-1;color:var(--mute);margin-top:-4px;font-size:12px}.tmr small:empty{display:none}.tmr input{font:inherit;font-size:16px;font-weight:600;min-height:44px;width:112px;padding:6px 8px;text-align:center;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);-webkit-appearance:none;appearance:none;font-variant-numeric:tabular-nums}
+#tmBody .seg3{margin-top:14px}#tmLen{margin:6px 0 0;min-height:1.4em}#tmBody input[type=time]{text-align:center}
+.flw>.iclab{margin-top:12px}
+.tmr input::-webkit-calendar-picker-indicator{display:none}.it .tmi,.wi .tmi{color:var(--mute)!important}
+.tmr{gap:7px}.tmr input{width:98px;padding:6px 4px}@media(max-width:380px){.tmr input{width:90px;font-size:16px}.tmr b{font-size:13px}.tmr{gap:5px}}
+.logset .seg3 button{flex:1 1 auto;padding:0 6px}

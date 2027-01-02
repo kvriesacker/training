@@ -75,3 +75,6 @@ De lijst bovenaan het trainingsscherm groepeert oefeningen per lichaamsdeel (`RE
 
 ## Activiteiten met timer
 Op Vandaag hebben activiteiten Start en Afvinken. De lopende timer staat in `S.run = {w, i, tid, id, act, t0, acc}` (`t0` = 0 bij pauze) en loopt door na herladen. Stop vinkt af, bewaart de tijd in `S.log` en opent de popup voor afstand en tijd.
+
+## Vaste uren
+Een activiteit kan per weekdag een begin- en einduur hebben: `a.tm = {3: ['20:00', '22:00']}` (0 = maandag). `S.tmo[taak]` is een ander uur voor één keer (0 = geen uur). De app toont het uur op Vandaag, Weken, Kalender en in de weekindeling, en meldt een afspraak uit de kalender op hetzelfde moment.
