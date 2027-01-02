@@ -72,3 +72,6 @@ Instellingen > Modus. Werkmodus gebruikt `training-v1`. Testmodus gebruikt een a
 
 ## Lichaamsdelen tijdens de training
 De lijst bovenaan het trainingsscherm groepeert oefeningen per lichaamsdeel (`REG` in `app.js`) op basis van de hoofdspieren. Elk lichaamsdeel heeft een vaste kleur (`--r-…` in `styles.css`); een oefening kan er meer dan één hebben.
+
+## Activiteiten met timer
+Op Vandaag hebben activiteiten Start en Afvinken. De lopende timer staat in `S.run = {w, i, tid, id, act, t0, acc}` (`t0` = 0 bij pauze) en loopt door na herladen. Stop vinkt af, bewaart de tijd in `S.log` en opent de popup voor afstand en tijd.

@@ -2,7 +2,7 @@
 // Je eigen gegevens worden hier nooit gewijzigd; de kopie staat apart in 'training-demo'.
 // DEMOX zoekt wat je in testmodus op je eigen weken afvinkte en kan het meenemen naar je eigen gegevens.
 window.DEMO=function(R,H){
-  const N=130,DAY=864e5,S=JSON.parse(JSON.stringify(R));delete S.seen;let r=20270102;const rnd=()=>(r=(r*16807)%2147483647)/2147483647,pick=L=>L[Math.floor(rnd()*L.length)],rr=(a,b)=>a+rnd()*(b-a),r1=x=>Math.round(x*10)/10;
+  const N=130,DAY=864e5,S=JSON.parse(JSON.stringify(R));delete S.seen;delete S.run;let r=20270102;const rnd=()=>(r=(r*16807)%2147483647)/2147483647,pick=L=>L[Math.floor(rnd()*L.length)],rr=(a,b)=>a+rnd()*(b-a),r1=x=>Math.round(x*10)/10;
   // 1. eigen weken opschuiven, zodat er plaats is voor de testweken
   const sh=o=>{const n={};for(const k in o||{})n[k.replace(/^w(\d+)/,(_,w)=>'w'+(+w+N))]=o[k];return n};
   ['checks','kg','rate','log','extra','rm','skip','rmTasks','addEx','xs','ps','skipPlan','hist','cfok'].forEach(k=>S[k]=sh(S[k]));

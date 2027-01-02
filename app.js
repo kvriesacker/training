@@ -235,6 +235,9 @@ function weekStats(w){
 function dayDone(w,i){const T=tasksFor(w,i),req=T.filter(t=>!t.o&&!t.extra);return req.length?req.every(t=>isDone(t,w)):T.some(t=>isDone(t,w))}
 function isHidden(w,i){const t=new Date();t.setHours(0,0,0,0);return !!S.skip[`w${w}d${i}`]||(dayDate(w,i)<t&&dayDone(w,i))}
 let openAdd=null;
+const PLAY_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',STOP_IC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>',PAUSE_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>',TICK_IC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// uitleg met regels 'naam · details' wordt een lijstje oefeningen
+const actParts=a=>{const L=String(a?.d||'').split('\n').map(x=>x.trim()).filter(Boolean);return L.length>1&&L.filter(x=>x.includes('·')).length>=L.length/2?L.map(x=>{const k=x.indexOf('·');return k<0?[x,'']:[x.slice(0,k).trim(),x.slice(k+1).trim()]}):[]};
 const taskBad=(t,w,i)=>{if(tStarted(t,w))return '';const y=CAL.whyClub(tType(t),dayDate(w,i));return y?`<small class="tbad">${CAL.I.ban}${esc(y)}</small>`:''};
 function taskHTML(t,w,i){
   const rm=t.pl?`<button type="button" class="rmtask rmpl" data-act="${esc(t.act)}" aria-label="${esc(t.t)} verwijderen">×</button>`:t.extra?`<button type="button" class="rmtask" data-dk="w${w}d${i}" data-n="${t.n}" aria-label="${esc(t.t)} verwijderen">×</button>`:`<button type="button" class="rmtask rmplan" data-u="${t.u}" aria-label="${esc(t.t)} uit deze week verwijderen">×</button>`;
@@ -248,9 +251,15 @@ function taskHTML(t,w,i){
     ${ex.length?`<button type="button" class="wostart${a?' cont':''}" data-tid="${t.tid}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${b&&a===b?'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'}</svg>${b&&a===b?'Training bekijken':a?'Verder gaan':'Start training'}</button>`:''}
     ${!ex.length?`<div class="glinks">${(S.rm[t.key]||[]).length?`<button type="button" class="restore" data-key="${t.key}">Verwijderde oefeningen terugzetten (${S.rm[t.key].length})</button>`:''}<button type="button" class="restore addex" data-key="${t.key}">+ Oefeningen toevoegen</button></div>`:''}
     </div>`}
-  const on=!!S.checks[t.id];
-  return `<div class="task${on?' done':''}" data-tid="${t.tid}">
-    <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${t.act?`<span class="tic">${icSvg(actIc(actById(t.act)),18)}</span>`:''}${esc(t.t)}${tag}</b><small>${esc(t.s)}</small>${taskBad(t,w,i)}</label>${rm}</div>${on&&t.act?logLine(t):''}${t.d||''}</div>`;
+  // activiteit: zelfde opbouw als fitness, met een timer en een knop om meteen af te vinken
+  const on=!!S.checks[t.id],a=actById(t.act),P=prevLog(t.act,t.id),run=S.run?.id===t.id,club=CAL.clubBy(a?.club),parts=actParts(a);
+  const inf=parts.length?`<p class="gnames">${parts.filter(x=>x[1]).map(x=>esc(x[0])).join(' · ')}</p>`:'',pv=P?`<p class="aprev"><span>Vorige keer</span><b>${esc(logText(a,P)||'gedaan')}</b></p>`:'',cl=club&&!taskBad(t,w,i)?`<p class="aclub">${CAL.I.club}${esc(club.n)}</p>`:'';
+  return `<div class="task gym actt${on?' done':''}${run?' run':''}" data-tid="${t.tid}">
+    <div class="row ghead"><div class="gh"><b>${esc(t.t)}${tag}</b>${t.s?`<small>${esc(t.s)}</small>`:''}${taskBad(t,w,i)}</div>${rm}</div>
+    <div class="gsum"><div class="gfig" aria-hidden="true"><span class="actpic">${icSvg(actIc(a),38)}</span></div><div class="gmid">${on?(logLine(t)||'<p class="adone">Gedaan</p>')+'<button type="button" class="linkb auntick" data-actdo="untick">Toch niet gedaan</button>':inf+pv+cl||'<p class="gnames">Start de timer, of vink meteen af als je klaar bent.</p>'}</div></div>
+    ${!parts.length&&t.d&&!on?t.d:''}
+    ${on&&!run?'':`<div class="abtns">${run?`<button type="button" class="wostart live" data-actdo="open"><i class="rec${S.run.t0?'':' off'}"></i><span data-runclock>${fClock(runSec())}</span><small>${S.run.t0?'Bezig':'Pauze'}</small></button><button type="button" class="wostart stop" data-actdo="stop">${STOP_IC}Stop</button>`
+      :`<button type="button" class="wostart" data-actdo="start">${PLAY_IC}Start</button><button type="button" class="wostart tick" data-actdo="tick">${TICK_IC}Afvinken</button>`}</div>`}</div>`;
 }
 function logLine(t){const a=actById(t.act),L=S.log[t.id],m=logMode(a);if(!L&&m==='none')return '';
   return L?`<button type="button" class="logline" data-log="${esc(t.tid)}" aria-label="Gegevens van ${esc(t.t)} aanpassen"><b>${esc(logText(a,L)||'Opmerking')}</b>${L.note?`<small>${esc(L.note)}</small>`:''}<span aria-hidden="true">${PEN}</span></button>`
@@ -408,7 +417,7 @@ function prevLog(act,key){const o=x=>{const m=/^w(\d+)d(\d+)/.exec(x);return m?m
   for(const k in S.log){if(k===key||!S.checks[k])continue;const L=S.log[k];if(L.a===act&&o(k)<=o(key)&&o(k)>bo){bo=o(k);best=L}}return best}
 function openLog(w,i,tid,fresh){const t=findT(w,i,tid);if(!t||!t.act)return;const a=actById(t.act),L=S.log[t.id],P=prevLog(t.act,t.id),K=logK(a),d=dayDate(w,i);
   const goal=planVal(a,w,i),gu=a.plan?.unit||'km';lgc={w,i,tid,id:t.id,act:t.act,fresh:!!fresh&&!L,hr:!!L?.hr||(!L&&!!P?.hr),note:!!L?.note,dist:logMode(a)==='dist'||!!L?.km};
-  const km=L?L.km:goal&&gu==='km'?goal:null,sec=L?L.s:goal&&gu==='min'?goal*60:null,u=v=>K.u==='m'?Math.round(v*1000):Math.round(v*100)/100;
+  const km=L&&(fresh!=='stop'||L.km)?L.km:goal&&gu==='km'?goal:null,sec=L?L.s:goal&&gu==='min'?goal*60:null,u=v=>K.u==='m'?Math.round(v*1000):Math.round(v*100)/100;
   $('lgTitle').innerHTML=`<span class="acticon">${icSvg(actIc(a),22)}</span>${esc(a.n)}`;
   $('lgSub').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}${goal?' · doel '+String(goal).replace('.',',')+' '+gu:''}`;
   const H=sec?Math.floor(sec/3600):'',M=sec?Math.floor(sec%3600/60):'',X=sec?Math.round(sec%60):'';
@@ -423,7 +432,7 @@ function openLog(w,i,tid,fresh){const t=findT(w,i,tid);if(!t||!t.act)return;cons
     <div class="lgopt"><div id="lgHrW" ${lgc.hr?'':'hidden'}><label class="fl">Gemiddelde hartslag<span class="iu"><input type="text" inputmode="numeric" maxlength="3" id="lgHr" value="${L?.hr||''}" placeholder="${P?.hr||'bv. 145'}"><em>bpm</em></span></label></div>
       <div id="lgNoW" ${lgc.note?'':'hidden'}><label class="fl">Opmerking<input type="text" id="lgNo" maxlength="120" value="${esc(L?.note||'')}" placeholder="Bv. tegenwind, zware benen"></label></div>
       <div class="lgq">${lgc.hr?'':'<button type="button" class="chip more" data-opt="hr">+ Hartslag</button>'}${lgc.note?'':'<button type="button" class="chip more" data-opt="note">+ Opmerking</button>'}</div></div>`;
-  $('lgSkip').textContent=lgc.fresh?'Overslaan':'Annuleren';$('logModal').hidden=false;document.body.classList.add('modal-open');drawLog()}
+  $('lgSkip').textContent=fresh==='stop'?'Sluiten':lgc.fresh?'Overslaan':'Annuleren';$('logModal').hidden=false;document.body.classList.add('modal-open');drawLog()}
 const lnum=id=>{const e=$(id);if(!e)return 0;const v=parseFloat(String(e.value).replace(',','.'));return isFinite(v)&&v>0?v:0};
 function readLog(){const a=actById(lgc.act),K=logK(a),o={a:lgc.act},k=lnum('lgKm'),s=lnum('lgH')*3600+lnum('lgM')*60+lnum('lgS'),h=lnum('lgHr'),n=($('lgNo')?.value||'').trim();
   if(k)o.km=K.u==='m'?k/1000:k;if(s)o.s=Math.round(s);if(h&&lgc.hr)o.hr=Math.round(h);if(n&&lgc.note)o.note=n;return o}
@@ -670,6 +679,7 @@ function render(){
   if(pg==='weken')renderSchema();
   if(pg==='statistieken')window.STATS?.render();
   if(pg==='kalender')CAL.render();
+  tickRun();
   if(pg==='weekindeling')renderWeekAdmin();
   if(pg==='oefeningen')renderLibAdmin();
   if(pg==='sets')renderSetsAdmin();
@@ -704,7 +714,7 @@ onDays('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('prev')){if(b.disabled)return;const [w,i]=ctx(b),t=findT(w,i,b.closest('.task').dataset.tid),s=b.dataset.s,ex=+b.dataset.e,v=prevKg(s,ex,t),inp=$(`kg-${s}-${ex}`);if(inp){inp.value=v;setKg(s,ex,String(v))}return}
   if(b.classList.contains('skip')){const k=b.dataset.k;if(S.skip[k])delete S.skip[k];else S.skip[k]=1;save();render();return}
-  if(b.classList.contains('wostart')){const [w,i]=ctx(b);demoGuard(()=>openWo(w,i,b.dataset.tid));return}
+  if(b.classList.contains('wostart')&&!b.dataset.actdo){const [w,i]=ctx(b);demoGuard(()=>openWo(w,i,b.dataset.tid));return}
   if(b.classList.contains('gtog')){const k=b.dataset.key,op=!openG.has(k);if(op)openG.add(k);else openG.delete(k);b.setAttribute('aria-expanded',op);b.closest('.task').querySelector('.gymex').hidden=!op;return}
   if(b.classList.contains('tiptog')){S.showTips=!S.showTips;save();render();return}
   if(b.classList.contains('dayall')){const [w,i]=ctx(b),on=!dayAllDone(w,i),g=dayTasks(w,i).find(t=>t.g&&!isDone(t,w));setDayAll(w,i,on);cleanRates();save();render();if(on&&g)setTimeout(()=>openRate(w,i,g.tid),250);return}
@@ -1063,6 +1073,49 @@ $('rateClose').addEventListener('click',closeRate);$('rateSkip').addEventListene
 $('rateModal').addEventListener('click',e=>{if(e.target===$('rateModal'))closeRate()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rateModal').hidden)closeRate()});
 
+// ---------- Activiteit met timer: starten, pauzeren en stoppen ----------
+// S.run = {w,i,tid,id,act,t0 (start van dit stuk, 0 = pauze), acc (ms van vorige stukken)}
+const runT=()=>{const r=S.run;if(!r)return null;const t=S.weeks[r.w]?findT(r.w,r.i,r.tid):null;return t&&t.id===r.id&&t.act?t:null};
+function runSec(){const r=S.run;return r?Math.max(0,Math.round((r.acc+(r.t0?Date.now()-r.t0:0))/1000)):0}
+let runTick=null,arOpen=false;
+function setTick(id,act,on){if(on){S.checks[id]=1;const a=actById(act);if(a)S.nm.a[act]=[a.n,actIc(a)]}else delete S.checks[id];save()}
+function runStart(w,i,tid){const t=findT(w,i,tid);if(!t?.act)return;if(S.run&&S.run.id!==t.id&&runT()){const n=runT().t;
+    askConfirm({title:`${n} loopt nog`,body:`<p>De timer van ${esc(n)} staat op ${fClock(runSec())}. Stop die eerst voor je iets anders start.</p>`,ok:'Naar '+n},()=>openRun());return}
+  if(S.run?.id!==t.id)S.run={w,i,tid,id:t.id,act:t.act,t0:Date.now(),acc:0};save();render();openRun()}
+function runPause(){const r=S.run;if(!r)return;if(r.t0){r.acc+=Date.now()-r.t0;r.t0=0}else r.t0=Date.now();save();render();drawRun()}
+function runWipe(){delete S.run;save();closeRun();render()}
+function runStop(){const r=S.run,t=runT(),sec=runSec();if(!t){runWipe();return}
+  if(r.t0){r.acc+=Date.now()-r.t0;r.t0=0;save()}
+  if(sec<60){askConfirm({title:'Al klaar?',body:`<p>De timer liep maar ${sec} seconde${sec===1?'':'n'}.</p>`,ok:'Toch afvinken',no:'Timer wissen'},()=>{delete S.run;setTick(t.id,t.act,true);closeRun();render();if(logMode(actById(t.act))!=='none')openLog(r.w,r.i,r.tid,true)},runWipe);drawRun();render();return}
+  delete S.run;S.log[t.id]={...(S.log[t.id]||{}),a:t.act,s:sec};setTick(t.id,t.act,true);closeRun();render();openLog(r.w,r.i,r.tid,'stop')}
+function openRun(){if(!runT())return;arOpen=true;$('arun').hidden=false;document.body.classList.add('modal-open','wo-open');drawRun();$('arun').querySelector('.wo-x').focus()}
+function closeRun(){if(!arOpen)return;arOpen=false;$('arun').hidden=true;$('arun').innerHTML='';document.body.classList.remove('modal-open','wo-open')}
+// de ring loopt vol tot je doel in tijd, of anders tot je tijd van vorige keer
+function runGoal(t){const r=S.run,a=actById(t.act),g=planVal(a,r.w,r.i),P=prevLog(t.act,t.id);return g&&a.plan?.unit==='min'?g*60:P?.s||0}
+function drawRun(){if(!arOpen)return;const r=S.run,t=runT();if(!t){closeRun();return}const a=actById(t.act),d=dayDate(r.w,r.i),P=prevLog(t.act,t.id),parts=actParts(a),goal=planVal(a,r.w,r.i),club=CAL.clubBy(a.club);
+  $('arun').innerHTML=`<div class="wo-top"><button type="button" class="wo-x" data-ar="close" aria-label="Scherm sluiten, de timer loopt door"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="wo-title"><small>${DAYS[r.i]} ${d.getDate()} ${MON[d.getMonth()]}</small><b><span>${esc(t.t)}</span></b></div><span></span></div>
+    ${demo?'<p class="wo-test">Testmodus: dit telt niet mee</p>':''}
+    <div class="ar-body"><div class="ar-in"><div class="ar-ring${r.t0?' on':''}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" class="bg"/><circle cx="100" cy="100" r="92" class="fg" id="arFg" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/></svg><span class="ar-ic">${icSvg(actIc(a),58)}</span><b class="ar-t" data-runclock role="timer">${fClock(runSec())}</b><small>${r.t0?'Bezig':'Gepauzeerd'}</small></div>
+      <div class="ar-inf">${goal&&a.plan?.unit!=='min'||goal?`<p><span>Doel</span><b>${esc(String(goal).replace('.',','))} ${esc(a.plan.unit||'km')}</b></p>`:''}${P?`<p><span>Vorige keer</span><b>${esc(logText(a,P)||'gedaan')}</b></p>`:''}${club?`<p><span>Sportclub</span><b>${esc(club.n)}</b></p>`:''}</div>
+      ${parts.length?`<ol class="ar-list">${parts.filter(x=>x[1]).map(x=>`<li><b>${esc(x[0])}</b><small>${esc(x[1])}</small></li>`).join('')}</ol>${parts.filter(x=>!x[1]).map(x=>`<p class="ar-note">${esc(x[0])}</p>`).join('')}`:a.d?`<p class="ar-note">${nl2(a.d)}</p>`:''}
+      <button type="button" class="wo-rm" data-ar="wipe">Stoppen zonder te bewaren</button></div></div>
+    <div class="ar-bot"><button type="button" class="wostart tick" data-ar="pause">${r.t0?PAUSE_IC+'Pauze':PLAY_IC+'Verder'}</button><button type="button" class="wostart stop" data-ar="stop">${STOP_IC}Stop</button></div>`;
+  tickRun()}
+function tickRun(){const t=S.run?runT():null,pill=$('runPill');if(S.run&&!t&&S.weeks.length){delete S.run;save()}
+  if(t){const c=fClock(runSec());document.querySelectorAll('[data-runclock]').forEach(x=>{if(x.textContent!==c)x.textContent=c});const f=$('arFg');if(f){const g=runGoal(t),p=g?Math.min(100,runSec()/g*100):0;f.setAttribute('stroke-dasharray',`${p} 100`);f.style.opacity=p?1:0}}
+  const here=t&&page()==='vandaag'&&document.querySelector(`#today .actt.run`);pill.hidden=!t||arOpen||!!here||!!wo;
+  if(!pill.hidden){const k=t.id+!!S.run.t0;if(pill.dataset.k!==k){pill.dataset.k=k;pill.innerHTML=`${icSvg(actIc(actById(t.act)),20)}<b>${esc(t.t)}</b><span data-runclock>${fClock(runSec())}</span>${S.run.t0?'':'<small>pauze</small>'}`}}
+  const on=!!S.run?.t0;if(on&&!runTick)runTick=setInterval(tickRun,1000);if(!on&&runTick){clearInterval(runTick);runTick=null}}
+$('arun').addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b)return;const a=b.dataset.ar;if(a==='close'){closeRun();render()}if(a==='pause')runPause();if(a==='stop')runStop();
+  if(a==='wipe')askConfirm({title:'Stoppen zonder te bewaren?',body:`<p>De timer (${fClock(runSec())}) wordt gewist en de activiteit blijft open staan.</p>`,ok:'Timer wissen',danger:true},runWipe)});
+$('runPill').addEventListener('click',openRun);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&arOpen&&$('cfModal').hidden&&$('logModal').hidden){closeRun();render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickRun()});
+onDays('click',e=>{const b=e.target.closest('[data-actdo]');if(!b)return;const [w,i]=ctx(b),tid=b.closest('.task').dataset.tid,t=findT(w,i,tid),a=b.dataset.actdo;if(!t)return;
+  if(a==='start')demoGuard(()=>runStart(w,i,tid));if(a==='open')openRun();if(a==='stop')runStop();
+  if(a==='untick'){setTick(t.id,t.act,false);render()}
+  if(a==='tick'){setTick(t.id,t.act,true);render();if(logMode(actById(t.act))!=='none')setTimeout(()=>openLog(w,i,tid,true),150)}});
 // ---------- Focusmodus: één oefening per scherm ----------
 let wo=null,woRestT=null;
 const woT=()=>wo&&findT(wo.w,wo.i,wo.tid);
@@ -1074,7 +1127,7 @@ const rateOk=(t,e)=>exSetsDone(t,e)[0]>=planSets(wo.w,e,t);
 function dropXs(t){const X=S.xs[t.key];if(!X)return;let ch=false;for(const e in X){const p=planSets(wo.w,+e,t);let d=0;for(let k=p;k<p+X[e];k++)if(S.checks[sid(t.key,+e,k)])d=k-p+1;if(d!==X[e]){ch=true;if(d)X[e]=d;else delete X[e]}}if(!Object.keys(X).length){delete S.xs[t.key];ch=true}if(ch)save()}
 function nextOpen(t,j){const ex=exOf(t),n=ex.length;for(let d=1;d<n;d++){const k=(j+d)%n,[c,m]=exSetsDone(t,ex[k]);if(c<m)return k}return -1}
 function firstOpen(t){const ex=exOf(t);const j=ex.findIndex(e=>{const [c,n]=exSetsDone(t,e);return c<n});return j<0?0:j}
-function openWo(w,i,tid){if(cleanRates())save();wo={w,i,tid,j:0,was:false};const t=woT();if(!t)return;wo.j=firstOpen(t);wo.was=isDone(t,w);
+function openWo(w,i,tid){if(cleanRates())save();wo={w,i,tid,j:0,was:false};const t=woT();if(!t){wo=null;return}wo.j=firstOpen(t);wo.was=isDone(t,w);
   $('wo').hidden=false;$('wo').classList.add('pills');document.body.classList.add('modal-open','wo-open');renderWo();$('wo').querySelector('.wo-x').focus()}
 function closeWo(fin){if(!wo)return;const {w,i,tid,was}=wo,t=woT();if(t)dropXs(t);stopRest();wo=null;$('wo').hidden=true;$('wo').innerHTML='';document.body.classList.remove('modal-open','wo-open');render();
   if(t&&!was&&isDone(t,w))setTimeout(()=>openRate(w,i,tid),200)}
