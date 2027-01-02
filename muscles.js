@@ -12,11 +12,12 @@ const pid=a=>'f'+String(a).replace('-','m');
 const M='transform="scale(-1,1)"';
 // welke tekenpaden horen bij de gekozen groepen
 function paths(list,side){const o=new Set();(list||[]).forEach(k=>(GK[k]?.[side]||[]).forEach(p=>o.add(p)));return o}
-function view(side,P,Sx,tx,pick){const src=D[side];let h=`<g transform="translate(${tx} 0)">`;
+const heatOf=(side,k,H)=>{let v=0;G.forEach(g=>{if(g[side].includes(k))v=Math.max(v,H[g.k]||0)});return v};
+function view(side,P,Sx,tx,pick,heat){const src=D[side];let h=`<g transform="translate(${tx} 0)">`;
   h+=`<ellipse class="mf-sk" cx="0" cy="20" rx="14" ry="18"/>`;
   for(const t of ['',M])h+=`<path class="mf-sk" ${t} d="${D.sil}"/><path class="mf-ov" ${t} fill="url(#skg)" d="${D.sil}"/>`;
-  for(const k in src){const [d,fib,ang]=src[k],c=P.has(k)?'mf-pr':Sx.has(k)?'mf-se':'mf-mu';
-    for(const t of ['',M]){h+=`<path class="${c}${pick?' mf-hit':''}" ${t} ${pick?`data-g="${P2G[side][k]}"`:''} d="${d}"/><path class="mf-ov${c==='mf-mu'?' g':''}" ${t} fill="url(#${pid(ang)})" d="${d}"/><path class="mf-ov" ${t} fill="url(#shd)" d="${d}"/>`;
+  for(const k in src){const [d,fib,ang]=src[k],c=P.has(k)?'mf-pr':Sx.has(k)?'mf-se':'mf-mu',hv=heat?heatOf(side,k,heat):0;
+    for(const t of ['',M]){h+=`<path class="${c}${pick?' mf-hit':''}" ${t} ${pick?`data-g="${P2G[side][k]}"`:''} ${hv?`style="fill:color-mix(in srgb,#d63b2f ${Math.round(hv*100)}%,var(--card))"`:''} d="${d}"/><path class="mf-ov${c==='mf-mu'?' g':''}" ${t} fill="url(#${pid(ang)})" d="${d}"/><path class="mf-ov" ${t} fill="url(#shd)" d="${d}"/>`;
       fib.forEach(f=>h+=`<path class="mf-fb" ${t} d="${f}"/>`)}}
   h+=side==='F'?'<path class="mf-ln" d="M0 98 L0 180"/>':'<path class="mf-ln" d="M0 44 L0 172"/>';
   return h+'</g>'}
@@ -30,7 +31,7 @@ function svg(prim,sec,opts={}){ensureDefs();prim=prim||[];sec=(sec||[]).filter(k
   let z=[-2,394,74]; // y-van, y-tot, halve breedte
   if(opts.crop!==false&&y0<1e9){if(y0>=150)z=[150,392,52];else if(y1<=244)z=[-2,246,74]}
   const W=z[2]*2,gap=opts.gap??16,tw=V.length*W+(V.length-1)*gap,H=z[1]-z[0];
-  let g='';V.forEach((v,i)=>g+=view(v[0],v[1],v[2],z[2]+i*(W+gap),opts.pick));
+  let g='';V.forEach((v,i)=>g+=view(v[0],v[1],v[2],z[2]+i*(W+gap),opts.pick,opts.heat));
   const lab=opts.labels&&V.length?V.map((v,i)=>`<text class="mf-t" x="${z[2]+i*(W+gap)}" y="${z[1]+14}" text-anchor="middle">${v[0]==='F'?'Voorkant':'Achterkant'}</text>`).join(''):'';
   const cid='mfc'+(++svg.n);const t=opts.title?`<title>${opts.title}</title>`:'';
   return `<svg class="mf" viewBox="0 ${z[0]} ${tw} ${H+(lab?20:0)}" role="img" aria-label="${opts.title||'Getrainde spieren'}">${t}<clipPath id="${cid}"><rect x="0" y="${z[0]}" width="${tw}" height="${H}"/></clipPath><g clip-path="url(#${cid})">${g}</g>${lab}</svg>`}

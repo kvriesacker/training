@@ -51,7 +51,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S
 const fix=()=>{
   S.kg=S.kg||{};S.rate=S.rate||{};S.rmTasks=S.rmTasks||{};S.skipPlan=S.skipPlan||{};S.addEx=S.addEx||{};S.skip=S.skip||{};S.extra=S.extra||{};S.rm=S.rm||{};S.nx=S.nx||1;
   if(!Array.isArray(S.lib))S.lib=clone(DEF_LIB);
-  S.lib.forEach(m=>{if(m.step===undefined||m.step==='')m.step=5;if(!Array.isArray(m.pm)&&window.MF){const g=MF.guess(m.n);m.pm=g.pm;m.sm=g.sm}});S.rated=S.rated||{};
+  S.lib.forEach(m=>{if(m.step===undefined||m.step==='')m.step=5;if(!Array.isArray(m.pm)&&window.MF){const g=MF.guess(m.n);m.pm=g.pm;m.sm=g.sm}});S.rated=S.rated||{};S.hist=S.hist||{};S.log=S.log||{};S.nm=S.nm||{a:{},e:{}};
   if(!Array.isArray(S.sets))S.sets=clone(DEF_SETS);
   if(!Array.isArray(S.acts))S.acts=clone(DEF_ACTS);
   if(!Array.isArray(S.tpls)||!S.tpls.length)S.tpls=defTpls();
@@ -66,10 +66,10 @@ function restoreEx(item){
   S.trash=S.trash.filter(x=>x.id!==m.id);
 }
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const save=()=>{S._t=Date.now();store();window.TS?.push?.()};
+const save=()=>{try{recHist(true)}catch(e){}S._t=Date.now();store();window.TS?.push?.()};
 // Brug voor sync.js (Firebase): lezen, vervangen en markeren zonder lokale logica te dupliceren
 window.TS={get:()=>S,push:null,onSettings:null,
-  replace(d,t){S=Object.assign({checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))},d);S._t=t;S._synced=t;fix();store();applyTheme();render()},
+  replace(d,t){S=Object.assign({checks:{},kg:{},skip:{},showHidden:false,week:null,start:ymd(mondayOf(new Date()))},d);S._t=t;S._synced=t;fix();try{recHist(false)}catch(e){}store();applyTheme();render()},
   mark(t){S._synced=t;store()}};
 const snap=()=>{save();if(document.querySelector('[data-page=weken].on'))updReset()};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -124,6 +124,17 @@ function planVal(a,w,i,noOv){const P=a.plan;if(!P||!P.on)return null;const sl=P.
 const planTxt=(a,w,i,v)=>`${String(v).replace('.',',')} ${a.plan.unit||'km'}`+(a.plan.notes?.[w]?` · ${a.plan.notes[w]}`:'');
 const exOf=t=>[...(t.ex||[]),...(S.addEx?.[t.key]||[]).filter(e=>!(t.ex||[]).includes(e))].filter(e=>LB(e)&&!(S.rm[t.key]||[]).includes(e));
 const sid=(key,e,k)=>`${key}g${e}s${k}`;
+// Geschiedenis: per training en oefening [gewicht, herhalingen, aantal sets], zodat latere wijzigingen aan sets of standaardgewichten oude trainingen niet veranderen
+function recHist(live){const H=S.hist=S.hist||{},C={},now=Date.now();
+  for(const id in S.checks){const m=/^(w(\d+)d(\d+)(?:[ux]\d+)?)g(\d+)s\d+$/.exec(id);if(!m)continue;const c=C[m[1]]=C[m[1]]||{w:+m[2],d:+m[3],x:{}};c.x[m[4]]=(c.x[m[4]]||0)+1}
+  for(const k in H)if(!C[k])delete H[k];
+  for(const k in C){const c=C[k],h=H[k]=H[k]||{x:{}};let t,ch=false;const T=()=>t===undefined?(t=tasksFor(c.w,c.d).find(x=>x.g&&x.key===k)||null):t;
+    if(!h.n&&T())h.n=T().t;
+    for(const e in h.x)if(!c.x[e])delete h.x[e];
+    for(const e in c.x){const own=S.kg[k]?.[e],has=own!==undefined&&own!=='';
+      if(!h.x[e]){h.x[e]=[+(has?own:defKg(T()||{},+e))||0,String(OV(T()||{},+e).reps||LB(+e)?.reps||''),c.x[e]];ch=true;if(LB(+e))S.nm.e[e]=LB(+e).n}
+      else{if(has)h.x[e][0]=+own||0;if(h.x[e][2]!==c.x[e]){h.x[e][2]=c.x[e];ch=true}}}
+    if(live&&ch&&ymd(dayDate(c.w,c.d))===ymd(new Date())){if(!h.a)h.a=now;h.b=now}}}
 function gymCount(t,w){let c=0,n=0;exOf(t).forEach(e=>{for(let k=0;k<setsFor(w,e,t);k++){n++;if(S.checks[sid(t.key,e,k)])c++}});return [c,n]}
 const isDone=(t,w)=>t.g?(([a,b])=>b>0&&a===b)(gymCount(t,w)):!!S.checks[t.id];
 const ord=k=>{const m=/^w(\d+)d(\d+)(?:([xu])(\d+))?$/.exec(k);return m?((+m[1])*7+(+m[2]))*1e6+(m[3]==='u'?+m[4]:m[3]==='x'?5e5+(+m[4]):0):-1};
@@ -206,8 +217,11 @@ function taskHTML(t,w,i){
     </div>`}
   const on=!!S.checks[t.id];
   return `<div class="task${on?' done':''}" data-tid="${t.tid}">
-    <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${t.act?`<span class="tic">${icSvg(actIc(actById(t.act)),18)}</span>`:''}${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${t.d||''}</div>`;
+    <div class="row"><input type="checkbox" id="${t.id}" ${on?'checked':''}><label for="${t.id}" style="flex:1"><b>${t.act?`<span class="tic">${icSvg(actIc(actById(t.act)),18)}</span>`:''}${esc(t.t)}${tag}</b><small>${esc(t.s)}</small></label>${rm}</div>${on&&t.act?logLine(t):''}${t.d||''}</div>`;
 }
+function logLine(t){const a=actById(t.act),L=S.log[t.id],m=logMode(a);if(!L&&m==='none')return '';
+  return L?`<button type="button" class="logline" data-log="${esc(t.tid)}" aria-label="Gegevens van ${esc(t.t)} aanpassen"><b>${esc(logText(a,L)||'Opmerking')}</b>${L.note?`<small>${esc(L.note)}</small>`:''}<span aria-hidden="true">${PEN}</span></button>`
+    :`<button type="button" class="logline empty" data-log="${esc(t.tid)}">+ ${m==='dist'?'Afstand en tijd':'Tijd'} ingeven</button>`}
 const dayTasks=(w,i)=>tasksFor(w,i).filter(t=>!t.o);
 const dayAllDone=(w,i)=>{const T=dayTasks(w,i);return T.length>0&&T.every(t=>isDone(t,w))};
 function cleanRates(){let ch=false;for(const key in S.rate){const m=/^w(\d+)d(\d+)/.exec(key);if(!m){continue}const w=+m[1],d=+m[2];
@@ -223,6 +237,7 @@ const openG=new Set();
 function weekDayRow(w,i){const today=new Date();today.setHours(0,0,0,0);const d=dayDate(w,i),isT=+d===+today,k=`w${w}d${i}`,sk=!!S.skip[k],T=tasksFor(w,i),dn=!sk&&T.length&&dayDone(w,i),past=d<today;
   const items=T.map(t=>{const done=isDone(t,w);let st='';
     if(t.g){const [a,b]=gymCount(t,w);st=done?'':a?`${a}/${b} sets`:`${exOf(t).length} oef.`}
+    else if(done&&S.log[t.id]){const L=S.log[t.id],ac=actById(t.act);st=L.km?fDist(ac,L.km):L.s?fDur(L.s):''}
     const ic=t.g?icSvg('gym',16):t.act?icSvg(actIc(actById(t.act)),16):'';
     return `<span class="wdt${done?' ok':''}${t.o?' isopt':''}"><span class="wdi">${done?'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':ic}</span><span class="wdn">${esc(t.t)}</span>${st?`<small>${st}</small>`:''}${t.o?'<small>optioneel</small>':''}</span>`}).join('');
   const lab=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}`;
@@ -331,6 +346,50 @@ $('trClose').addEventListener('click',closeTr);$('trDone').addEventListener('cli
 $('trModal').addEventListener('click',e=>{if(e.target===$('trModal'))closeTr()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('trModal').hidden&&$('cfModal').hidden)closeTr()});
 ['act','lib','set','tpl'].forEach(k=>$(k+'TrashBtn').addEventListener('click',()=>openTr(k)));
+// ---------- Gegevens na een activiteit: afstand, tijd, hartslag, opmerking ----------
+let lgc=null;
+function prevLog(act,key){const o=x=>{const m=/^w(\d+)d(\d+)/.exec(x);return m?m[1]*7+ +m[2]:-1};let best=null,bo=-1;
+  for(const k in S.log){if(k===key||!S.checks[k])continue;const L=S.log[k];if(L.a===act&&o(k)<=o(key)&&o(k)>bo){bo=o(k);best=L}}return best}
+function openLog(w,i,tid,fresh){const t=findT(w,i,tid);if(!t||!t.act)return;const a=actById(t.act),L=S.log[t.id],P=prevLog(t.act,t.id),K=logK(a),d=dayDate(w,i);
+  const goal=planVal(a,w,i),gu=a.plan?.unit||'km';lgc={w,i,tid,id:t.id,act:t.act,fresh:!!fresh&&!L,hr:!!L?.hr||(!L&&!!P?.hr),note:!!L?.note,dist:logMode(a)==='dist'||!!L?.km};
+  const km=L?L.km:goal&&gu==='km'?goal:null,sec=L?L.s:goal&&gu==='min'?goal*60:null,u=v=>K.u==='m'?Math.round(v*1000):Math.round(v*100)/100;
+  $('lgTitle').innerHTML=`<span class="acticon">${icSvg(actIc(a),22)}</span>${esc(a.n)}`;
+  $('lgSub').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}${goal?' · doel '+String(goal).replace('.',',')+' '+gu:''}`;
+  const H=sec?Math.floor(sec/3600):'',M=sec?Math.floor(sec%3600/60):'',X=sec?Math.round(sec%60):'';
+  $('lgBody').innerHTML=`${lgc.dist?`<div class="lgf"><span class="lgl" id="lgkl">Afstand</span><div class="wo-kg lgkg"><button type="button" data-st="-1" aria-label="Minder">−</button><label><input type="text" inputmode="decimal" id="lgKm" autocomplete="off" value="${km?String(u(km)).replace('.',','):''}" placeholder="${P?.km?String(u(P.km)).replace('.',','):K.u==='m'?'0':'0,0'}" aria-labelledby="lgkl"><span>${K.u}</span></label><button type="button" data-st="1" aria-label="Meer">+</button></div></div>`:''}
+    <div class="lgf"><span class="lgl">Tijd</span><div class="lgt">
+      <label><input type="text" inputmode="numeric" maxlength="2" id="lgH" value="${H||''}" placeholder="0"><small>uur</small></label><i>:</i>
+      <label><input type="text" inputmode="numeric" maxlength="3" id="lgM" value="${sec?String(M).padStart(2,'0'):''}" placeholder="00"><small>min</small></label>${lgc.dist?`<i>:</i>
+      <label><input type="text" inputmode="numeric" maxlength="2" id="lgS" value="${sec?String(X).padStart(2,'0'):''}" placeholder="00"><small>sec</small></label>`:''}</div>
+      ${lgc.dist?'':`<div class="lgq">${[30,45,60,75,90,120].map(m=>`<button type="button" class="chip" data-min="${m}">${m<60?m+' min':fDur(m*60)}</button>`).join('')}</div>`}</div>
+    <div class="lgres" id="lgRes" aria-live="polite"></div>
+    ${P?`<p class="lgprev">Vorige keer: ${esc(logText(a,P))}</p>`:''}
+    <div class="lgopt"><div id="lgHrW" ${lgc.hr?'':'hidden'}><label class="fl">Gemiddelde hartslag<span class="iu"><input type="text" inputmode="numeric" maxlength="3" id="lgHr" value="${L?.hr||''}" placeholder="${P?.hr||'bv. 145'}"><em>bpm</em></span></label></div>
+      <div id="lgNoW" ${lgc.note?'':'hidden'}><label class="fl">Opmerking<input type="text" id="lgNo" maxlength="120" value="${esc(L?.note||'')}" placeholder="Bv. tegenwind, zware benen"></label></div>
+      <div class="lgq">${lgc.hr?'':'<button type="button" class="chip more" data-opt="hr">+ Hartslag</button>'}${lgc.note?'':'<button type="button" class="chip more" data-opt="note">+ Opmerking</button>'}</div></div>`;
+  $('lgSkip').textContent=lgc.fresh?'Overslaan':'Annuleren';$('logModal').hidden=false;document.body.classList.add('modal-open');drawLog()}
+const lnum=id=>{const e=$(id);if(!e)return 0;const v=parseFloat(String(e.value).replace(',','.'));return isFinite(v)&&v>0?v:0};
+function readLog(){const a=actById(lgc.act),K=logK(a),o={a:lgc.act},k=lnum('lgKm'),s=lnum('lgH')*3600+lnum('lgM')*60+lnum('lgS'),h=lnum('lgHr'),n=($('lgNo')?.value||'').trim();
+  if(k)o.km=K.u==='m'?k/1000:k;if(s)o.s=Math.round(s);if(h&&lgc.hr)o.hr=Math.round(h);if(n&&lgc.note)o.note=n;return o}
+function drawLog(){const a=actById(lgc.act),o=readLog(),K=logK(a),P=prevLog(lgc.act,lgc.id);let h='';
+  if(o.km&&o.s){const p=fPace(a,o.km,o.s),v=o.km/(o.s/3600),max={run:24,walk:9,hike:9,bike:60,swim:7,row:22}[actIc(a)]||60;h=`<b>${p}</b>`+(K.p==='km'?`<span>${nf(v,1)} km/u</span>`:'');
+    if(v>max)h+=`<em>Dat is wel heel snel. Kloppen de afstand en de tijd?</em>`;
+    else if(P?.km&&P.s){const df=P.s/P.km-o.s/o.km;if(K.p==='km'&&Math.abs(df)>=1)h+=`<span class="${df>0?'up':''}">${fClock(Math.abs(df))} /km ${df>0?'sneller':'trager'} dan vorige keer</span>`}}
+  $('lgRes').innerHTML=h;$('lgRes').hidden=!h;$('lgOk').disabled=!(o.km||o.s||o.hr||o.note)&&!S.log[lgc.id];
+  document.querySelectorAll('#lgBody [data-min]').forEach(b=>b.setAttribute('aria-pressed',!!o.s&&+b.dataset.min*60===o.s))}
+function closeLog(){$('logModal').hidden=true;lgc=null;if($('fsEd').hidden&&!wo)document.body.classList.remove('modal-open');render()}
+$('lgBody').addEventListener('input',e=>{const t=e.target;if(!t.matches('input'))return;if(['lgH','lgM','lgS','lgHr'].includes(t.id))t.value=t.value.replace(/\D/g,'');
+  drawLog()});
+$('lgBody').addEventListener('focusin',e=>{if(e.target.matches('input[inputmode]'))setTimeout(()=>e.target.select?.(),0)});
+$('lgBody').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const L=[...$('lgBody').querySelectorAll('input')].filter(x=>x.offsetParent),j=L.indexOf(e.target);if(j>=0&&j<L.length-1)L[j+1].focus();else $('lgOk').click()});
+$('lgBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!lgc)return;const K=logK(actById(lgc.act));
+  if(b.dataset.st){const i=$('lgKm'),c=lnum('lgKm')||parseFloat(String(i.placeholder).replace(',','.'))||0,v=Math.max(0,Math.round((c+ +b.dataset.st*K.st)*100)/100);i.value=v?String(v).replace('.',','):'';drawLog()}
+  if(b.dataset.min){const m=+b.dataset.min;$('lgH').value=m>=60?Math.floor(m/60):'';$('lgM').value=String(m%60).padStart(2,'0');drawLog()}
+  if(b.dataset.opt){lgc[b.dataset.opt]=true;const w=$(b.dataset.opt==='hr'?'lgHrW':'lgNoW');w.hidden=false;w.querySelector('input').focus();b.remove()}});
+$('lgOk').addEventListener('click',()=>{if(!lgc)return;const o=readLog(),a=actById(lgc.act);if(o.km||o.s||o.hr||o.note){S.log[lgc.id]=o;S.checks[lgc.id]=1;S.nm.a[lgc.act]=[a.n,actIc(a)]}else delete S.log[lgc.id];save();closeLog()});
+$('lgSkip').addEventListener('click',closeLog);$('lgClose').addEventListener('click',closeLog);
+$('logModal').addEventListener('click',e=>{if(e.target===$('logModal'))closeLog()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('logModal').hidden)closeLog()});
 // ---------- Bevestigen ----------
 let cfFn=null;
 function askConfirm(o,fn){cfFn=fn;$('cfTitle').textContent=o.title;$('cfBody').innerHTML=o.body;const b=$('cfOk');b.textContent=o.ok||'Bevestigen';b.classList.toggle('dng',!!o.danger);$('cfModal').hidden=false;document.body.classList.add('modal-open');$('cfCancel').focus()}
@@ -396,6 +455,16 @@ const AI={
 const AI_RE=[[/spin/i,'spin'],[/badminton/i,'badminton'],[/tennis|padel|squash|pingpong|tafeltennis/i,'tennis'],[/zwem|swim/i,'swim'],[/berg|hike|hiking|trek/i,'hike'],[/wandel|walk|stap/i,'walk'],[/loop|lopen|run|jog/i,'run'],[/fiets|bike|wielren|mtb|cycl/i,'bike'],
  [/mobili|stretch|rek/i,'stretch'],[/yoga|pilates/i,'yoga'],[/thuis|core|buik|plank|abs/i,'core'],[/cardio|hiit|interval/i,'cardio'],[/roei|row/i,'row'],[/voetbal|football|soccer|futsal/i,'football'],[/fitness|kracht|gym|gewicht/i,'gym']];
 const actIc=a=>a&&AI[a.ic]?a.ic:(AI_RE.find(([re])=>re.test(a?.n||''))||[0,'other'])[1];
+// Gegevens na afloop: afstand en tijd, enkel tijd, of niets (per activiteit aan te passen)
+const LOGK={run:{d:1,u:'km',p:'km',st:.5},walk:{d:1,u:'km',p:'km',st:.5},hike:{d:1,u:'km',p:'km',st:1},bike:{d:1,u:'km',p:'kmu',st:1},swim:{d:1,u:'m',p:'100',st:50},row:{d:1,u:'m',p:'500',st:250}};
+const logK=a=>LOGK[actIc(a)]||{u:'km',p:'km',st:.5};
+const logMode=a=>!a?'none':a.lg||(LOGK[actIc(a)]?'dist':['core','stretch'].includes(actIc(a))?'none':'time');
+const nf=(v,d=1)=>(Math.round(v*10**d)/10**d).toLocaleString('nl-BE',{maximumFractionDigits:d});
+const fDist=(a,km)=>logK(a).u==='m'?nf(km*1000,0)+' m':nf(km,2)+' km';
+const fClock=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const fDur=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' u'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
+const fPace=(a,km,s)=>{if(!km||!s)return '';const p=logK(a).p;return p==='kmu'?nf(km/(s/3600),1)+' km/u':p==='100'?fClock(s/(km*10))+' /100 m':p==='500'?fClock(s/(km*2))+' /500 m':fClock(s/km)+' /km'};
+const logText=(a,L)=>[L.km?fDist(a,L.km):'',L.s?(L.km?fClock(L.s):fDur(L.s)):'',fPace(a,L.km,L.s),L.hr?L.hr+' bpm':''].filter(Boolean).join(' · ');
 const icSvg=(k,sz=22)=>`<svg class="aic" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${(AI[k]||AI.other)[1]}</svg>`;
 const OFF_ART='<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="46" cy="16" r="8" fill="#ffb400"/><path d="M4 56c10-6 22-6 32 0s22 6 28 0v8H4z" fill="var(--blue)" opacity=".25"/><path d="M22 54c1-12 2-22 6-31" fill="none" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/><path d="M28 23c-6-5-14-5-19-1 6 0 11 1 15 4M28 23c-2-7-8-11-14-11 4 3 8 6 10 11M28 23c5-5 12-6 17-3-5 1-10 3-13 6M28 23c2-6 7-9 12-9-3 3-6 6-8 10" fill="#2f9e5b"/><rect x="38" y="40" width="16" height="12" rx="2" fill="var(--or)"/><path d="M43 40v-3h6v3" fill="none" stroke="var(--or)" stroke-width="2"/><path d="M42 44v6M50 44v6" stroke="#fff" stroke-width="1.6" opacity=".7"/></svg>';
 const MOON_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>';
@@ -526,8 +595,8 @@ function renderSettings(){
   $('rwInfo').textContent=!rwN()?'Er worden geen herstelweken voorgesteld.':!tplRecov()?'Kies of maak een indeling voor de herstelweek.':
     (L<0?'Je hebt nog geen herstelweek gehad. ':'Laatste herstelweek: week '+(L+1)+' ('+wkRange(L)+'). ')+'Volgende voorgestelde herstelweek: week '+(nx+1)+' ('+wkRange(nx)+').';
 }
-const pages=['vandaag','weken','weekindeling','activiteiten','oefeningen','sets','instellingen'];
-const PAGE_NAMES={vandaag:'',weken:'Weken',weekindeling:'Weekindelingen',activiteiten:'Activiteiten',oefeningen:'Oefeningen',sets:'Sets',instellingen:'Instellingen'};
+const pages=['vandaag','weken','statistieken','weekindeling','activiteiten','oefeningen','sets','instellingen'];
+const PAGE_NAMES={vandaag:'',weken:'Weken',statistieken:'Statistieken',weekindeling:'Weekindelingen',activiteiten:'Activiteiten',oefeningen:'Oefeningen',sets:'Sets',instellingen:'Instellingen'};
 function page(){const h=location.hash.slice(1);if(h==='schema')return 'weken';return pages.includes(h)?h:'vandaag'}
 function render(){
   const pg=page();
@@ -536,6 +605,7 @@ function render(){
   $('topPage').textContent=PAGE_NAMES[pg]||'';
   if(pg==='vandaag')renderToday();
   if(pg==='weken')renderSchema();
+  if(pg==='statistieken')window.STATS?.render();
   if(pg==='weekindeling')renderWeekAdmin();
   if(pg==='oefeningen')renderLibAdmin();
   if(pg==='sets')renderSetsAdmin();
@@ -555,6 +625,7 @@ $('weeks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 onDays('change',e=>{if(e.target.type!=='checkbox')return;
   const [w,i]=ctx(e.target), el=e.target.closest('.task'),gt=el.classList.contains('gym')?findT(w,i,el.dataset.tid):null,was=gt?isDone(gt,w):false;
   if(e.target.checked)S.checks[e.target.id]=1;else delete S.checks[e.target.id];snap();
+  if(!gt&&e.target.checked){const t=findT(w,i,el.dataset.tid);if(t?.act){S.nm.a[t.act]=[t.t,actIc(actById(t.act))];if(logMode(actById(t.act))!=='none')setTimeout(()=>openLog(w,i,t.tid,true),220)}}
   if(gt&&!was&&isDone(gt,w))setTimeout(()=>openRate(w,i,gt.tid),250);
   if(page()==='vandaag'||(isHidden(w,i)&&!S.showHidden)){render();return}
   if(el.classList.contains('gym')){const [a,b]=gymCount(findT(w,i,el.dataset.tid),w);el.querySelector('.cnt').textContent=`${a}/${b} sets`;el.classList.toggle('done',b>0&&a===b)}
@@ -583,6 +654,7 @@ onDays('click',e=>{
     (S.rmTasks[`w${w}d${i}`]=S.rmTasks[`w${w}d${i}`]||[]).push({kind:'plan',idx,it:L[idx]});L.splice(idx,1);save();render();return}
   if(b.classList.contains('rmtask')){const k=b.dataset.dk,n=+b.dataset.n,L=S.extra[k]||[],idx=L.findIndex(x=>x.n===n);if(idx<0)return;
     (S.rmTasks[k]=S.rmTasks[k]||[]).push({kind:'extra',idx,it:L[idx]});L.splice(idx,1);save();render();return}
+  if(b.dataset.log){const [w,i]=ctx(b);openLog(w,i,b.dataset.log);return}
   if(b.classList.contains('restask')){const [w,i]=ctx(b);openDayTrash(w,i);return}
   if(b.classList.contains('rmex')){e.preventDefault();const k=b.dataset.key,ex=+b.dataset.e;(S.rm[k]=S.rm[k]||[]).push(ex);save();render();return}
   if(b.classList.contains('addex')){const [w,i]=ctx(b);openExModal(w,i,b.closest('.task').dataset.tid);return}
@@ -600,13 +672,13 @@ $('wkmOk').addEventListener('click',()=>{const at=pickAt??S.weeks.length;if(pick
 onDays('click',e=>{if(e.target.id!=='makeWeek')return;pickAt=curW();pickOpen=true;renderPick()});
 $('delWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!delArm){askConfirm({title:'Week verwijderen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt volledig verwijderd, met alle trainingen die je erin zette.</p><p>Dit kan alleen omdat je nog niets in deze week hebt gedaan. Je kunt de week later opnieuw aanmaken met een weekindeling.</p>`,ok:'Week verwijderen',danger:true},()=>{delArm=true;$('delWeek').click()});return}
-  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.skipPlan])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  delArm=false;const p=`w${w}d`;for(const o of [S.extra,S.rm,S.skip,S.rmTasks,S.addEx,S.skipPlan,S.log])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   S.weeks[w]=null;while(S.weeks.length&&!S.weeks[S.weeks.length-1])S.weeks.pop();
   S.week=S.weeks.length?Math.min(w,S.weeks.length-1):null;openAdd=null;save();render()});
 $('resetWeek').addEventListener('click',()=>{const w=curW();if(w<0||!S.weeks[w]||weekUsed(w))return;
   if(!rwArm){const T=tplById(S.weeks[w].tpl)||S.tpls[0];askConfirm({title:'Week opnieuw opbouwen?',body:`<p>Week ${w+1} (${esc(wkRange(w))}) wordt teruggezet naar je weekindeling <b>${esc(T.name)}</b>, met de sets zoals ze nu zijn.</p><p>Trainingen en oefeningen die je in deze week zelf toevoegde of weghaalde, vervallen. Handig als je je weekindeling of sets hebt aangepast.</p>`,ok:'Opnieuw opbouwen'},()=>{rwArm=true;$('resetWeek').click()});return}
   rwArm=false;const p=`w${w}d`,T=tplById(S.weeks[w].tpl)||S.tpls[0];S.weeks[w].days=tplDays(T);S.weeks[w].rw=!!T.rw;S.weeks[w].tpl=T.id;
-  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.skipPlan])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
+  for(const o of [S.extra,S.rm,S.rmTasks,S.addEx,S.skipPlan,S.log])Object.keys(o).forEach(k=>{if(k.startsWith(p))delete o[k]});
   openAdd=null;save();render()});
 document.addEventListener('change',e=>{if(e.target.id!=='offNote')return;const w=curW();if(w<0||!S.weeks[w])return;const v=e.target.value.trim();if(v)S.weeks[w].note=v;else delete S.weeks[w].note;save();render()});
 $('rwChk').addEventListener('change',e=>{const w=curW();if(w<0)return;S.weeks[w].rw=e.target.checked;save();render()});
@@ -717,6 +789,7 @@ function renderActEd(){const a=actById(edK.id);if(!a)return closeEd();const sc=$
     <label class="fl">Naam<input type="text" id="act-${id}-n" data-act="${id}" data-f="n" value="${esc(a.n)}" style="font-weight:700"></label>
     <div class="icpick"><span class="iclab">Icoon${a.ic?'':' <small>(automatisch gekozen op naam)</small>'}</span><div class="icgrid" role="radiogroup" aria-label="Icoon">${Object.keys(AI).map(k=>`<button type="button" class="icb" role="radio" data-a="aic" data-act="${id}" data-ic="${k}" aria-checked="${actIc(a)===k}" title="${AI[k][0]}" aria-label="${AI[k][0]}">${icSvg(k,24)}</button>`).join('')}</div>
       ${a.ic?`<button type="button" class="linkb" data-a="aic" data-act="${id}" data-ic="">Weer automatisch kiezen</button>`:''}</div>
+    <div class="logset"><span class="iclab">Gegevens na afloop${a.lg?'':' <small>(automatisch)</small>'}</span><div class="seg3" role="group" aria-label="Gegevens na afloop">${[['dist','Afstand en tijd'],['time','Enkel tijd'],['none','Niets']].map(([v,l])=>`<button type="button" data-a="alg" data-act="${id}" data-v="${v}" aria-pressed="${logMode(a)===v}">${l}</button>`).join('')}</div></div>
     ${shown.map(f=>`<div class="flw"><button type="button" class="ib rmf" data-a="rmf" data-act="${id}" data-f2="${f[0]}" aria-label="${f[1]} verwijderen" title="Veld verwijderen">×</button><label class="fl">${f[1]}${f[3]==='textarea'?`<textarea id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" rows="3" placeholder="${f[2]}">${esc(a[f[0]])}</textarea>`:`<input type="text" id="act-${id}-${f[0]}" data-act="${id}" data-f="${f[0]}" value="${esc(a[f[0]])}" placeholder="${f[2]}">`}</label></div>`).join('')}
     <div class="addf">${hidden.map(f=>`<button type="button" class="chip" data-a="addf" data-act="${id}" data-f2="${f[0]}">+ ${f[1]}</button>`).join('')}
       <label class="chk planchk"><input type="checkbox" data-act="${id}" data-p="on" ${a.plan?.on?'checked':''}>Schema over weken</label></div>
@@ -746,6 +819,7 @@ $('fsBody').addEventListener('change',e=>{if(edK?.type!=='act')return;const t=e.
   if(!t.dataset.f)return;
   if(t.dataset.f==='n'&&!t.value.trim()){t.value=a.n;return}a[t.dataset.f]=t.dataset.f==='n'?t.value.trim():t.value;if(t.dataset.f==='n'){$('fsTitle').textContent=a.n;save();renderActsAdmin();return}save()});
 $('fsBody').addEventListener('click',e=>{if(edK?.type!=='act')return;const b=e.target.closest('button[data-a]');if(!b)return;
+  if(b.dataset.a==='alg'){const a=actById(b.dataset.act);if(a){a.lg=b.dataset.v;save();renderActsAdmin()}return}
   if(b.dataset.a==='aic'){const a=actById(b.dataset.act);if(a){if(b.dataset.ic)a.ic=b.dataset.ic;else delete a.ic;save();renderActsAdmin()}return}
   if(b.dataset.a==='rmf'){const a=actById(b.dataset.act);if(a){a[b.dataset.f2]='';actOpen.delete(a.id+':'+b.dataset.f2);save();renderActsAdmin()}return}
   if(b.dataset.a==='addf'){actOpen.add(b.dataset.act+':'+b.dataset.f2);renderActsAdmin();$(`act-${b.dataset.act}-${b.dataset.f2}`)?.focus();return}
@@ -1076,8 +1150,10 @@ $('musModal').addEventListener('click',e=>{if(e.target===$('musModal'))closeMus(
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('musModal').hidden)closeMus()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b)return;e.preventDefault();openMus(+b.dataset.mf,!!b.dataset.edit)});
 
+// Brug voor stats.js
+window.TA={get S(){return S},dayDate,LB,actById,actIc,icSvg,AI,setById,esc,RT,DAYS,MON,ymd,dm,mondayOf,parseD,openLog,page,planVal,isRw,PEN,nf,fDist,fDur,fClock,fPace,logK,logMode,logText,tasksFor};
 import('./sync.js').catch(()=>{});
-const start=()=>{try{let ch=false;['sets','lib','acts','tpls'].forEach(k=>{const n=S[k].length;S[k]=S[k].filter(o=>!o._new);if(S[k].length!==n)ch=true});if(!S.tpls.length)S.tpls=defTpls();if(ch)S.days=S.tpls[0].days;if(cleanRates()||ch)save()}catch(_){}applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
+const start=()=>{try{const h0=JSON.stringify(S.hist);recHist(false);if(JSON.stringify(S.hist)!==h0)store();let ch=false;['sets','lib','acts','tpls'].forEach(k=>{const n=S[k].length;S[k]=S[k].filter(o=>!o._new);if(S[k].length!==n)ch=true});if(!S.tpls.length)S.tpls=defTpls();if(ch)S.days=S.tpls[0].days;if(cleanRates()||ch)save()}catch(_){}applyTheme();render();const t=$('vandaag');if(page()==='weken'&&t&&curWeek()===(S.week??curWeek()))t.scrollIntoView({block:'nearest'})};
 start();
 }
 

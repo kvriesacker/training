@@ -46,3 +46,10 @@ Op de dag staat bij een fitnesstraining een knop Start training. Die opent een v
 
 ## Set samenstellen op spieren
 Op de pagina Sets (knop Samenstellen) en in de popup Oefeningen toevoegen (knop Kies op spier) duid je spieren aan door op de figuur te tikken of via Alle spiergroepen. De app stelt oefeningen voor: eerst uit je eigen lijst, aangevuld met bekende toestellen en oefeningen (gemarkeerd als nieuw) die bij het bewaren ook bij je oefeningen komen.
+
+## Statistieken
+`stats.js` toont je gegevens per periode (4 weken, 3 maanden, jaar, alles) en per onderdeel: overzicht, fitness (per spier, per oefening, per training) en elke activiteit (afstand, tijd, tempo, hartslag). Grafieken zijn eigen SVG en werken offline.
+
+- Na het afvinken van een activiteit vraagt de app je afstand en tijd, of enkel je tijd. Per activiteit in te stellen bij Gegevens na afloop. Opslag: `S.log[taak] = {a, km, s, hr, note}`.
+- Van elke fitnesstraining bewaart de app per oefening het gebruikte gewicht, de herhalingen en het aantal sets in `S.hist`. Zo veranderen oude trainingen niet als je later een set of standaardgewicht aanpast.
+- Kg verplaatst = gewicht × herhalingen × sets. Hulpspieren tellen voor een halve set.
