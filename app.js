@@ -303,17 +303,29 @@ const TR={
  lib:{arr:()=>S.trash,set:v=>S.trash=v,t:'Verwijderde oefeningen',one:'oefening',rest:id=>`[data-a=lrest][data-l="${id}"]`,box:'libTrash',key:'id',pic:m=>`<span class="setfig sm" aria-hidden="true">${window.MF&&(m.pm||[]).length?MF.svg(m.pm,m.sm,{gap:6}):''}</span>`,nm:m=>m.n,re:()=>renderLibAdmin()},
  set:{arr:()=>S.trashSets,set:v=>S.trashSets=v,t:'Verwijderde sets',one:'set',rest:id=>`[data-a=srest][data-set="${id}"]`,box:'setTrash',key:'id',pic:st=>`<span class="setfig sm" aria-hidden="true">${figOf(st.ex||[])}</span>`,nm:st=>st.name,re:()=>renderSetsAdmin()},
  tpl:{arr:()=>S.trashTpls,set:v=>S.trashTpls=v,t:'Verwijderde weekindelingen',one:'weekindeling',rest:id=>`[data-a=trest][data-t="${id}"]`,box:'tplTrash',key:'id',pic:T=>`<span class="trwk">${tplStrip(T)}</span>`,nm:T=>T.name,re:()=>renderWeekAdmin()}};
-let trK=null;
+let trK=null,trDay=null;
+// verwijderde trainingen van één dag
+function rtRestore(w,i,r){const k=`w${w}d${i}`;if(r.kind==='pl'){S.skipPlan[k]=(S.skipPlan[k]||[]).filter(x=>x!==r.id);return}
+  const L=r.kind==='plan'?S.weeks[w].days[i]:(S.extra[k]=S.extra[k]||[]);const id=r.kind==='plan'?'u':'n';if(!L.some(x=>x[id]===r.it[id]))L.splice(Math.min(r.idx,L.length),0,r.it)}
+const rtType=r=>r.kind==='pl'?'a:'+r.id:r.it?.type||'';
+TR.day={arr:()=>S.rmTasks[trDay?.k]||[],set:v=>{if(v.length)S.rmTasks[trDay.k]=v;else delete S.rmTasks[trDay.k]},t:'Verwijderde trainingen',one:'training',key:'_k',
+  nm:r=>{const ty=rtType(r);return ty.startsWith('gym')?fitName(typeName(ty)):actById(ty.slice(2))?.n||typeName(ty)},
+  pic:r=>{const ty=rtType(r);if(ty.startsWith('gym')){const id=ty.slice(4),ids=id==='all'?libIds():(setById(id)?.ex||[]);return `<span class="setfig sm" aria-hidden="true">${figOf(ids)}</span>`}return `<span class="acticon" aria-hidden="true">${icSvg(actIc(actById(ty.slice(2))),24)}</span>`},
+  sub:r=>r.kind==='pl'?'Uit je schema over weken':r.kind==='plan'?'Uit je weekindeling':'Zelf toegevoegd',
+  restore:r=>rtRestore(trDay.w,trDay.i,r),re:()=>render(),perm:'Deze training komt niet meer terug op deze dag.'};
+function openDayTrash(w,i){const k=`w${w}d${i}`;trDay={w,i,k};(S.rmTasks[k]||[]).forEach((r,j)=>r._k='r'+j);openTr('day');
+  const d=dayDate(w,i);$('trTitle').textContent='Verwijderde trainingen';$('trSub').textContent=`${DAYS[i]} ${d.getDate()} ${MON[d.getMonth()]}. Zet terug wat je wilt, of verwijder het definitief.`}
 function updTrBtn(k){const b=$(k+'TrashBtn');if(!b)return;const n=TR[k].arr().length;b.hidden=!n;b.innerHTML=`${TRASH_ICON}${esc(TR[k].t)} (${n})`;if(trK===k)drawTr()}
-function openTr(k){trK=k;$('trTitle').textContent=TR[k].t;drawTr();$('trModal').hidden=false;document.body.classList.add('modal-open');$('trClose').focus()}
+function openTr(k){trK=k;$('trTitle').textContent=TR[k].t;$('trSub').textContent='Zet iets terug, of verwijder het definitief.';drawTr();$('trModal').hidden=false;document.body.classList.add('modal-open');$('trClose').focus()}
 function drawTr(){const D=TR[trK],L=D.arr();if(!L.length){closeTr();return}
-  $('trList').innerHTML=L.map(x=>`<div class="card taopt tropt"><span class="trpic">${D.pic(x)}</span><span class="setm"><b>${esc(D.nm(x))}</b><small>${x.at?'Verwijderd op '+esc(x.at):'Verwijderd'}</small></span>
+  $('trList').innerHTML=L.map(x=>`<div class="card taopt tropt"><span class="trpic">${D.pic(x)}</span><span class="setm"><b>${esc(D.nm(x))}</b><small>${D.sub?esc(D.sub(x)):x.at?'Verwijderd op '+esc(x.at):'Verwijderd'}</small></span>
     <span class="trb"><button type="button" class="ib pri" data-tr="rest" data-id="${esc(x[D.key])}">Terugzetten</button><button type="button" class="ib del trdel" data-tr="del" data-id="${esc(x[D.key])}" aria-label="${esc(D.nm(x))} definitief verwijderen" title="Definitief verwijderen">${TRASH_ICON}</button></span></div>`).join('')}
 function closeTr(){$('trModal').hidden=true;trK=null;if($('fsEd').hidden&&!wo&&$('cfModal').hidden)document.body.classList.remove('modal-open')}
 $('trList').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b||!trK)return;const D=TR[trK],id=b.dataset.id,k=trK;
-  if(b.dataset.tr==='rest'){D.re();const o=$(D.box).querySelector(D.rest(id));if(o)o.click();updTrBtn(k);return}
-  const x=D.arr().find(y=>String(y[D.key])===id);if(!x)return;
-  askConfirm({title:'Definitief verwijderen?',body:`<p><b>${esc(D.nm(x))}</b> wordt definitief verwijderd en kan daarna niet meer teruggezet worden.</p><p>Weken die al gemaakt zijn, blijven zoals ze zijn.</p>`,ok:'Definitief verwijderen',danger:true},
+  const x=D.arr().find(y=>String(y[D.key])===id);
+  if(b.dataset.tr==='rest'){if(D.restore){if(!x)return;D.restore(x);D.set(D.arr().filter(y=>y!==x));save();D.re();if(D.arr().length)drawTr();else closeTr();return}D.re();const o=$(D.box).querySelector(D.rest(id));if(o)o.click();updTrBtn(k);return}
+  if(!x)return;
+  askConfirm({title:'Definitief verwijderen?',body:`<p><b>${esc(D.nm(x))}</b> wordt definitief verwijderd en kan daarna niet meer teruggezet worden.</p><p>${D.perm||'Weken die al gemaakt zijn, blijven zoals ze zijn.'}</p>`,ok:'Definitief verwijderen',danger:true},
     ()=>{D.set(D.arr().filter(y=>y!==x));save();D.re();updTrBtn(k);if(trK){drawTr();document.body.classList.add('modal-open')}})});
 $('trClose').addEventListener('click',closeTr);$('trDone').addEventListener('click',closeTr);
 $('trModal').addEventListener('click',e=>{if(e.target===$('trModal'))closeTr()});
@@ -571,9 +583,7 @@ onDays('click',e=>{
     (S.rmTasks[`w${w}d${i}`]=S.rmTasks[`w${w}d${i}`]||[]).push({kind:'plan',idx,it:L[idx]});L.splice(idx,1);save();render();return}
   if(b.classList.contains('rmtask')){const k=b.dataset.dk,n=+b.dataset.n,L=S.extra[k]||[],idx=L.findIndex(x=>x.n===n);if(idx<0)return;
     (S.rmTasks[k]=S.rmTasks[k]||[]).push({kind:'extra',idx,it:L[idx]});L.splice(idx,1);save();render();return}
-  if(b.classList.contains('restask')){const [w,i]=ctx(b),k=`w${w}d${i}`;
-    (S.rmTasks[k]||[]).slice().reverse().forEach(r=>{if(r.kind==='pl'){S.skipPlan[k]=(S.skipPlan[k]||[]).filter(x=>x!==r.id);return}const L=r.kind==='plan'?S.weeks[w].days[i]:(S.extra[k]=S.extra[k]||[]);const id=r.kind==='plan'?'u':'n';if(!L.some(x=>x[id]===r.it[id]))L.splice(Math.min(r.idx,L.length),0,r.it)});
-    delete S.rmTasks[k];save();render();return}
+  if(b.classList.contains('restask')){const [w,i]=ctx(b);openDayTrash(w,i);return}
   if(b.classList.contains('rmex')){e.preventDefault();const k=b.dataset.key,ex=+b.dataset.e;(S.rm[k]=S.rm[k]||[]).push(ex);save();render();return}
   if(b.classList.contains('addex')){const [w,i]=ctx(b);openExModal(w,i,b.closest('.task').dataset.tid);return}
   if(b.classList.contains('restore')){delete S.rm[b.dataset.key];save();render();return}
